@@ -82,3 +82,6 @@ desktop.ini
 *.mib
 *.raw
 *.mlapp
+
+# Local paper-writing workspace (never pushed)
+/paper/
