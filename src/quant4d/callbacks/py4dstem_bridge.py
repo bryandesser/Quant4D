@@ -65,7 +65,8 @@ def calibrationFromPy4DSTEM(datacube) -> Optional[EmdCalibration]:
         cal.beam_xy = (qy0, qx0)                 # py4DSTEM Qx = rows = Quant4D y
     # py4DSTEM's probe_semiangle is the disk radius in pixels (get_probe_size); the angle is
     # convergence_semiangle_mrad
-    semi, radius = _get(c.get_convergence_semiangle_mrad), _get(c.get_probe_semiangle)
+    #semi, radius = _get(c.get_convergence_semiangle_mrad), _get(c.get_probe_semiangle)
+    semi, radius = _get(c.get_probe_semiangle), _get(c.get_convergence_semiangle_pixels)
     if semi:
         cal.probe_semiangle_mrad = float(semi)
     if radius:
