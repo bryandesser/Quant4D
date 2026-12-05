@@ -52,8 +52,8 @@ except ImportError:
 
 
 def _fmt_size(nbytes):
-    """File size as bytes, decimal GB and binary GiB (an EMPAD 512x512 float32 file is 17.18 GB = 16.00 GiB)."""
-    return "{} bytes ({:.2f} GB, {:.2f} GiB)".format(nbytes, nbytes / 1e9, nbytes / 1024**3)
+    """File size in bytes and binary GiB, as the MATLAB version (a 512x512 EMPAD float32 file is 16.00 GiB)."""
+    return "{} bytes ({:.2f} GiB)".format(nbytes, nbytes / 1024**3)
 
 
 def gatherImportOptions(self, preview):

@@ -62,13 +62,13 @@ def datasetOptCallbacks(self):
             self.SettingsWindow.DataInfo.setPlainText(getImportInfo(self))
 
         case self.PreviewButton:
-            # Check data NaN/Inf, without asking to sway byte-order
-            sel = checkNaN(self, image=self.ImageAx.Preview.get_array(), preview=True)
-            if sel == 'Set NaNs to 0':
-                from .py4dstem_bridge import ownData  # noqa: E402
-                ownData(self)                   # never write into a notebook's DataCube
-                self.Data[np.ma.masked_invalid(self.Data).mask] = 0
-                compute.release_device_data()   # the GPU copy is now stale
+            # Check the previewed frame for NaN/Inf, without asking to swap byte-order.  Only the
+            # preview is zeroed: self.Data is the loaded dataset (if any), not the previewed file.
+            frame = self.Fig.Preview.Image
+            if frame is not None and checkNaN(self, image=frame, preview=True) == 'Set NaNs to 0':
+                from .plotting import plotImage  # noqa: E402
+                self.Fig.Preview.Image = np.where(np.isfinite(frame), frame, 0.0)
+                plotImage(self, "Preview")
 
         case other:
             self.SettingsWindow.DataInfo.setPlainText(getImportInfo(self))

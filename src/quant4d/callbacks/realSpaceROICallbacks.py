@@ -439,7 +439,6 @@ def realSpaceROICallbacks(self):
 
         # Enable / disable point-only panel widgets
         is_point = (val == 'point')
-        setPatternModesFor(self, is_point)
         for w in (self.FrameX, self.FrameY,
                   self.FrameXLabel, self.FrameYLabel, self.FrameLabel):
             w.setEnabled(is_point)
@@ -449,6 +448,8 @@ def realSpaceROICallbacks(self):
             self.RealROIInvert.setChecked(
                 self.RealROIInvert.isChecked() and self.RealROIInvert.isEnabled()
             )
+        # a single frame has no std; an inverted point is every frame but one
+        setPatternModesFor(self, is_point and not self.RealROIInvert.isChecked())
 
         drawRealROI(val)
 
@@ -461,6 +462,9 @@ def realSpaceROICallbacks(self):
 
     # -- Any other sender (e.g. the ROI invert checkbox) -----------------
     else:
+        if sender is self.RealROIInvert:
+            setPatternModesFor(self, self.RealROIShape.currentData() == 'point'
+                               and not self.RealROIInvert.isChecked())
         moveRealROI()
 
 

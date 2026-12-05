@@ -375,9 +375,25 @@ def test_scan_rotation_by_curl_rejects_empty_fields():
 
 
 # ------------------------------------------------------------------ iCoM/dCoM bandpass
-def test_fourier_radius_matches_matlab_index_units():
-    kr = compute.fourier_radius((4, 6))
-    assert kr[0, 0] == 0 and kr[0, 3] == 3 and kr[2, 0] == 2 and kr[1, 1] == pytest.approx(np.sqrt(2))
+def test_fourier_radius_in_cycles_per_scan_width():
+    kr = compute.fourier_radius((4, 6))                 # ny = 4, nx = 6
+    assert kr[0, 0] == 0 and kr[0, 3] == 3              # along x: the index of the transform
+    assert kr[2, 0] == pytest.approx(3)                 # along y: 2 cycles per height = 3 per width
+    assert kr[1, 1] == pytest.approx(np.hypot(1, 1.5))
+    np.testing.assert_allclose(compute.fourier_radius((5, 5)),          # square: index units
+                               np.hypot(*np.meshgrid(np.fft.fftfreq(5) * 5, np.fft.fftfreq(5) * 5)))
+
+
+def test_fourier_bandpass_isotropic_on_a_non_square_scan():
+    # the same period along x and along y must be kept or removed together
+    ny, nx = 32, 64
+    y, x = np.mgrid[0:ny, 0:nx]
+    period = 8.0                                        # pixels: nx/8 = 8 cycles per width
+    along_x = np.cos(2 * np.pi * x / period)
+    along_y = np.cos(2 * np.pi * y / period)
+    for img in (along_x, along_y):
+        np.testing.assert_allclose(compute.fourier_bandpass(img, 0, 8.5), img, atol=1e-12)
+        np.testing.assert_allclose(compute.fourier_bandpass(img, 0, 7.5), 0, atol=1e-12)
 
 
 def test_fourier_bandpass():

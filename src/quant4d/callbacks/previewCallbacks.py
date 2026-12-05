@@ -81,4 +81,8 @@ def previewCallbacks(self):
 
             self.Fig.Preview.Image = frame
             plotImage(self, "Preview")  # Plot image
-            checkNaN(self, image=frame, preview=True)  # warn about NaN/Inf, which suggest wrong import settings
+            # warn about NaN/Inf, which suggest wrong import settings; "Set NaNs to 0" applies to
+            # the previewed frame (the loaded dataset, if any, is a different file)
+            if checkNaN(self, image=frame, preview=True) == 'Set NaNs to 0':
+                self.Fig.Preview.Image = np.where(np.isfinite(frame), frame, 0.0)
+                plotImage(self, "Preview")
