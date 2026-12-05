@@ -1,6 +1,35 @@
 Changelog
 =========
 
+0.4.3 (2026)
+------------
+
+Two-way parity with MATLAB Quant4D 3.1: the fixes MATLAB 3.0 made, checked
+here, and the decisions taken for both versions.
+
+- **iCoM/dCoM bandpass**: the filter radius is now a spatial frequency in
+  cycles per scan width, so the filter is round on a non-square scan as well
+  (it was in index units of each axis, so a radius along y was a different
+  frequency from the same radius along x).  On a square scan nothing changes.
+  The upper limit after an import is the corner of the transform in these
+  units.
+- **File sizes** in the Import window are shown in bytes and GiB (GB
+  dropped), as in the MATLAB version.
+- A **constant image** (e.g. all 5) was displayed unscaled, and so saturated;
+  it is now shown black, as in the MATLAB version, and an image that is
+  constant within [0, 1] is shown at that grey level.
+- The **histogram** and the image statistics no longer fail on a float32
+  image whose range overflows float32 (they work in float64).
+- **Preview, "Set NaNs to 0"**: the answer to the NaN/Inf warning was ignored
+  on a preview; it now zeroes the NaN/Inf of the previewed frame (and never
+  the loaded dataset, which is a different file).
+- **Inverted point ROI**: std (Pattern dropdown) was greyed out as for a single
+  frame; an inverted point selects every frame but one, so std is available.
+- Regression tests for these, and for Color Mix orientation on a non-square
+  scan (already right here).  Not applicable to this version: re-saving the
+  DPC mask TIFF stack (single images are written) and closing the progress
+  window (the progress bar is part of the main window).
+
 0.4.2 (2026)
 ------------
 
