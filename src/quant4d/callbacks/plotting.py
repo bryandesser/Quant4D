@@ -170,7 +170,7 @@ def plotImage(self, id):
         if id == self.SettingsWindow.DispImage.currentData():
             self.SettingsWindow.ImStatsNotes.setPlainText(fig.name)
         return
-    im = np.ma.masked_invalid(fig.Image)  # numpy masked array
+    im = np.ma.masked_invalid(np.asarray(fig.Image, dtype=np.float64))  # float64: a float32 range can overflow
 
     # get image min and max values and resultant range, ignore NaN and +/- Inf
     minVal = im.min()
@@ -187,11 +187,11 @@ def plotImage(self, id):
     limitRange = limitHigh - limitLow
 
     # Normalize image, and apply display thresholds; `im` is always between 0 and 1
-    if (limitHigh == limitLow) and (limitHigh <= 1 or limitHigh >= 0):
-        # If display limits are both 1 or 0, then no rescale (e.g. `im` is all 1 or 0)
+    if (limitHigh == limitLow) and (0 <= limitHigh <= 1):
+        # Both limits the same value in [0, 1] (e.g. `im` is all 1 or all 0): no rescale
         pass
 
-    elif (limitHigh > limitLow) or ((limitHigh == limitLow) and ((limitHigh > 1) or (limitHigh < 0))):
+    elif limitHigh > limitLow:
         # Typical case for upper limit > lower limit; apply limits and rescale [0,1]
         im = (im.clip(limitLow, limitHigh) - limitLow) / limitRange
 
@@ -296,7 +296,7 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
 
         # Intensity histogram of the finite values, drawn as one filled step artist
         # (128 bar patches made every histogram redraw slow, e.g. while dragging gamma)
-        values = im.compressed()
+        values = im.compressed().astype(np.float64)     # float64: a float32 range can overflow
         if values.size == 0:
             values = np.zeros(1)
         binCounts, binEdges = np.histogram(values, bins=128)
