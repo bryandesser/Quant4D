@@ -4,6 +4,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl jq git sudo ca-certificates build-essential \
     libgl1 libegl1 libxkbcommon-x11-0 libdbus-1-3 xvfb \
+    libglib2.0-0 libfontconfig1 libfreetype6 libxkbcommon0 \
+    libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+    libxcb-xinerama0 libxcb-xinput0 libxcb-xfixes0 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd -m runner && echo "runner ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
