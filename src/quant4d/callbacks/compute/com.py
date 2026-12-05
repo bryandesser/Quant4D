@@ -154,16 +154,19 @@ def scan_rotation_by_curl(fx: np.ndarray, fy: np.ndarray, prefer_deg: float = 0.
 
 
 def fourier_radius(shape) -> np.ndarray:
-    """Distance of every Fourier component from zero frequency, in pixels of the transform
-    (``fft2`` order): ``hypot(kx, ky)`` with ``kx`` in -nx/2 .. nx/2 - 1, likewise ``ky``."""
+    """Spatial frequency of every Fourier component (``fft2`` order) in cycles per scan width:
+    ``nx * hypot(fx, fy)`` with ``fx``, ``fy`` in cycles per pixel.  Along x this is the index of
+    the transform (-nx/2 .. nx/2 - 1); along y a pixel of the transform is nx/ny of these units, so
+    a radius is the same spatial frequency in every direction, also on a non-square scan (as the
+    MATLAB version's ``quant4d.integrateCoM``)."""
     ny, nx = int(shape[0]), int(shape[1])
-    kx, ky = np.meshgrid(np.fft.fftfreq(nx) * nx, np.fft.fftfreq(ny) * ny)
+    kx, ky = np.meshgrid(np.fft.fftfreq(nx) * nx, np.fft.fftfreq(ny) * nx)
     return np.hypot(kx, ky)
 
 
 def fourier_bandpass(image: np.ndarray, low: float, high: float) -> np.ndarray:
-    """Keep the spatial frequencies with ``low <= |k| <= high`` (pixels of the Fourier transform), as
-    MATLAB Quant4D's iCoM/dCoM bandpass filter.  A filter that keeps everything returns *image*."""
+    """Keep the spatial frequencies with ``low <= |k| <= high`` (cycles per scan width, see
+    :func:`fourier_radius`), as MATLAB Quant4D's iCoM/dCoM bandpass filter.  A filter that keeps everything returns *image*."""
     image = np.asarray(image, dtype=np.float64)
     kr = fourier_radius(image.shape)
     keep = (kr >= low) & (kr <= high)

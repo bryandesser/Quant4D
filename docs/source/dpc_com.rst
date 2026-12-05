@@ -30,15 +30,16 @@ after an import; changing it updates the two images at once.
 
 The dropdown beside the limits sets their unit:
 
-- **px** — pixels of the scan's Fourier transform (MATLAB's kx/ky index units);
+- **px** — pixels of the scan's Fourier transform along x, i.e. cycles per scan
+  width;
 - **1/Å** — r px is r / (NFrX × scan step) 1/Å (needs a calibrated scan step,
   Settings → Windows → Real-space);
 - **mrad** — the same frequency as a scattering angle, θ = λk with the
   relativistic wavelength at the accelerating voltage set on import.
 
-The filter itself does not change with the unit.  For a non-square scan the
-conversion uses the scan's x (fast) axis, as the filter radius is in index
-units of each axis.
+The filter itself does not change with the unit.  It works in spatial
+frequency, so it is round in every direction, also on a non-square scan (a
+pixel of the transform along y is NFrX/NFrY of these units).
 
 Segmented DPC
 -------------

@@ -722,11 +722,11 @@ def _alignmentStepLayout(self):
 # ------------------------------------------------------------------
 # iCoM / dCoM bandpass filter (Settings > Windows)
 # ------------------------------------------------------------------
-# iCoM/dCoM bandpass filter.  The limits are kept in pixels of the scan's Fourier transform
-# (MATLAB's kx/ky index units, ``compute.fourier_radius``) in ``P.Bandpass``; the spin boxes show them
-# in the unit chosen beside them.  1/Å and mrad need a calibrated scan step (mrad also the accelerating
-# voltage: θ = λk); a radius r px is ``r / (NFrX · step)`` 1/Å, along the scan's x (the fast axis; a
-# non-square scan has a different pixel along y).
+# iCoM/dCoM bandpass filter.  The limits are kept in pixels of the scan's Fourier transform along x,
+# i.e. cycles per scan width (``compute.fourier_radius``: the same spatial frequency in every
+# direction, also on a non-square scan), in ``P.Bandpass``; the spin boxes show them in the unit
+# chosen beside them.  1/Å and mrad need a calibrated scan step (mrad also the accelerating voltage:
+# θ = λk); a radius r px is ``r / (NFrX · step)`` 1/Å.
 BANDPASS_UNITS = (("px", "px"), ("1/Å", "invA"), ("mrad", "mrad"))
 _ANGSTROM = {"pm": 0.01, "A": 1.0, "nm": 10.0, "um": 1e4}
 
@@ -769,9 +769,10 @@ def integratedImages(self) -> None:
 
 
 def _bandpassMax(self) -> float:
+    """The corner of the scan's Fourier transform, cycles per scan width (as MATLAB's bandpass_max)."""
     from .layout import real_shape
     ny, nx = real_shape(self.D)
-    return float(np.ceil(np.hypot(nx // 2, ny // 2)))
+    return float(max(1.0, np.ceil(np.hypot(nx // 2, (ny // 2) * nx / ny))))
 
 
 def showBandpass(self) -> None:

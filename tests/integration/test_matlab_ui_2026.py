@@ -100,7 +100,7 @@ class TestBandpass:
     def test_reset_to_all_frequencies_on_import(self, loaded_app):
         sw = loaded_app.SettingsWindow
         ny, nx = loaded_app.Fig.Real.Image.shape
-        kmax = int(np.ceil(np.hypot(nx // 2, ny // 2)))
+        kmax = int(max(1, np.ceil(np.hypot(nx // 2, (ny // 2) * nx / ny))))     # cycles per scan width
         assert (sw.BandpassFilterLow.value(), sw.BandpassFilterHigh.value()) == (0, kmax)
         assert tuple(sw.BandpassFilter.value()) == (0, kmax)
 
