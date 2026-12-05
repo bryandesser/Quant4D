@@ -1,7 +1,7 @@
 Changelog
 =========
 
-0.4.3 (2026)
+0.5.0 (2026)
 ------------
 
 Two-way parity with MATLAB Quant4D 3.1: the fixes MATLAB 3.0 made, checked
