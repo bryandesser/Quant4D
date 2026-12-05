@@ -75,7 +75,8 @@ class TestHDF5Import:
         qapp.processEvents()
         assert app.T.EstSize == app.T.FileSize == path.stat().st_size
         assert "0, 128, 0" in iw.ImpEstFilesize.styleSheet(), "a matching estimate is shown in green"
-        assert "GB" in iw.ImpEstFilesize.text() and "GiB" in iw.ImpActualFilesize.text()
+        for label in (iw.ImpEstFilesize, iw.ImpActualFilesize):         # bytes and GiB, as MATLAB
+            assert "bytes" in label.text() and "GiB" in label.text() and " GB" not in label.text()
 
 
 class TestImportCancel:
