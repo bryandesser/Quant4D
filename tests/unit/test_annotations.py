@@ -486,3 +486,30 @@ class TestRotateCursor:
         assert canvas.cursor is first, "angles in the same step share a cursor"
         g.set_rotate_cursor(canvas, 90.0)
         assert canvas.cursor is not first
+
+
+class TestEllipseRotation:
+    @pytest.fixture(autouse=True)
+    def setup(self, roi_ax):
+        from quant4d.annotationsClasses.interactiveEllipse import InteractiveEllipse
+        self.ax = roi_ax
+        self.e = InteractiveEllipse(self.ax, CENTRE, np.array([8.0, 4.0]))
+        self.e.connect()
+
+    def test_drag_just_outside_a_handle_only_rotates(self):
+        handle = self.e.handles.get_offsets()[0].copy()
+        start = just_outside(self.ax, handle, CENTRE)
+        _mouse(self.ax, start, turned(start, CENTRE, 30.0))
+        np.testing.assert_allclose(self.e.semiaxes, [8.0, 4.0])
+        assert self.e.rotation % 360 == pytest.approx(30.0, abs=1e-6)
+
+    def test_rotation_cursor_just_outside_a_handle(self, monkeypatch):
+        import quant4d.annotationsClasses.interactiveEllipse as mod
+        shown = []
+        monkeypatch.setattr(mod, "set_rotate_cursor", lambda canvas, angle=45.0: shown.append(angle))
+        handle = self.e.handles.get_offsets()[1].copy()
+        _hover(self.ax, just_outside(self.ax, handle, CENTRE))
+        assert shown, "no rotation cursor"
+        shown.clear()
+        _hover(self.ax, handle)                       # on the handle: resize, not the rotation cursor
+        assert not shown

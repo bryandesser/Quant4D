@@ -14,9 +14,11 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
-__all__ = ["ICONS", "FORM_ICON", "TOOLBAR_ICON", "icon", "colourWheelIcon", "apply"]
+__all__ = ["ICONS", "FORM_ICON", "SQUARE_BUTTON", "TOOLBAR_ICON", "icon", "colourWheelIcon", "apply",
+           "sizeSquareButtons"]
 
-FORM_ICON = 16          # px, icons inside forms
+FORM_ICON = 18          # px, icons inside forms
+SQUARE_BUTTON = 30      # px, an icon-only button in a form (width and height)
 TOOLBAR_ICON = 20       # px, the main window's toolbar
 
 # object name -> glyph.  Actions and widgets share the namespace (object names are unique per window).
@@ -151,3 +153,21 @@ def apply(*tops: qtw.QWidget) -> None:
             continue
         if isinstance(obj, (qtw.QAbstractButton, qtw.QAction)):
             obj.setIcon(ico)
+
+
+def _iconOnly(button) -> bool:
+    if isinstance(button, qtw.QToolButton) and button.toolButtonStyle() == qtc.Qt.ToolButtonStyle.ToolButtonIconOnly:
+        return True
+    return button.text() == ""
+
+
+def sizeSquareButtons(*tops: qtw.QWidget) -> None:
+    """Every icon-only button named in :data:`ICONS` (not those in toolbars): a :data:`SQUARE_BUTTON` square
+    with a :data:`FORM_ICON` icon, so they are all one comfortable size.  Call before laying out pages."""
+    for obj in _targets(tops):
+        if not isinstance(obj, qtw.QAbstractButton) or obj.objectName() not in ICONS:
+            continue
+        if isinstance(obj.parent(), qtw.QToolBar) or not _iconOnly(obj):
+            continue
+        obj.setFixedSize(SQUARE_BUTTON, SQUARE_BUTTON)
+        obj.setIconSize(qtc.QSize(FORM_ICON, FORM_ICON))

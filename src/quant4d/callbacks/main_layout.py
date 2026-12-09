@@ -121,9 +121,10 @@ def finishLayout(self) -> None:
     _placeCalcPolicy(self)
     _previewPickerIcons(self)
     _settingsLayout(self)
+    from ..gui import icons  # noqa: E402
+    icons.sizeSquareButtons(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # before page heights
     _fixPageHeight(self)
     _toolbarTips(self)
-    from ..gui import icons  # noqa: E402
     icons.apply(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
     self.toolBar.setIconSize(qtc.QSize(icons.TOOLBAR_ICON, icons.TOOLBAR_ICON))
     _themeMenu(self)
@@ -292,8 +293,8 @@ def _settingsLayout(self) -> None:
     body = self.gridLayout_5
     body.insertLayout(body.indexOf(self.CDDTable), row)
 
-    # dataset options: File > Dataset (the Misc tab's buttons stay as the controls the callbacks know)
-    menu = qtw.QMenu("Dataset", self)
+    # dataset options: File > Dataset Operations (the Misc tab's buttons stay as the controls the callbacks know)
+    menu = qtw.QMenu("Dataset Operations...", self)
     menu.setObjectName("menuDataset")
     for name, text in (("SwapByteOrder", "Swap Byte Order"), ("SwapDfrnXY", "Swap Diffraction X/Y"),
                        ("SwapRealXY", "Swap Real-space X/Y")):

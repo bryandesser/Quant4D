@@ -30,12 +30,12 @@ def test_image_windows_start_beside_settings_at_the_top(app, qapp, sample_raw_fi
     assert F.Dfrn.frameGeometry().top() <= top + 5 and F.Real.frameGeometry().top() <= top + 5
     # the others staggered behind the primary image of their column, each one step further out
     from quant4d.callbacks.window_manager import STAGGER
-    for space in ("Dfrn", "Real"):
-        corners = [(F[id].x(), F[id].y()) for id in STAGGER[space]]
-        assert len(set(corners)) == len(corners), space                             # none hidden exactly
-        steps = np.diff(np.array(corners), axis=0)
-        assert (np.abs(steps[:, 0]) > 0).all(), space
-        assert (steps[:, 1] >= 0).all() and steps[0, 1] > 0, space
+    corners = [(F[id].x(), F[id].y()) for id in STAGGER["Real"]]
+    assert len(set(corners)) == len(corners)                                        # none hidden exactly
+    steps = np.diff(np.array(corners), axis=0)
+    assert (np.abs(steps[:, 0]) > 0).all()
+    assert (steps[:, 1] >= 0).all() and steps[0, 1] > 0
+    assert STAGGER["Dfrn"] == ("Dfrn",), "the masks open below their images instead"
     assert F.Dfrn.width() == F.Real.width() and sw.WdwWDfrn.value() == sw.WdwWReal.value()
     moved = F.Real.geometry().translated(40, 40)
     F.Real.setGeometry(moved)

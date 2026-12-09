@@ -178,8 +178,9 @@ def plotImage(self, id):
     im = np.ma.masked_invalid(np.asarray(fig.Image, dtype=np.float64))  # float64: a float32 range can overflow
 
     # get image min and max values and resultant range, ignore NaN and +/- Inf
-    minVal = im.min()
-    maxVal = im.max()
+    # NaN (not numpy's masked constant) when no value is finite, e.g. the wrong byte order
+    minVal = float(im.min()) if im.count() else np.nan
+    maxVal = float(im.max()) if im.count() else np.nan
     intensityRange = maxVal - minVal
 
     # Brightness between -0.5 and 0.5; Contrast between -Inf and 0.5
@@ -279,13 +280,18 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
     # Update histogram skip if image unchanged
     image_changed = isDiffToPrev(self, 'im', im)
     if image_changed:
-        if im.mask.any():
+        finite = im.compressed().astype(np.float64)      # float64: a float32 sum can overflow
+        if finite.size == 0:
+            nanwarn = "All NaN/Inf"                       # e.g. data read with the wrong byte order
+        elif im.mask.any():
             nanwarn = "Contains NaN/Inf"
         else:
             nanwarn = ""
+        # from the finite values: nanmean/nanstd of a fully masked array fail (read-only result)
+        avg, std, total = (finite.mean(), finite.std(), finite.sum()) if finite.size else (np.nan,) * 3
         self.SettingsWindow.ImStatsNotes.setPlainText(
             "min:{:< 14.7g}\tavg:{:< 14.7g}\nmax:{:< 14.7g}\tstd:{:< 14.7g}\nsum:{:< 14.7g}\t{:s}".format(
-                minVal, np.nanmean(im), maxVal, np.nanstd(im), np.nansum(im), nanwarn))
+                minVal, avg, maxVal, std, total, nanwarn))
 
         # clear the histogram (and its box: cla() removes the box's artists, so it is recreated)
         hax = self.SettingsWindow.HistAxes.axes

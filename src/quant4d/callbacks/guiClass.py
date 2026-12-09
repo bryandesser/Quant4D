@@ -163,12 +163,33 @@ class ImageWindow(qtw.QMainWindow):
     # show/hide/isVisible/activateWindow then ask the group (Python callers only: Qt's own calls,
     # e.g. a tab widget hiding the pages not shown, go to QMainWindow directly).
     group = None
+    anchor: "ImageWindow | None" = None      # the image window this one opens below (a mask window's image), if any
 
     def show(self):
         if self.group is not None:
             self.group.showMember(self)
         else:
+            if not self._shown():
+                self.placeBelowAnchor()
             super().show()
+
+    def placeBelowAnchor(self) -> None:
+        """Move this window just below its :attr:`anchor` (left edges aligned), so it does not cover the
+        image; clamped to the anchor's screen.  Nothing happens without a separate, shown anchor."""
+        a = self.anchor
+        if a is None or self.group is not None or getattr(a, "group", None) is not None \
+                or not qtw.QMainWindow.isVisible(a):
+            return
+        frame = a.frameGeometry()
+        title = a.geometry().top() - frame.top()                  # the title bar above the client area
+        border = frame.bottom() - a.geometry().bottom()
+        x, y = a.geometry().left(), frame.bottom() + 1 + title
+        screen = a.screen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            y = max(avail.top() + title, min(y, avail.bottom() - border - self.height()))
+            x = max(avail.left(), min(x, avail.right() - self.width()))
+        self.setGeometry(qtc.QRect(int(x), int(y), self.width(), self.height()))      # the client area
 
     def hide(self):
         if self.group is not None:

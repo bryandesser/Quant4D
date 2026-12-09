@@ -256,7 +256,10 @@ def _project_frames_numpy(data: np.ndarray, frame_weights: np.ndarray) -> np.nda
     out_dtype = np.result_type(data.dtype, np.float32)
     w = np.ascontiguousarray(frame_weights, dtype=out_dtype)
     if data.dtype == out_dtype:
-        return np.asarray(w @ data)         # weights in the data's own dtype: no copy of the data
+        # weights in the data's own dtype: no copy of the data.  Overflow to Inf/NaN (e.g. data read with
+        # the wrong byte order) is reported by the app's NaN check, not as console warnings
+        with np.errstate(over="ignore", invalid="ignore"):
+            return np.asarray(w @ data)
 
     total = np.zeros(data.shape[1], dtype=out_dtype)
     step = _frames_per_chunk(data.shape[1], out_dtype.itemsize)

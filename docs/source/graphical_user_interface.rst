@@ -35,7 +35,7 @@ whether it is on the CPU or a GPU) and shows the progress of long
 calculations.  Hover over any control for a short description.
 
 **Menus.**  **File** has Import Data, Swap Dataset, Open with py4DSTEM
-Reader, **Dataset** (Swap Byte Order, Swap Diffraction X/Y and Swap
+Reader, **Dataset Operations** (Swap Byte Order, Swap Diffraction X/Y and Swap
 Real-space X/Y of the loaded data) and the save commands.  **Settings** has
 Preferences, **Dataset Info** (the Settings window's Info tab) and **Theme**.
 **Window** shows any image window.
@@ -50,7 +50,9 @@ themes, as in exported images.  The ``QUANT4D_THEME`` environment variable
 Import window
 -------------
 
-Opened via the Import button.  Lets you:
+Opened via the Import button.  The preview panel, the Preview window and the
+Settings window (for the preview's brightness, contrast and gamma) appear once
+a valid file path is chosen.  Lets you:
 
 - Browse for a dataset file (DM4, DM3, raw binary, HDF5, MRC, Medipix), or
   drop one onto any Quant4D window (see below)
@@ -156,9 +158,9 @@ tall, so its controls are never squeezed):
   drag.  The axis extends a little past the image's range so the default
   limits can be grabbed
 - **Windows** — a button for each image window, grouped by space (it is
-  highlighted while that window is open; clicking it shows the window and
-  brings it to the front), and the vector-field overlay;
-  the iCoM/dCoM bandpass filter; and per space, window size and orientation
+  highlighted while that window is open; clicking it opens the window, and
+  clicking it again closes it), and the vector-field overlay;
+  the iCoM/dCoM bandpass filter (CoM and DPC modes only); and per space, window size and orientation
   (axis directions, reversal, rotation, size), **Scale bar**, **Group into
   tabs** (see `Image windows`_) and the calibration.  The **Diffraction** /
   **Real-space** switch picks which space these settings apply to:
@@ -181,7 +183,7 @@ tall, so its controls are never squeezed):
 The options of the former **Misc** tab moved to where they are used: the
 calculation policy to the main toolbar, the detector coordinate options
 (polar/Cartesian, relative/absolute) to the Custom Detectors page, and the
-byte-order and X/Y swaps to File > Dataset.
+byte-order and X/Y swaps to File > Dataset Operations.
 - **Math** — formula for custom-detector Math masks (Custom Detectors mode)
 
 Save / Export window
@@ -201,8 +203,10 @@ screen, right of the Settings window: the diffraction-space windows in one
 column, the real-space windows in the next (overlapping it on a narrow
 screen).  In each column the diffraction pattern or real-space image sits at
 the corner and the other windows are staggered behind it, a title bar's height
-apart, so they can all be seen and picked.  Later imports leave them where you
-put them.  Entering CoM/DPC brings the real-space image up last, on top.
+apart, so they can all be seen and picked.  The mask windows open just below
+their image (the diffraction mask below the diffraction pattern, the
+real-space mask below the real-space image), whenever they are opened.  Later
+imports leave the other windows where you put them.  Entering CoM/DPC brings the real-space image up last, on top.
 
 **Window size** (Settings > Windows, W and H) is the display area: the image
 canvas itself, with the toolbar added below it.
@@ -220,8 +224,10 @@ a window by hand shows its display area in the fields.
   otherwise.  Turn each on or off in Settings > Windows > Diffraction /
   Real-space.
 - **Group into tabs** (Settings > Windows > Diffraction / Real-space; off at
-  start): collects that space's open windows into one window with a tab each.
-  The Window menu, the Show buttons and mode changes add and remove tabs;
+  start): collects that space's open windows into one window with a tab each:
+  the diffraction pattern or real-space image first, then its mask, then the
+  others.  The image keeps its size (and so its aspect ratio), and the window
+  is kept on screen.  The Window menu, the Show buttons and mode changes add and remove tabs;
   choosing a tab selects its image on the Display tab (unless locked).  Drag
   a tab out of the bar, double-click it, or right-click > Float in its own
   window to tear it off; closing a torn-off window returns it to the tabs.

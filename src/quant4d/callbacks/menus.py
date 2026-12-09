@@ -82,13 +82,22 @@ def openSettingsTab(self, tab) -> None:
     sw.SettingsTabGroup.setCurrentWidget(tab)
 
 
+def hasImportFile(self) -> bool:
+    """Whether the Import window's file path names an existing file."""
+    import os
+    return os.path.isfile(self.ImportWindow.ImpFilePath.text())
+
+
 def showPreviewDisplayControls(self) -> None:
     """Import preview: brightness/contrast/gamma of the preview on show, the Import window kept on top
-    and active (MATLAB opened the display settings with the importer)."""
+    and active (MATLAB opened the display settings with the importer).  The Settings window waits for a
+    valid file path, as the preview panel and window do (:func:`import_io.importSelectFile` calls this
+    again once one is chosen)."""
     from .window_manager import placeBesideMain  # noqa: E402
-    if not self.SettingsWindow.isVisible():     # first shown: beside the main window, not centred under the importer
-        placeBesideMain(self, self.SettingsWindow)
-    openSettingsTab(self, self.SettingsWindow.DisplayTab)
+    if hasImportFile(self):
+        if not self.SettingsWindow.isVisible():     # first shown: beside the main window, not centred under the importer
+            placeBesideMain(self, self.SettingsWindow)
+        openSettingsTab(self, self.SettingsWindow.DisplayTab)
     iw = self.ImportWindow
     iw.show()
     iw.raise_()

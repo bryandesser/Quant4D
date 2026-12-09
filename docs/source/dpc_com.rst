@@ -26,7 +26,8 @@ iCoM / dCoM bandpass filter
 **Settings → Windows → iCoM / dCoM Bandpass Filter** keeps only the spatial
 frequencies between the low and high limits in the iCoM and dCoM (iDPC/dDPC)
 images: a lowpass, highpass or bandpass filter.  It covers every frequency
-after an import; changing it updates the two images at once.
+after an import; changing it updates the two images at once.  It is greyed
+out in the other detector modes.
 
 The dropdown beside the limits sets their unit:
 

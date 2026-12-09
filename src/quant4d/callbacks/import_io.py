@@ -229,6 +229,10 @@ def importSelectFile(self, path=None, source=None):
         # activate Import Preview
         self.DfrnDetrTabGroup.setVisible(True)
         self.DfrnDetrTabGroup.setCurrentIndex(0)
+        if self.DetrMode.currentData() == "PrvwMod" and not self.SettingsWindow.isVisible() \
+                and self.ImportWindow.isVisible():
+            from .menus import showPreviewDisplayControls  # noqa: E402
+            showPreviewDisplayControls(self)        # the preview's display settings, now there is a file
 
         # activate preset buttons if file extension matches a known filetype, else custom
         match self.fileExt.casefold():

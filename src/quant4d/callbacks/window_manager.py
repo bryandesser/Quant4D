@@ -27,8 +27,9 @@ def placeBesideMain(self, window) -> None:
 
 # stagger order of each space's windows: the primary image at the column's corner, the others
 # offset behind it (title bars and edges showing), the CoM/DPC windows that come up together first
-STAGGER = {"Dfrn": ("Dfrn", "DfrnMask"),
-           "Real": ("Real", "RealMask", "CoMPhMag", "iCoM", "dCoM", "CoMX", "CoMY", "CoMMag", "CoMPh")}
+# The masks are not in it: each opens just below its image (ImageWindow.placeBelowAnchor).
+STAGGER = {"Dfrn": ("Dfrn",),
+           "Real": ("Real", "CoMPhMag", "iCoM", "dCoM", "CoMX", "CoMY", "CoMMag", "CoMPh")}
 
 
 def placeImageWindows(self) -> None:
@@ -66,6 +67,9 @@ def placeImageWindows(self) -> None:
             y = max(avail.top(), min(avail.top() + k * step, avail.bottom() + 1 - frame_h))
             # the client area, inside the frame: title bar at the top of the screen
             fig.setGeometry(qtc.QRect(int(x + pad), int(y + title), fig.width(), fig.height()))
+    for id in ("DfrnMask", "RealMask"):            # open masks: below their (now placed) images
+        if id in self.Fig and qtw.QMainWindow.isVisible(self.Fig[id]):
+            self.Fig[id].placeBelowAnchor()
 
 
 @contextmanager
@@ -180,11 +184,15 @@ def showWindowCallbacks(self):
             self.Fig[id].show()
             self.Fig[id].activateWindow()
             showImageContent(self, id)
-        case other:  # All other `self.Show***Wdw` buttons: show and raise; their tick shows the window is open
+        case other:  # All other `self.Show***Wdw` buttons: a toggle (checked while the window is open)
             button = self.sender()
             id = button.accessibleName()
+            if button.isCheckable() and id in self.G.ImgID and self.Fig[id].isVisible():
+                self.Fig[id].hide()                         # a second click closes the window
+                button.setChecked(False)
+                return
             if button.isCheckable():
-                button.setChecked(id in self.G.ImgID)      # a click on a ticked button must not untick it
+                button.setChecked(id in self.G.ImgID)      # unavailable in this mode: stays unticked
             if id in self.G.ImgID:
                 self.Fig[id].show()
                 self.Fig[id].activateWindow()

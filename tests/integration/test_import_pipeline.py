@@ -110,10 +110,15 @@ class TestPreviewDisplayControls:
         assert sw.SettingsTabGroup.currentWidget() is sw.DisplayTab
         assert app.ImportWindow.isVisible()
 
-    def test_first_import(self, app, qapp):
+    def test_first_import(self, app, qapp, sample_raw_file):
         assert app.DetrMode.currentData() == "PrvwMod"
         app.SettingsWindow.hide()
+        app.ImportWindow.ImpFilePath.setText("")
         app.ShowImportWdw.trigger()
+        qapp.processEvents()
+        assert not app.SettingsWindow.isVisible(), "no file yet: the display settings wait"
+        app.ImportWindow.ImpFilePath.setText(str(sample_raw_file))
+        app.ImportWindow.ImpFilePath.editingFinished.emit()
         qapp.processEvents()
         self._check(app)
 
@@ -214,6 +219,6 @@ class TestDisplayAfterImport:
             getattr(iw, name).setValue(val)
         qapp.processEvents()
         assert app.SettingsWindow.DispImage.currentData() == "Preview"
-        app.PreviewButton.click()
+        app.PvTL.click()                # a position button shows the frame
         qapp.processEvents()
         assert app.A.hist is not None and "avg" in app.SettingsWindow.ImStatsNotes.toPlainText()

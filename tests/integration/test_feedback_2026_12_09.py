@@ -144,3 +144,155 @@ def test_details_table_never_highlights(custom, qapp):
     assert d.selectionMode() == qtw.QAbstractItemView.NoSelection
     d.setCurrentCell(0, 1)
     assert not d.selectedItems()
+
+
+# ====================================================================== second round, 2026-12-09
+# ---------------------------------------------------------------------- Swap Byte Order
+def test_statistics_of_an_all_nan_image(loaded_app, qapp):
+    """Swapping to the wrong byte order can leave no finite value; the statistics used to crash."""
+    from quant4d.callbacks.plotting import plotImage
+    w = loaded_app
+    set_mode(w, qapp, "AnnMod")
+    sw = w.SettingsWindow
+    sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+    saved = w.Fig.Dfrn.Image
+    try:
+        w.Fig.Dfrn.Image = np.full_like(np.asarray(saved, float), np.nan)
+        plotImage(w, "Dfrn")
+        assert "All NaN/Inf" in sw.ImStatsNotes.toPlainText()
+    finally:
+        w.Fig.Dfrn.Image = saved
+        plotImage(w, "Dfrn")
+
+
+def test_swap_byte_order_and_back(loaded_app, qapp, monkeypatch):
+    import quant4d.callbacks.datasetOptCallbacks as dso
+    w = loaded_app
+    set_mode(w, qapp, "AnnMod")
+    before = np.array(w.Data[:2], copy=True)
+    monkeypatch.setattr(dso, "notifDLG", lambda *a, **k: "Yes")
+    w.actionSwapByteOrder.trigger()                 # used to raise in the image statistics
+    qapp.processEvents()
+    w.actionSwapByteOrder.trigger()                 # and back
+    qapp.processEvents()
+    np.testing.assert_array_equal(np.asarray(w.Data[:2]), before)
+
+
+def test_dataset_menu_name(app):
+    assert app.menuDataset.title() == "Dataset Operations..."
+
+
+# ---------------------------------------------------------------------- Import: Settings and Preview
+def test_settings_wait_for_a_valid_file(app, qapp, sample_raw_file):
+    app.ImportWindow.ImpFilePath.setText("")
+    app.ShowImportWdw.trigger()
+    qapp.processEvents()
+    assert app.ImportWindow.isVisible() and not app.SettingsWindow.isVisible()
+    app.ImportWindow.ImpFilePath.setText(str(sample_raw_file) + ".missing")
+    app.ImportWindow.ImpFilePath.editingFinished.emit()
+    qapp.processEvents()
+    assert not app.SettingsWindow.isVisible(), "an invalid path shows nothing yet"
+    app.ImportWindow.ImpFilePath.setText(str(sample_raw_file))
+    app.ImportWindow.ImpFilePath.editingFinished.emit()
+    qapp.processEvents()
+    assert app.SettingsWindow.isVisible() and app.DfrnDetrTabGroup.isVisible()
+    assert app.SettingsWindow.SettingsTabGroup.currentWidget() is app.SettingsWindow.DisplayTab
+
+
+def test_no_preview_button(app):
+    assert not hasattr(app, "PreviewButton")
+    from quant4d.callbacks import previewCallbacks
+    assert hasattr(previewCallbacks, "showPreviewFrame")
+
+
+# ---------------------------------------------------------------------- windows
+def test_mask_window_opens_below_its_image(loaded_app, qapp):
+    w = loaded_app
+    set_mode(w, qapp, "AnnMod")
+    for space in ("Dfrn", "Real"):
+        image, mask = w.Fig[space], w.Fig[space + "Mask"]
+        mask.hide()
+        image.show()
+        image.setImageSize(120, 120)
+        image.move(image.screen().availableGeometry().topLeft() + qtw.QWidget().pos())
+        qapp.processEvents()
+        mask.show()
+        qapp.processEvents()
+        assert mask.geometry().top() > image.frameGeometry().bottom(), f"{space} mask covers its image"
+        assert mask.geometry().left() == image.geometry().left()
+        mask.hide()
+
+
+def test_window_buttons_close_on_second_click(loaded_app, qapp):
+    w = loaded_app
+    set_mode(w, qapp, "AnnMod")
+    button, fig = w.SettingsWindow.ShowRealMaskWdw_2, w.Fig.RealMask
+    fig.hide()
+    qapp.processEvents()
+    button.click()
+    qapp.processEvents()
+    assert fig.isVisible() and button.isChecked()
+    button.click()
+    qapp.processEvents()
+    assert not fig.isVisible() and not button.isChecked()
+
+
+def test_square_buttons_are_30px(app):
+    from quant4d.gui import icons
+    for name in ("CDNewCircle", "CDDelMask", "CDRotCW", "RealROIInvert"):
+        b = getattr(app, name)
+        assert (b.width(), b.height()) == (icons.SQUARE_BUTTON, icons.SQUARE_BUTTON), name
+        assert b.iconSize().width() == icons.FORM_ICON
+    assert app.SettingsWindow.DispLock.width() == icons.SQUARE_BUTTON
+
+
+def test_bandpass_only_in_com_and_dpc(loaded_app, qapp):
+    box = loaded_app.SettingsWindow.BandpassFilterBox
+    for mode, on in (("AnnMod", False), ("CoMMod", True), ("VrApMod", False), ("DPCMod", True), ("CustMod", False),
+                     ("AnnMod", False)):
+        set_mode(loaded_app, qapp, mode)
+        assert box.isEnabled() == on, mode
+
+
+@pytest.fixture()
+def grouped(loaded_app, qapp):
+    yield loaded_app
+    for box in (loaded_app.SettingsWindow.GroupDfrn, loaded_app.SettingsWindow.GroupReal):
+        box.setChecked(False)
+    qapp.processEvents()
+
+
+def test_grouping_keeps_order_size_and_screen(grouped, qapp):
+    w = grouped
+    set_mode(w, qapp, "CustMod")
+    w.Fig.DfrnMask.show()
+    dfrn = w.Fig.Dfrn
+    dfrn.show()
+    dfrn.setImageSize(200, 200)
+    top = dfrn.screen().availableGeometry().top()
+    dfrn.setGeometry(dfrn.geometry().translated(0, top - dfrn.frameGeometry().top()))   # title bar at the top
+    qapp.processEvents()
+    image = dfrn.imageSize()
+    w.SettingsWindow.GroupDfrn.setChecked(True)
+    qapp.processEvents()
+    g = w.windowGroups["Dfrn"]
+    assert [g.tabs.tabText(i) for i in range(g.tabs.count())][:2] == ["Diffraction", "Diffraction Mask"]
+    assert dfrn.canvas.size() == image, "the image area keeps its size (no black bars)"
+    assert g.frameGeometry().top() >= g.screen().availableGeometry().top(), "the title bar stays on screen"
+    set_mode(w, qapp, "CoMMod")
+    w.SettingsWindow.GroupReal.setChecked(True)
+    qapp.processEvents()
+    r = w.windowGroups["Real"]
+    assert r.tabs.tabText(0) == "Real-space"
+
+
+def test_keep_on_screen_moves_a_window_down(qapp):
+    from quant4d.callbacks.window_groups import keepOnScreen
+    win = qtw.QMainWindow()
+    win.resize(200, 150)
+    win.show()
+    avail = win.screen().availableGeometry()
+    win.move(avail.left() + 10, avail.top() - 80)
+    keepOnScreen(win)
+    assert win.frameGeometry().top() >= avail.top()
+    win.close()

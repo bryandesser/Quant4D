@@ -246,7 +246,10 @@ def test_window_buttons_show_and_mirror_their_windows(loaded_app, qapp):
     fig.show()
     qapp.processEvents()
     assert button.isChecked()
-    button.click()                          # an open window is raised, and stays ticked
+    button.click()                          # a second click closes the window
+    qapp.processEvents()
+    assert not fig.isVisible() and not button.isChecked()
+    button.click()
     qapp.processEvents()
     assert fig.isVisible() and button.isChecked()
     fig.close()                             # closing the window unticks its button

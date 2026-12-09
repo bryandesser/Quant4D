@@ -4,7 +4,7 @@ import sys
 import traceback
 import numpy as np
 import re
-from .menus import showPreviewDisplayControls
+from .menus import hasImportFile, showPreviewDisplayControls
 from .window_manager import setPreviewTabs
 from PyQt5 import QtWidgets as qtw
 from PyQt5 import QtCore as qtc
@@ -131,7 +131,8 @@ def detectorModeCallbacks(self):
             # Hide other UIs
             setPreviewTabs(self, True)
 
-            self.Fig.Preview.show()
+            if hasImportFile(self):             # nothing to preview until a file is chosen
+                self.Fig.Preview.show()
             showPreviewDisplayControls(self)    # brightness/contrast/gamma pop up with the importer
         else:
             self.P.DetrMode = self.DetrMode.currentData()  # Note current mode
@@ -167,6 +168,8 @@ def detectorModeCallbacks(self):
 
     from .plotting import updateVecFieldUI  # noqa: E402
     updateVecFieldUI(self)          # vector fields only in CoM/DPC modes
+    # the iCoM/dCoM bandpass filter only applies in CoM/DPC modes
+    self.SettingsWindow.BandpassFilterBox.setEnabled(dmod in ("CoMMod", "DPCMod"))
 
     # hide custom mask maths tab
     self.SettingsWindow.SettingsTabGroup.setTabVisible(

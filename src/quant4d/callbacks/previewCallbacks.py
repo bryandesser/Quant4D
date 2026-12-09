@@ -3,7 +3,7 @@ from .plotting import plotImage
 from .utils import notifDLG
 from .window_manager import enableWindows
 from .utils import checkNaN
-from .importCallbacks import importCallbacks
+from .importCallbacks import previewImportOptions
 import numpy as np
 import h5py
 from .signals import all_signals_blocked  # noqa: E402
@@ -49,40 +49,45 @@ def previewCallbacks(self):
             with all_signals_blocked(self):
                 self.PvFrX.setValue(int(frX))
                 self.PvFrY.setValue(int(frY))
-            self.PreviewButton.click()  # Preview
+            showPreviewFrame(self, warn=True)
 
-        case self.PreviewButton | self.UpdateImages | self.PvFrX | self.PvFrY:
-            # Import options as currently set in the Import window
-            importCallbacks(self)
-            d = self.T.Preview
-            if d is None or not d.filePath:
-                return
-            ifx = min(self.PvFrX.value(), d.DNFrX - 1)  # frame indices in the GUI are 0-based
-            ify = min(self.PvFrY.value(), d.DNFrY - 1)
+        case self.UpdateImages | self.PvFrX | self.PvFrY:
+            showPreviewFrame(self)
 
-            self.P.PreviewAxLim = np.array([0, d.DNPxX, d.DNPxY, 0]) - 0.5
-            self.Fig.Preview.ax.set_xlim(self.P.PreviewAxLim[0:2])
-            self.Fig.Preview.ax.set_ylim(self.P.PreviewAxLim[2:])
-            try:
-                if d.h5ds:                          # HDF5: through h5py (any layout, chunked or compressed)
-                    from .io.hdf5 import H5Frames
-                    with h5py.File(d.filePath, "r") as f:
-                        frame = np.asarray(H5Frames(f[d.h5ds])[ify * d.DNFrX + ifx], dtype=float).reshape(d.DNPxY, d.DNPxX)
-                else:                              # any file read by offset
-                    frames = open_frames(d.filePath, d.Offset, d.DNFrX * d.DNFrY, d.DNPxX * d.DNPxY,
-                                         d.DataType, d.FrHead, d.FrFoot, d.ByteOrder)
-                    frame = np.asarray(frames[ify * d.DNFrX + ifx], dtype=float).reshape(d.DNPxY, d.DNPxX)
-                    del frames
-            except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
-                notifDLG(self, self, 'error',
-                         f"Errors occurred during preview! Maybe reached end-of-file.\n\n{exc}",
-                         'Error during Preview!')
-                return
 
-            self.Fig.Preview.Image = frame
-            plotImage(self, "Preview")  # Plot image
-            # warn about NaN/Inf, which suggest wrong import settings; "Set NaNs to 0" applies to
-            # the previewed frame (the loaded dataset, if any, is a different file)
-            if checkNaN(self, image=frame, preview=True) == 'Set NaNs to 0':
-                self.Fig.Preview.Image = np.where(np.isfinite(frame), frame, 0.0)
-                plotImage(self, "Preview")
+def showPreviewFrame(self, warn: bool = False):
+    """Read the frame at (PvFrX, PvFrY) with the Import window's current options and show it.  With
+    *warn*, say why when the path or the data type is not usable (otherwise nothing is shown)."""
+    previewImportOptions(self, warn)       # import options as currently set in the Import window
+    d = self.T.Preview
+    if d is None or not d.filePath:
+        return
+    ifx = min(self.PvFrX.value(), d.DNFrX - 1)  # frame indices in the GUI are 0-based
+    ify = min(self.PvFrY.value(), d.DNFrY - 1)
+
+    self.P.PreviewAxLim = np.array([0, d.DNPxX, d.DNPxY, 0]) - 0.5
+    self.Fig.Preview.ax.set_xlim(self.P.PreviewAxLim[0:2])
+    self.Fig.Preview.ax.set_ylim(self.P.PreviewAxLim[2:])
+    try:
+        if d.h5ds:                          # HDF5: through h5py (any layout, chunked or compressed)
+            from .io.hdf5 import H5Frames
+            with h5py.File(d.filePath, "r") as f:
+                frame = np.asarray(H5Frames(f[d.h5ds])[ify * d.DNFrX + ifx], dtype=float).reshape(d.DNPxY, d.DNPxX)
+        else:                              # any file read by offset
+            frames = open_frames(d.filePath, d.Offset, d.DNFrX * d.DNFrY, d.DNPxX * d.DNPxY,
+                                 d.DataType, d.FrHead, d.FrFoot, d.ByteOrder)
+            frame = np.asarray(frames[ify * d.DNFrX + ifx], dtype=float).reshape(d.DNPxY, d.DNPxX)
+            del frames
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+        notifDLG(self, self, 'error',
+                 f"Errors occurred during preview! Maybe reached end-of-file.\n\n{exc}",
+                 'Error during Preview!')
+        return
+
+    self.Fig.Preview.Image = frame
+    plotImage(self, "Preview")  # Plot image
+    # warn about NaN/Inf, which suggest wrong import settings; "Set NaNs to 0" applies to
+    # the previewed frame (the loaded dataset, if any, is a different file)
+    if checkNaN(self, image=frame, preview=True) == 'Set NaNs to 0':
+        self.Fig.Preview.Image = np.where(np.isfinite(frame), frame, 0.0)
+        plotImage(self, "Preview")

@@ -5,7 +5,7 @@ from conftest import DET_X, DET_Y, SCAN_X, SCAN_Y, import_raw, set_mode
 
 
 class TestSettingsBesideMain:
-    def test_preview_opens_settings_beside_the_main_window(self, app, qapp, monkeypatch):
+    def test_preview_opens_settings_beside_the_main_window(self, app, qapp, monkeypatch, sample_raw_file):
         from PyQt5.QtCore import QRect
 
         class WideScreen:               # the headless screen is too narrow for two windows side by side
@@ -16,6 +16,7 @@ class TestSettingsBesideMain:
         sw = app.SettingsWindow
         sw.hide()
         sw.move(0, 0)                               # wherever Qt would put it (centred, under the importer)
+        app.ImportWindow.ImpFilePath.setText(str(sample_raw_file))     # Settings wait for a valid file
         app.ShowImportWdw.trigger()
         qapp.processEvents()
         main, s = app.frameGeometry(), sw.frameGeometry()
@@ -122,6 +123,8 @@ class TestCoMWindowsWhenShown:
             w.ImageAx[id] = None
             for art in list(w.Fig[id].ax.images):
                 art.remove()
+            w.Fig[id].hide()                         # some come up with the mode; the button toggles
+            qapp.processEvents()
             getattr(w.SettingsWindow, f"Show{id}Wdw").click()
             qapp.processEvents()
             assert w.Fig[id].Image is not None, "not computed when asked for"

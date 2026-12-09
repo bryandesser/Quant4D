@@ -256,7 +256,6 @@ def slotsSignals(self):
     self.PvTL.clicked.connect(lambda: previewCallbacks(self))
     self.PvTC.clicked.connect(lambda: previewCallbacks(self))
     self.PvTR.clicked.connect(lambda: previewCallbacks(self))
-    self.PreviewButton.clicked.connect(lambda: previewCallbacks(self))
     self.PvFrX.valueChanged.connect(lambda: previewCallbacks(self))
     self.PvFrY.valueChanged.connect(lambda: previewCallbacks(self))
 
@@ -569,6 +568,10 @@ def startupFcn(self):
                 self.C.sz /
                 2 +
                 self.C.mplDecor.height()])
+
+        # each mask window opens just below its image (not over it)
+        self.Fig.DfrnMask.anchor = self.Fig.Dfrn
+        self.Fig.RealMask.anchor = self.Fig.Real
 
         # AND their Axes/Figure objects, as well as the gray overlay to disable them
         self.G.ImgAx = [self.Fig[ii].ax for ii in self.Fig]

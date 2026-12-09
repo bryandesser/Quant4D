@@ -32,7 +32,7 @@ theme.  Every function is still there; some moved (listed below).
 - **Settings window**: the **Misc** tab is gone.  The calculation policy is in
   the main toolbar, the detector coordinate options are on the Custom
   Detectors page (above the details table), and the byte-order and X/Y swaps
-  are in File > Dataset.  Settings > Miscellaneous is now Settings > **Dataset
+  are in File > Dataset Operations.  Settings > Miscellaneous is now Settings > **Dataset
   Info**, and **Show all variables** is in the Debug menu.  The image-window
   buttons are toggles grouped by space (highlighted while their window is
   open), and a Diffraction / Real-space switch replaces the window-size tabs.
@@ -43,7 +43,21 @@ theme.  Every function is still there; some moved (listed below).
   masks the same-looking colour); **Duplicate** sits beside Delete.
 - **Real-space ROIs**: right-click a point, rectangle, ellipse or polygon ROI
   for **Delete ROI** (back to Full Image).  The right-click menu now opens only
-  on the ROI itself.
+  on the ROI itself.  Just outside an ellipse's handle, a drag only turns it (with the rotation
+  cursor), as at a rectangle's corner.
+- **Windows**: the mask windows open just below their image instead of over
+  it; the Settings window's image-window buttons close their window on a
+  second click; grouped (tabbed) windows keep the image's size, so no black
+  bars, stay on screen (a title bar above the screen could not be grabbed), and
+  put the image first, then its mask.
+- **Import**: the Settings window waits for a valid file path, as the preview
+  does; the hidden Preview button (a MATLAB holdover used as a signal) is
+  gone.
+- Icon-only buttons are larger (30 px, 18 px icons).  The iCoM/dCoM bandpass
+  filter is greyed out outside CoM and DPC.  File > Dataset is now File >
+  **Dataset Operations...**.
+- **Fixed**: Swap Byte Order crashed when the swapped data had no finite
+  value (the image statistics); the overflow warnings it printed are gone.
 - **Image windows**: the image runs to the window edges; one toolbar along the
   bottom has Home, Back, Forward, Pan and Zoom (subplot, axis-editing and
   save buttons removed: the Save window saves images), the Pattern list

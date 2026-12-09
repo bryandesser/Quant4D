@@ -17,7 +17,8 @@ ROI types
   arrow wrapped round that corner: drag there to rotate the rectangle about its centre (the arrow turns with it)
 - **Ellipse** — drag inside to move; each of the two handles sits at the end of a
   semi-axis: dragging it sets that semi-axis and turns the ellipse towards the cursor
-  (hold ``Shift`` to scale the other semi-axis with it, keeping the aspect ratio)
+  (hold ``Shift`` to scale the other semi-axis with it, keeping the aspect ratio); just outside a handle
+  the rotation cursor shows: drag there to only turn the ellipse about its centre
 - **Polygon** — click to place vertices, click the first vertex to close it
   (``Esc`` cancels).  When more than one real-space image is shown you are asked
   which one to draw on.  Afterwards drag a vertex to move it, drag inside to

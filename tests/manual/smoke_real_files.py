@@ -77,11 +77,12 @@ def disk(w, geo):
 
 
 def preview(w, geo):
+    from quant4d.callbacks.previewCallbacks import showPreviewFrame
     on_disk = disk(w, geo)
     for fx, fy in ((0, 0), (geo["DNFrX"] - 1, geo["DNFrY"] - 1), (geo["DNFrX"] // 2, geo["DNFrY"] // 3)):
         w.PvFrX.setValue(fx)
         w.PvFrY.setValue(fy)
-        w.PreviewButton.click()
+        showPreviewFrame(w)
         qapp.processEvents()
         expected = np.asarray(on_disk[fy * geo["DNFrX"] + fx], float).reshape(geo["DNPxY"], geo["DNPxX"])
         assert np.array_equal(w.Fig.Preview.Image, expected), f"preview of ({fx}, {fy}) differs from the file"

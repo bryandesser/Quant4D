@@ -609,28 +609,6 @@
              </spacer>
             </item>
             <item>
-             <widget class="QToolButton" name="PreviewButton">
-              <property name="enabled">
-               <bool>true</bool>
-              </property>
-              <property name="minimumSize">
-               <size>
-                <width>82</width>
-                <height>24</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>82</width>
-                <height>24</height>
-               </size>
-              </property>
-              <property name="text">
-               <string>Preview</string>
-              </property>
-             </widget>
-            </item>
-            <item>
              <layout class="QHBoxLayout" name="PvFrXHGrid">
               <property name="spacing">
                <number>5</number>
@@ -3087,7 +3065,6 @@
   <tabstop>PvBR</tabstop>
   <tabstop>PvFrX</tabstop>
   <tabstop>PvFrY</tabstop>
-  <tabstop>PreviewButton</tabstop>
   <tabstop>RealROIShape</tabstop>
   <tabstop>RealROIInvert</tabstop>
   <tabstop>ShowRealMaskWdw</tabstop>
