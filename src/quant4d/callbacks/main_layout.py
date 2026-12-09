@@ -126,6 +126,7 @@ def finishLayout(self) -> None:
     from ..gui import icons  # noqa: E402
     icons.apply(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
     self.toolBar.setIconSize(qtc.QSize(icons.TOOLBAR_ICON, icons.TOOLBAR_ICON))
+    _themeMenu(self)
     accessibleNames(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # after every tooltip and icon
     # empty state and Tab order follow the mode pages
     self._pageWatcher = _PageWatcher(self)
@@ -133,6 +134,82 @@ def finishLayout(self) -> None:
     self.EmptyState.setVisible(not self.DfrnDetrTabGroup.isVisibleTo(self))
     self.DfrnDetrTabGroup.currentChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
     self.DetrMode.currentIndexChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
+
+
+THEME_ACTIONS = {"system": ("actionThemeSystem", "Match system"),
+                 "light": ("actionThemeLight", "Light"),
+                 "dark": ("actionThemeDark", "Dark")}
+
+
+def _themeMenu(self) -> None:
+    """Settings → Theme: Match system, Light or Dark, one ticked; the choice is saved for next time."""
+    from ..gui import theme  # noqa: E402
+    menu = qtw.QMenu("Theme", self.menuSettings)
+    menu.setObjectName("menuTheme")
+    group = qtw.QActionGroup(menu)
+    group.setExclusive(True)
+    current = theme.current_mode()
+    for mode, (name, text) in THEME_ACTIONS.items():
+        action = qtw.QAction(text, menu)
+        action.setObjectName(name)
+        action.setCheckable(True)
+        action.setChecked(mode == current)
+        action.triggered.connect(lambda _=False, m=mode: theme.set_mode(m))
+        group.addAction(action)
+        menu.addAction(action)
+        setattr(self, name, action)
+    self.menuTheme = menu
+    self.menuSettings.addSeparator()
+    self.menuSettings.addMenu(menu)
+    self._themeWatcher = _ThemeWatcher(self)
+    theme.notifier.changed.connect(self._themeWatcher.onChanged)
+
+
+class _ThemeWatcher(qtc.QObject):
+    """Redraws the main window's code-drawn colours when the theme changes; a child of the window, so the
+    connection ends with it."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        self._win = win
+
+    @qtc.pyqtSlot()
+    def onChanged(self) -> None:
+        try:
+            applyThemeColours(self._win)
+        except RuntimeError:            # the window's widgets are already deleted
+            pass
+
+
+def applyThemeColours(self) -> None:
+    """Re-draw everything coloured in code rather than by the stylesheet: icons, the preview picker, the
+    lock icons, the image windows' toolbars and the histogram."""
+    from ..gui import icons, theme  # noqa: E402
+    from .plotting import styleHistogram  # noqa: E402
+    mode = theme.current_mode()
+    for m, (name, _) in THEME_ACTIONS.items():
+        action = getattr(self, name, None)
+        if action is not None:
+            action.setChecked(m == mode)
+    icons.apply(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
+    _previewPickerIcons(self)
+    self.unlock = icons.icon(icons.UNLOCK)
+    self.lock = icons.icon(icons.LOCK)
+    self.ScanDirUnlock.setIcon(self.unlock if self.ScanDirUnlock.isChecked() else self.lock)
+    for fig in _imageWindows(self):
+        toolbar = getattr(fig, "toolbar", None)
+        if toolbar is not None and hasattr(toolbar, "_tintIcons"):
+            toolbar._tintIcons()
+    styleHistogram(self)
+    theme.polish_roles(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
+
+
+def _imageWindows(self) -> list:
+    figs = getattr(self, "Fig", None)
+    if figs is None:
+        return []
+    values = figs.values() if hasattr(figs, "values") else vars(figs).values()
+    return [f for f in values if isinstance(f, qtw.QWidget)]
 
 
 def _toolbarTips(self) -> None:

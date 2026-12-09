@@ -21,8 +21,15 @@ matplotlib.use("Agg")
 # Qt / PyQt5
 # ---------------------------------------------------------------------------
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QUANT4D_THEME", "light")      # the same look whatever the machine's theme setting
 
 from PyQt5.QtWidgets import QApplication  # noqa: E402  (must come after env set)
+from PyQt5 import QtCore as _qtc  # noqa: E402
+import tempfile as _tempfile  # noqa: E402
+
+# saved preferences (the theme choice) go to a throw-away folder, never the developer's own settings
+_qtc.QSettings.setPath(_qtc.QSettings.Format.IniFormat, _qtc.QSettings.Scope.UserScope,
+                       _tempfile.mkdtemp(prefix="quant4d-settings-"))
 
 
 # ---------------------------------------------------------------------------

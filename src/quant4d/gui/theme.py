@@ -8,6 +8,10 @@ One place for every colour the interface uses, so a theme is a swap of token val
 * :func:`set_state` marks a widget ``ok`` / ``warn`` / ``error`` / ``attention`` / ``locked``; the stylesheet
   colours it.  Use it instead of an inline ``setStyleSheet`` so colours follow the theme.
 * :func:`enable_high_dpi` must run before the ``QApplication`` exists.
+* :func:`set_mode` switches between ``"system"``, ``"light"`` and ``"dark"`` while the program runs, saves
+  the choice, and emits :data:`notifier`'s ``changed`` signal so code-drawn colours (icons, the
+  histogram) can follow.  ``"system"`` follows the operating system's light/dark setting.  The
+  ``QUANT4D_THEME`` environment variable overrides the saved choice (the tests set it to ``light``).
 
 Colour swatches that show a user's choice (vector-field colour, mask colours) stay inline: they are data,
 not theme.
@@ -15,13 +19,17 @@ not theme.
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 from string import Template
 
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
-__all__ = ["LIGHT", "DARK", "tokens", "apply", "polish_roles", "set_state", "enable_high_dpi", "STATES"]
+__all__ = ["LIGHT", "DARK", "MODES", "tokens", "apply", "polish_roles", "set_state", "enable_high_dpi", "STATES",
+           "saved_mode", "current_mode", "set_mode", "resolve", "system_prefers_dark", "is_dark", "notifier",
+           "settings", "contrast"]
 
 _QSS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "quant4d.qss")
 
@@ -41,8 +49,8 @@ LIGHT = dict(
     phosphor_ink="#4A6400",
     highlight="#9CC31A",     # selection background and slider fill (dark text on it)
     on_highlight="#1D2329",
-    ok="#2E7D32",
-    warn="#B26A00",
+    ok="#2A6F2E",
+    warn="#985A00",
     error="#C62828",
     attention_bg="#FBE3B8",  # a panel or control that needs the user's attention
     image_surround="#1A1D21",
@@ -64,14 +72,103 @@ DARK = dict(
     on_highlight="#111417",
     ok="#66BB6A",
     warn="#FFB74D",
-    error="#EF5350",
+    error="#FF8A80",
     attention_bg="#5A4214",
     image_surround="#111417",
 )
 
 STATES = ("ok", "warn", "error", "attention", "locked")
+MODES = ("system", "light", "dark")
+_SETTING = "appearance/theme"
 
 _current: dict = {}
+_mode: list[str] = []          # the mode last applied (a list so the module can rebind it in place)
+
+
+class _Notifier(qtc.QObject):
+    changed = qtc.pyqtSignal()
+
+
+notifier = _Notifier()
+"""``notifier.changed`` is emitted after :func:`set_mode` has applied a new theme."""
+
+
+def settings() -> qtc.QSettings:
+    """Quant4D's saved preferences: an .ini file in the user's configuration folder."""
+    return qtc.QSettings(qtc.QSettings.Format.IniFormat, qtc.QSettings.Scope.UserScope, "Quant4D", "Quant4D")
+
+
+def saved_mode() -> str:
+    """The theme mode to start with: ``QUANT4D_THEME`` if set, otherwise the saved choice (default
+    ``"system"``)."""
+    mode = os.environ.get("QUANT4D_THEME", "").strip().lower()
+    if mode not in MODES:
+        mode = str(settings().value(_SETTING, "system")).lower()
+    return mode if mode in MODES else "system"
+
+
+def current_mode() -> str:
+    """The mode last applied (``"system"``, ``"light"`` or ``"dark"``)."""
+    return _mode[0] if _mode else saved_mode()
+
+
+def system_prefers_dark() -> bool:
+    """Whether the operating system is set to dark mode (Windows, macOS, GNOME); False when unknown."""
+    try:
+        if sys.platform == "win32":
+            import winreg
+            key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                 r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+            with key:
+                return winreg.QueryValueEx(key, "AppsUseLightTheme")[0] == 0
+        if sys.platform == "darwin":
+            out = subprocess.run(["defaults", "read", "-g", "AppleInterfaceStyle"],
+                                 capture_output=True, text=True, timeout=2).stdout
+            return "dark" in out.lower()
+        if "dark" in os.environ.get("GTK_THEME", "").lower():
+            return True
+        out = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
+                             capture_output=True, text=True, timeout=2).stdout
+        return "dark" in out.lower()
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
+
+
+def resolve(mode: str) -> dict:
+    """The tokens for *mode*; ``"system"`` asks the operating system."""
+    if mode == "system":
+        return DARK if system_prefers_dark() else LIGHT
+    return DARK if mode == "dark" else LIGHT
+
+
+def is_dark() -> bool:
+    """Whether the theme in use is the dark one."""
+    return tokens() == DARK
+
+
+def set_mode(mode: str, save: bool = True) -> None:
+    """Apply the theme for *mode* (one of :data:`MODES`), remember it if *save*, and tell listeners."""
+    if mode not in MODES:
+        raise ValueError(f"unknown theme mode {mode!r}; expected one of {MODES}")
+    if save:
+        settings().setValue(_SETTING, mode)
+    before = tokens()
+    apply(theme=resolve(mode))
+    _mode[:] = [mode]
+    if tokens() != before:
+        notifier.changed.emit()
+
+
+def contrast(fg: str, bg: str) -> float:
+    """WCAG contrast ratio of two ``#RRGGBB`` colours (1 to 21)."""
+    def lum(hex_colour: str) -> float:
+        c = qtg.QColor(hex_colour)
+
+        def ch(v: float) -> float:
+            return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+        return 0.2126 * ch(c.redF()) + 0.7152 * ch(c.greenF()) + 0.0722 * ch(c.blueF())
+    a, b = sorted((lum(fg), lum(bg)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
 
 
 def tokens() -> dict:
@@ -116,11 +213,15 @@ def stylesheet(t: dict) -> str:
 
 def apply(app: qtw.QApplication | None = None, theme: dict | None = None) -> None:
     """Give *app* (default: the running application) the Fusion style, the palette and the stylesheet of
-    *theme* (default: LIGHT).  Safe to call more than once."""
+    *theme* (default: the saved mode's, see :func:`saved_mode`).  Safe to call more than once."""
     inst = app if app is not None else qtw.QApplication.instance()
     if not isinstance(inst, qtw.QApplication):
         return
-    t = dict(theme or LIGHT)
+    if theme is None:
+        mode = current_mode()
+        theme = resolve(mode)
+        _mode[:] = [mode]
+    t = dict(theme)
     if _current == t and inst.property("quant4dTheme"):
         return
     inst.setStyle("Fusion")

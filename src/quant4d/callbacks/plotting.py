@@ -11,6 +11,7 @@ from .appClass import *
 import matplotlib
 from .utils import isDiffToPrev
 from .signals import all_signals_blocked, signals_blocked  # noqa: E402
+from ..gui.theme import tokens  # noqa: E402
 
 
 def displayCallbacks(self, source=None):
@@ -305,6 +306,7 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
             values = np.zeros(1)
         binCounts, binEdges = np.histogram(values, bins=128)
         self.A.hist = hax.stairs(binCounts, binEdges, fill=True, facecolor="C0", edgecolor="k", linewidth=0.5)
+        styleHistogram(self)
 
         # Set histogram limits, with a margin so the edges of the default display window (the data
         # range) sit inside the axes, where they can be grabbed
@@ -405,14 +407,16 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
         span = limitHigh - limitLow
         ramp = (x - limitLow) / span if span > 0 else np.zeros_like(x)   # a flat image has no ramp
         y0, y1 = self.SettingsWindow.HistAxes.axes.get_ylim()
-        self.A.histGamma, = self.SettingsWindow.HistAxes.axes.plot(x, ramp**fig.gamma * (y1 - y0) + y0, color='k')
+        self.A.histGamma, = self.SettingsWindow.HistAxes.axes.plot(x, ramp**fig.gamma * (y1 - y0) + y0,
+                                                                     color=tokens()["ink"])
         self.A.histBox.set_gamma(fig.gamma, y0, y1)        # its handle sits on the curve
 
         # Print display limits on the histogram
         textstr = "High:{:< 9.2e}\nLow:{:< 9.2e}".format(limitHigh, limitLow)
 
         # these are matplotlib.patch.Patch properties
-        props = dict(boxstyle='round', facecolor='wheat', alpha=0.5)
+        t = tokens()
+        props = dict(boxstyle='round', facecolor=t["field"], edgecolor=t["rule"], alpha=0.85)
 
         # place a text box in upper left in axes coords
         self.A.histNote = self.SettingsWindow.HistAxes.axes.text(
@@ -421,6 +425,7 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
             textstr,
             transform=self.SettingsWindow.HistAxes.axes.transAxes,     # was the image axes' transform
             fontsize=10,
+            color=t["ink"],
             verticalalignment='top',
             bbox=props)  # , font="Courier")
 
@@ -564,3 +569,26 @@ def updateImagesCallbacks(self):
             # Trigger real-space ROI callbacks
             if self.DetrMode.currentData() != "PrvwMod":
                 realSpaceROICallbacks(self)
+
+
+def styleHistogram(self) -> None:
+    """The histogram's background, frame, outline, gamma curve and note in the theme's colours; called
+    when it is drawn and when the theme changes."""
+    t = tokens()
+    canvas = self.SettingsWindow.HistAxes
+    ax = canvas.axes
+    canvas.figure.set_facecolor(t["field"])
+    ax.set_facecolor(t["field"])
+    for spine in ax.spines.values():
+        spine.set_edgecolor(t["rule"])
+    if self.A.hist is not None:
+        self.A.hist.set_edgecolor(t["ink"])
+    if self.A.histGamma is not None:
+        self.A.histGamma.set_color(t["ink"])
+    if self.A.histNote is not None:
+        self.A.histNote.set_color(t["ink"])
+        box = self.A.histNote.get_bbox_patch()
+        if box is not None:
+            box.set_facecolor(t["field"])
+            box.set_edgecolor(t["rule"])
+    canvas.figure.canvas.draw_idle()

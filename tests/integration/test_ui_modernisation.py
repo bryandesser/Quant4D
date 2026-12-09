@@ -289,3 +289,70 @@ def test_icon_map_covers_live_controls(app):
     for name in ("ShowImportWdw", "UpdateImages", "CDNewCircle", "CDDelMask"):
         widget = app.findChild(qtc.QObject, name)
         assert not widget.icon().isNull(), name
+
+
+# ---------------------------------------------------------------------------
+# Phase 7: dark theme
+# ---------------------------------------------------------------------------
+@pytest.fixture()
+def restore_light():
+    from quant4d.gui import theme
+    yield theme
+    theme.set_mode("light", save=False)
+
+
+@pytest.mark.parametrize("name", ["LIGHT", "DARK"])
+def test_theme_text_contrast(name):
+    """WCAG AA (4.5:1) for text: body and muted text on every surface, status colours, text on the accent."""
+    from quant4d.gui import theme
+    t = getattr(theme, name)
+    pairs = [(fg, bg) for fg in ("ink", "ink_muted", "ok", "warn", "error") for bg in ("window", "field", "button")]
+    pairs += [("on_highlight", "highlight"), ("on_highlight", "phosphor"), ("phosphor_ink", "window"),
+              ("ink", "attention_bg"), ("ink", "field_alt")]
+    low = {f"{fg} on {bg}": round(theme.contrast(t[fg], t[bg]), 2) for fg, bg in pairs
+           if theme.contrast(t[fg], t[bg]) < 4.5}
+    assert not low, low
+
+
+def test_theme_menu_lists_the_modes(app):
+    names = [a.objectName() for a in app.menuTheme.actions()]
+    assert names == ["actionThemeSystem", "actionThemeLight", "actionThemeDark"]
+    assert app.actionThemeLight.isChecked(), "the tests run in the light theme"
+
+
+def test_switching_to_dark_recolours_everything(app, qapp, restore_light):
+    theme = restore_light
+    from PyQt5 import QtGui as qtg
+    before = app.CDNewCircle.icon().pixmap(16, 16).toImage()
+    app.actionThemeDark.trigger()
+    qapp.processEvents()
+    assert theme.current_mode() == "dark" and app.actionThemeDark.isChecked()
+    assert qapp.palette().color(qtg.QPalette.Window).name().upper() == theme.DARK["window"].upper()
+    assert app.CDNewCircle.icon().pixmap(16, 16).toImage() != before, "icons re-tinted"
+    hist = app.SettingsWindow.HistAxes.figure
+    assert qtg.QColor.fromRgbF(*hist.get_facecolor()).name().upper() == theme.DARK["field"].upper()
+    assert theme.settings().value("appearance/theme") == "dark", "choice saved"
+    app.actionThemeLight.trigger()
+    qapp.processEvents()
+    assert qapp.palette().color(qtg.QPalette.Window).name().upper() == theme.LIGHT["window"].upper()
+    assert app.CDNewCircle.icon().pixmap(16, 16).toImage() == before
+
+
+def test_system_mode_follows_the_os(monkeypatch, restore_light):
+    theme = restore_light
+    monkeypatch.setattr(theme, "system_prefers_dark", lambda: True)
+    theme.set_mode("system", save=False)
+    assert theme.is_dark()
+    monkeypatch.setattr(theme, "system_prefers_dark", lambda: False)
+    theme.set_mode("system", save=False)
+    assert not theme.is_dark()
+
+
+def test_environment_overrides_saved_theme(monkeypatch):
+    from quant4d.gui import theme
+    theme.settings().setValue("appearance/theme", "dark")
+    monkeypatch.setenv("QUANT4D_THEME", "light")
+    assert theme.saved_mode() == "light"
+    monkeypatch.delenv("QUANT4D_THEME")
+    assert theme.saved_mode() == "dark"
+    theme.settings().setValue("appearance/theme", "light")
