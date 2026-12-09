@@ -140,6 +140,7 @@ def finishLayout(self) -> None:
     self.DetrMode.currentIndexChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
     from .detector import syncModeControls  # noqa: E402
     syncModeControls(self)          # the app opens in Import Preview: no mode change set these
+    matchSettingsHeight(self)       # from the start, as tall as the Settings window it sits beside
 
 
 THEME_ACTIONS = {"system": ("actionThemeSystem", "Match system"),
@@ -589,6 +590,13 @@ def _shareHeight(self) -> None:
         central.setStretchFactor(self.Quant4D_FigGrid, 1 if self.DfrnDetrTabGroup.isVisibleTo(self) else 0)
 
 
+def matchSettingsHeight(self) -> None:
+    """The main window as tall as the Settings window (both are top-level windows with the same frame, so
+    equal client heights give equal frames), or its own contents' height if taller.  Never shrinks it."""
+    target = max(self.SettingsWindow.height(), self.minimumSizeHint().height(), self.height())
+    self.resize(self.width(), target)
+
+
 def fitWindowHeight(self) -> None:
     """After the first import, the main window as tall as the Settings window beside it (or its contents'
     compact height, if taller); later imports only grow it if needed, so a height the user chose is
@@ -598,9 +606,8 @@ def fitWindowHeight(self) -> None:
     self.centralWidget().layout().activate()
     hint = self.sizeHint().height()
     stack.setMaximumHeight(16777215)                  # QWIDGETSIZE_MAX: free to grow again
-    if getattr(self, "_heightFitted", False):
-        hint = max(hint, self.height())
-    else:                                             # first import: the Settings window's height
+    hint = max(hint, self.height())                   # never shrinks: a height the user chose is kept
+    if not getattr(self, "_heightFitted", False):     # first import: at least the Settings window's height
         sw = self.SettingsWindow
         own_frame = self.frameGeometry().height() - self.height()
         hint = max(hint, sw.frameGeometry().height() - own_frame)

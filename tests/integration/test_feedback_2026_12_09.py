@@ -588,3 +588,9 @@ def test_details_table_starts_with_two_rows(app, qapp, sample_raw_file):
     app.resize(app.width(), app.height() + 100)
     qapp.processEvents()
     assert app.CDSplitter.sizes()[1] == bottom and app.CDSplitter.sizes()[0] == top + 100, "the list takes extra height"
+
+
+def test_main_window_as_tall_as_settings_from_the_start(app, qapp):
+    """Before any import (Import Preview) too, not only after the first import."""
+    assert app.DetrMode.currentData() == "PrvwMod"
+    assert app.height() == app.SettingsWindow.height()
