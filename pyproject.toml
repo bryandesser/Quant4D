@@ -103,7 +103,7 @@ include = ["quant4d*"]
 
 # Include .ui files and icon assets shipped inside the gui/ package.
 [tool.setuptools.package-data]
-"quant4d.gui" = ["*.ui", "icons/*", "icons/**/*"]
+"quant4d.gui" = ["*.ui", "*.qss", "icons/*", "icons/**/*"]
 
 # ---------------------------------------------------------------------------
 # Type checking (pyright, run in CI).  "basic" mode, zero errors required.

@@ -484,12 +484,6 @@
        </item>
        <item row="0" column="1" colspan="2">
         <widget class="QLabel" name="DispImageLabel">
-         <property name="font">
-          <font>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
-         </property>
          <property name="text">
           <string>Image</string>
          </property>
@@ -692,13 +686,6 @@
           </item>
           <item row="3" column="0">
            <widget class="QLabel" name="DispVecFieldLabel">
-            <property name="font">
-             <font>
-              <weight>50</weight>
-              <italic>false</italic>
-              <bold>false</bold>
-             </font>
-            </property>
             <property name="text">
              <string>Vector Field</string>
             </property>
@@ -717,13 +704,6 @@
               <width>16777215</width>
               <height>24</height>
              </size>
-            </property>
-            <property name="font">
-             <font>
-              <weight>50</weight>
-              <italic>false</italic>
-              <bold>false</bold>
-             </font>
             </property>
             <item>
              <property name="text">
@@ -813,13 +793,6 @@
           </item>
           <item row="1" column="0">
            <widget class="QDoubleSpinBox" name="BandpassFilterLow">
-            <property name="font">
-             <font>
-              <weight>50</weight>
-              <italic>false</italic>
-              <bold>false</bold>
-             </font>
-            </property>
             <property name="minimumSize">
              <size>
               <width>0</width>
@@ -842,13 +815,6 @@
           </item>
           <item row="1" column="1">
            <widget class="QDoubleSpinBox" name="BandpassFilterHigh">
-            <property name="font">
-             <font>
-              <weight>50</weight>
-              <italic>false</italic>
-              <bold>false</bold>
-             </font>
-            </property>
             <property name="minimumSize">
              <size>
               <width>0</width>
@@ -898,13 +864,6 @@
            <widget class="QTabWidget" name="WindowResizeTabGroup">
             <property name="currentIndex">
              <number>0</number>
-            </property>
-            <property name="font">
-             <font>
-              <weight>50</weight>
-              <italic>false</italic>
-              <bold>false</bold>
-             </font>
             </property>
             <widget class="QWidget" name="DfrnWindowTab">
              <attribute name="title">
@@ -1450,11 +1409,8 @@
       <layout class="QGridLayout" name="_2">
        <item row="0" column="1" colspan="4">
         <widget class="QLabel" name="CalcPolicyLabel">
-         <property name="font">
-          <font>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
+         <property name="role" stdset="0">
+          <string>heading</string>
          </property>
          <property name="text">
           <string>Calculation Policy</string>
@@ -1469,11 +1425,8 @@
        </item>
        <item row="1" column="0" colspan="8">
         <widget class="QLabel" name="DetectorCoordinatePanel">
-         <property name="font">
-          <font>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
+         <property name="role" stdset="0">
+          <string>heading</string>
          </property>
          <property name="text">
           <string>Detector Coordinate Options</string>
@@ -1543,11 +1496,8 @@
        </item>
        <item row="3" column="0" colspan="8">
         <widget class="QLabel" name="DatasetOptionPanel">
-         <property name="font">
-          <font>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
+         <property name="role" stdset="0">
+          <string>heading</string>
          </property>
          <property name="text">
           <string>Dataset Options</string>
@@ -1603,11 +1553,8 @@
        </item>
        <item row="0" column="0" colspan="2">
         <widget class="QLabel" name="DataInfoLabel">
-         <property name="font">
-          <font>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
+         <property name="role" stdset="0">
+          <string>heading</string>
          </property>
          <property name="text">
           <string>Dataset Info</string>
@@ -1619,13 +1566,6 @@
        </item>
        <item row="2" column="0" colspan="2">
         <widget class="QPushButton" name="ShowVariables">
-         <property name="font">
-          <font>
-           <weight>50</weight>
-           <italic>false</italic>
-           <bold>false</bold>
-          </font>
-         </property>
          <property name="toolTip">
           <string>Show a Variables tab listing the dataset parameters and settings</string>
          </property>
@@ -1663,11 +1603,6 @@
        </item>
        <item row="0" column="0" rowspan="3" colspan="2">
         <widget class="QLabel" name="MathExampleLabel">
-         <property name="font">
-          <font>
-           <kerning>true</kerning>
-          </font>
-         </property>
          <property name="text">
           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-weight:700;"&gt;Syntax Examples&lt;/span&gt;&lt;/p&gt;&lt;p&gt;• Union of B and C, then intersects with A:&lt;br/&gt;&lt;span style=" font-family:'Consolas'; font-weight:700;"&gt;A &amp;amp; (B | C)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;• A squared plus B times C (element-wisely), then transposed: &lt;br/&gt;&lt;span style=" font-family:'Consolas'; font-weight:700;"&gt;(A.^2 + B .* C)'&lt;/span&gt;&lt;/p&gt;&lt;p&gt;• Concatenates (on X-dimension) A's Rows 1-3 to B's Rows 4-to-last: &lt;br/&gt;&lt;span style=" font-family:'Consolas'; font-weight:700;"&gt;[A(1:3,:) ; B(4:end,:)]&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
          </property>
@@ -1704,13 +1639,6 @@
       <layout class="QVBoxLayout" name="VariablesTabLayout">
        <item>
         <widget class="QTreeWidget" name="VariablesTree">
-         <property name="font">
-          <font>
-           <weight>50</weight>
-           <italic>false</italic>
-           <bold>false</bold>
-          </font>
-         </property>
          <property name="alternatingRowColors">
           <bool>true</bool>
          </property>

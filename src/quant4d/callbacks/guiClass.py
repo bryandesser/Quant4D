@@ -35,12 +35,15 @@ class MainWindow(MW_Base, MW_Ui):
     pointPickerRadius = qtc.pyqtSignal(float)
 
     def __init__(self):
+        from ..gui import theme
+        theme.apply()                   # Fusion, palette and stylesheet; idempotent
         super().__init__()
         self.setupUi(self)
 
         # startup function
         from .startup import startupFcn  # noqa: E402  (startup imports this module)
         startupFcn(self)
+        theme.polish_roles(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
 
         # place gui and show
         self.move(self.C.hOffset, self.C.vOffset)

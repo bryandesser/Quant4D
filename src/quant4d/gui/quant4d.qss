@@ -1,0 +1,58 @@
+/* Quant4D stylesheet.  Words after a dollar sign are colour tokens from gui/theme.py (LIGHT / DARK);
+   write a literal dollar sign as two of them.
+   Keep rules few: Fusion and the palette draw most widgets, and any box rule (border, background)
+   switches a widget to stylesheet rendering. */
+
+/* Section titles: left aligned, semibold, upright, one hairline under the page. */
+QGroupBox {
+    font-weight: 600;
+    font-style: normal;
+    border: none;
+    border-top: 1px solid $rule;
+    margin-top: 14px;
+    padding-top: 6px;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 0px;
+    padding: 0px 6px 0px 0px;
+    color: $ink;
+}
+/* Untitled boxes are containers, not sections: no rule, no title space.
+   (Qt's [title=""] does not match a box that has no title property, so they are named.) */
+QGroupBox#DetectorModeGroup, QGroupBox#progressBarPanel {
+    border-top: none;
+    margin-top: 0px;
+    padding-top: 0px;
+}
+/* Controls inside a section keep normal weight. */
+QGroupBox QWidget {
+    font-weight: normal;
+}
+
+/* Roles set in the .ui files */
+QLabel[role="heading"] {
+    font-weight: 600;
+}
+QComboBox[role="mode"] {
+    font-weight: 600;
+    font-size: 10.5pt;
+}
+QPushButton[role="primary"] {
+    font-weight: 600;
+}
+
+/* States set with theme.set_state() */
+*[state="ok"]    { color: $ok; }
+*[state="warn"]  { color: $warn; }
+*[state="error"] { color: $error; }
+QGroupBox[state="attention"] { background-color: $attention_bg; }
+QComboBox[state="locked"]    { background-color: $attention_bg; }
+
+QToolTip {
+    color: $ink;
+    background-color: $field;
+    border: 1px solid $rule;
+    padding: 3px;
+}

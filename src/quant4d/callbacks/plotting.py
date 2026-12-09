@@ -47,11 +47,8 @@ def displayCallbacks(self, source=None):
 
         case self.SettingsWindow.DispLock:  # Lock "current" image
             # Change dropdown color if locked
-            if self.SettingsWindow.DispLock.isChecked():
-                backgroundStyle = "background:rgb(255,204,127.5);"  # orange
-            else:
-                backgroundStyle = ""  # default
-            self.SettingsWindow.DispImage.setStyleSheet(backgroundStyle)
+            from ..gui.theme import set_state
+            set_state(self.SettingsWindow.DispImage, "locked" if self.SettingsWindow.DispLock.isChecked() else None)
 
         case self.SettingsWindow.DispVecField:
             fig.vecField = self.SettingsWindow.DispVecField.currentData()  # Vector field

@@ -13,11 +13,6 @@
     <height>623</height>
    </rect>
   </property>
-  <property name="font">
-   <font>
-    <pointsize>10</pointsize>
-   </font>
-  </property>
   <property name="acceptDrops">
    <bool>true</bool>
   </property>
@@ -61,13 +56,6 @@
            <widget class="QGroupBox" name="ImpFrPart">
             <property name="enabled">
              <bool>true</bool>
-            </property>
-            <property name="font">
-             <font>
-              <pointsize>10</pointsize>
-              <weight>50</weight>
-              <bold>false</bold>
-             </font>
             </property>
             <property name="title">
              <string>Frames Partial Import</string>
@@ -153,13 +141,6 @@
              </item>
              <item row="1" column="0" colspan="3">
               <widget class="QLabel" name="IFrDLabel">
-               <property name="font">
-                <font>
-                 <pointsize>10</pointsize>
-                 <weight>50</weight>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="text">
                 <string>Sampling Interval</string>
                </property>
@@ -263,12 +244,8 @@
               <height>20</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <pointsize>14</pointsize>
-              <weight>75</weight>
-              <bold>true</bold>
-             </font>
+            <property name="role" stdset="0">
+             <string>heading</string>
             </property>
             <property name="text">
              <string>Import Options</string>
@@ -306,12 +283,8 @@ p, li { white-space: pre-wrap; }
               <height>16</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <pointsize>10</pointsize>
-              <weight>75</weight>
-              <bold>true</bold>
-             </font>
+            <property name="role" stdset="0">
+             <string>heading</string>
             </property>
             <property name="text">
              <string>Import Summary</string>
@@ -325,11 +298,6 @@ p, li { white-space: pre-wrap; }
            <widget class="QGroupBox" name="ImpPxPart">
             <property name="enabled">
              <bool>true</bool>
-            </property>
-            <property name="font">
-             <font>
-              <pointsize>10</pointsize>
-             </font>
             </property>
             <property name="title">
              <string>Pixels Partial Import</string>
@@ -437,11 +405,6 @@ p, li { white-space: pre-wrap; }
              </item>
              <item row="1" column="0" colspan="3">
               <widget class="QLabel" name="IPxDLabel">
-               <property name="font">
-                <font>
-                 <pointsize>10</pointsize>
-                </font>
-               </property>
                <property name="text">
                 <string>Binning Distance</string>
                </property>
@@ -564,12 +527,8 @@ p, li { white-space: pre-wrap; }
          </property>
          <item>
           <widget class="QPushButton" name="ImportDataButton">
-           <property name="font">
-            <font>
-             <pointsize>10</pointsize>
-             <weight>75</weight>
-             <bold>true</bold>
-            </font>
+           <property name="role" stdset="0">
+            <string>primary</string>
            </property>
            <property name="text">
             <string>Import Data</string>
@@ -585,13 +544,6 @@ p, li { white-space: pre-wrap; }
          </item>
          <item>
           <widget class="QPushButton" name="ImportCancelButton">
-           <property name="font">
-            <font>
-             <pointsize>10</pointsize>
-             <weight>75</weight>
-             <bold>true</bold>
-            </font>
-           </property>
            <property name="text">
             <string>Cancel</string>
            </property>
@@ -619,12 +571,8 @@ p, li { white-space: pre-wrap; }
               <height>20</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <pointsize>14</pointsize>
-              <weight>75</weight>
-              <bold>true</bold>
-             </font>
+            <property name="role" stdset="0">
+             <string>heading</string>
             </property>
             <property name="text">
              <string>Dataset Info</string>
@@ -1097,13 +1045,6 @@ p, li { white-space: pre-wrap; }
             </item>
             <item row="0" column="0">
              <widget class="QLabel" name="DNPxLabel">
-              <property name="font">
-               <font>
-                <pointsize>10</pointsize>
-                <weight>75</weight>
-                <bold>true</bold>
-               </font>
-              </property>
               <property name="text">
                <string>Pixels</string>
               </property>
@@ -1111,13 +1052,6 @@ p, li { white-space: pre-wrap; }
             </item>
             <item row="1" column="0">
              <widget class="QLabel" name="DNFrLabel">
-              <property name="font">
-               <font>
-                <pointsize>10</pointsize>
-                <weight>75</weight>
-                <bold>true</bold>
-               </font>
-              </property>
               <property name="text">
                <string>Frames</string>
               </property>
@@ -1311,12 +1245,8 @@ p, li { white-space: pre-wrap; }
               <height>16</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <pointsize>10</pointsize>
-              <weight>75</weight>
-              <bold>true</bold>
-             </font>
+            <property name="role" stdset="0">
+             <string>heading</string>
             </property>
             <property name="text">
              <string>Dataset Info from Metadata</string>

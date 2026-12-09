@@ -10,11 +10,6 @@
     <height>778</height>
    </rect>
   </property>
-  <property name="font">
-   <font>
-    <italic>true</italic>
-   </font>
-  </property>
   <property name="windowTitle">
    <string>Quant4D</string>
   </property>
@@ -24,13 +19,6 @@
      <layout class="QGridLayout" name="Quant4D_FigGrid">
       <item row="4" column="1">
        <widget class="QGroupBox" name="RealSpacePanel">
-        <property name="font">
-         <font>
-          <weight>75</weight>
-          <italic>true</italic>
-          <bold>true</bold>
-         </font>
-        </property>
         <property name="title">
          <string>Real Space Controls</string>
         </property>
@@ -43,14 +31,6 @@
         <layout class="QGridLayout" name="RealSpacePanelGrid">
          <item row="1" column="0">
           <widget class="QLabel" name="FrameLabel">
-           <property name="font">
-            <font>
-             <weight>50</weight>
-             <italic>false</italic>
-             <bold>false</bold>
-             <kerning>true</kerning>
-            </font>
-           </property>
            <property name="text">
             <string>Frame</string>
            </property>
@@ -73,14 +53,6 @@
              <height>24</height>
             </size>
            </property>
-           <property name="font">
-            <font>
-             <weight>50</weight>
-             <italic>false</italic>
-             <bold>false</bold>
-             <kerning>true</kerning>
-            </font>
-           </property>
            <property name="alignment">
             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
            </property>
@@ -88,13 +60,6 @@
          </item>
          <item row="0" column="0">
           <widget class="QLabel" name="RealROIShapeLabel">
-           <property name="font">
-            <font>
-             <weight>50</weight>
-             <italic>false</italic>
-             <bold>false</bold>
-            </font>
-           </property>
            <property name="text">
             <string>ROI Shape</string>
            </property>
@@ -119,14 +84,6 @@
              <width>16777215</width>
              <height>24</height>
             </size>
-           </property>
-           <property name="font">
-            <font>
-             <weight>50</weight>
-             <italic>false</italic>
-             <bold>false</bold>
-             <kerning>true</kerning>
-            </font>
            </property>
            <property name="alignment">
             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -176,13 +133,6 @@
              <height>24</height>
             </size>
            </property>
-           <property name="font">
-            <font>
-             <weight>50</weight>
-             <italic>false</italic>
-             <bold>false</bold>
-            </font>
-           </property>
            <item>
             <property name="text">
              <string>Full Image</string>
@@ -228,14 +178,6 @@
              <width>24</width>
              <height>24</height>
             </size>
-           </property>
-           <property name="font">
-            <font>
-             <weight>50</weight>
-             <italic>false</italic>
-             <bold>false</bold>
-             <kerning>true</kerning>
-            </font>
            </property>
            <property name="text">
             <string>X</string>
@@ -285,14 +227,6 @@
              <height>24</height>
             </size>
            </property>
-           <property name="font">
-            <font>
-             <weight>50</weight>
-             <italic>false</italic>
-             <bold>false</bold>
-             <kerning>true</kerning>
-            </font>
-           </property>
            <property name="text">
             <string>Y</string>
            </property>
@@ -325,13 +259,8 @@
          </item>
          <item>
           <widget class="QComboBox" name="DetrMode">
-           <property name="font">
-            <font>
-             <pointsize>11</pointsize>
-             <weight>75</weight>
-             <italic>false</italic>
-             <bold>true</bold>
-            </font>
+           <property name="role" stdset="0">
+            <string>mode</string>
            </property>
            <property name="currentIndex">
             <number>0</number>
@@ -422,11 +351,6 @@
               <height>24</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <italic>false</italic>
-             </font>
-            </property>
             <property name="text">
              <string>[ X/2, Y/2 ]</string>
             </property>
@@ -447,13 +371,8 @@
           </item>
           <item row="0" column="1" colspan="3" alignment="Qt::AlignHCenter">
            <widget class="QLabel" name="importPreview_label">
-            <property name="font">
-             <font>
-              <pointsize>13</pointsize>
-              <weight>75</weight>
-              <italic>true</italic>
-              <bold>true</bold>
-             </font>
+            <property name="role" stdset="0">
+             <string>heading</string>
             </property>
             <property name="text">
              <string>Import Preview</string>
@@ -474,11 +393,6 @@
               <height>24</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <italic>false</italic>
-             </font>
-            </property>
             <property name="text">
              <string>[ X , Y/2]</string>
             </property>
@@ -497,11 +411,6 @@
               <width>82</width>
               <height>24</height>
              </size>
-            </property>
-            <property name="font">
-             <font>
-              <italic>false</italic>
-             </font>
             </property>
             <property name="text">
              <string>[ 1 , 1 ]</string>
@@ -522,11 +431,6 @@
               <height>24</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <italic>false</italic>
-             </font>
-            </property>
             <property name="text">
              <string>[ 1 , Y ]</string>
             </property>
@@ -545,11 +449,6 @@
               <width>82</width>
               <height>24</height>
              </size>
-            </property>
-            <property name="font">
-             <font>
-              <italic>false</italic>
-             </font>
             </property>
             <property name="text">
              <string>[ X , Y]</string>
@@ -583,11 +482,6 @@
               <height>24</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <italic>false</italic>
-             </font>
-            </property>
             <property name="text">
              <string>[ X , 1 ]</string>
             </property>
@@ -607,11 +501,6 @@
               <height>24</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <italic>false</italic>
-             </font>
-            </property>
             <property name="text">
              <string>[ X/2 , Y ]</string>
             </property>
@@ -630,11 +519,6 @@
               <width>82</width>
               <height>24</height>
              </size>
-            </property>
-            <property name="font">
-             <font>
-              <italic>false</italic>
-             </font>
             </property>
             <property name="text">
              <string>[ 1 , Y/2]</string>
@@ -668,11 +552,6 @@
               <height>24</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <italic>false</italic>
-             </font>
-            </property>
             <property name="text">
              <string>[ X/2 , 1 ]</string>
             </property>
@@ -680,11 +559,6 @@
           </item>
           <item row="1" column="1" colspan="3">
            <widget class="QLabel" name="importPreview_helpText">
-            <property name="font">
-             <font>
-              <italic>true</italic>
-             </font>
-            </property>
             <property name="text">
              <string>Preview individual diffraction patterns to ensure import parameters are correct</string>
             </property>
@@ -713,13 +587,6 @@
               <height>24</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <weight>75</weight>
-              <italic>false</italic>
-              <bold>true</bold>
-             </font>
-            </property>
             <property name="text">
              <string>Preview</string>
             </property>
@@ -744,11 +611,6 @@
                 <height>16777215</height>
                </size>
               </property>
-              <property name="font">
-               <font>
-                <italic>false</italic>
-               </font>
-              </property>
               <property name="text">
                <string>X</string>
               </property>
@@ -764,11 +626,6 @@
                 <width>16777215</width>
                 <height>24</height>
                </size>
-              </property>
-              <property name="font">
-               <font>
-                <italic>false</italic>
-               </font>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -799,11 +656,6 @@
                 <height>16777215</height>
                </size>
               </property>
-              <property name="font">
-               <font>
-                <italic>false</italic>
-               </font>
-              </property>
               <property name="text">
                <string>Y</string>
               </property>
@@ -819,13 +671,6 @@
                 <width>16777215</width>
                 <height>24</height>
                </size>
-              </property>
-              <property name="font">
-               <font>
-                <weight>50</weight>
-                <italic>false</italic>
-                <bold>false</bold>
-               </font>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -858,13 +703,6 @@
           </property>
           <item row="4" column="0" colspan="2">
            <widget class="QGroupBox" name="TransBeamAlignPanel">
-            <property name="font">
-             <font>
-              <weight>75</weight>
-              <italic>true</italic>
-              <bold>true</bold>
-             </font>
-            </property>
             <property name="title">
              <string>Transmitted Beam Position Alignment</string>
             </property>
@@ -882,13 +720,6 @@
                  <width>0</width>
                  <height>24</height>
                 </size>
-               </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -908,13 +739,6 @@
                  <width>0</width>
                  <height>24</height>
                 </size>
-               </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -938,13 +762,6 @@
                  <height>24</height>
                 </size>
                </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                </property>
@@ -958,13 +775,6 @@
              </item>
              <item row="7" column="0">
               <widget class="QLabel" name="TBYLabel">
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="text">
                 <string>Y</string>
                </property>
@@ -991,13 +801,6 @@
              </item>
              <item row="5" column="0">
               <widget class="QLabel" name="TBXLabel">
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="text">
                 <string>X</string>
                </property>
@@ -1076,13 +879,6 @@
                    <height>24</height>
                   </size>
                  </property>
-                 <property name="font">
-                  <font>
-                   <weight>50</weight>
-                   <italic>false</italic>
-                   <bold>false</bold>
-                  </font>
-                 </property>
                  <property name="text">
                   <string>Auto Align</string>
                  </property>
@@ -1114,13 +910,6 @@
                    <width>28</width>
                    <height>28</height>
                   </size>
-                 </property>
-                 <property name="font">
-                  <font>
-                   <weight>50</weight>
-                   <italic>false</italic>
-                   <bold>false</bold>
-                  </font>
                  </property>
                  <property name="text">
                   <string>X</string>
@@ -1160,13 +949,6 @@
              </item>
              <item row="1" column="0">
               <widget class="QLabel" name="TBRLabel">
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="text">
                 <string>Radius</string>
                </property>
@@ -1193,13 +975,6 @@
           </item>
           <item row="2" column="0" colspan="2">
            <widget class="QGroupBox" name="DfrnCalibPanel">
-            <property name="font">
-             <font>
-              <weight>75</weight>
-              <italic>true</italic>
-              <bold>true</bold>
-             </font>
-            </property>
             <property name="title">
              <string>Diffraction Calibration</string>
             </property>
@@ -1236,13 +1011,6 @@
                  <height>24</height>
                 </size>
                </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="alignment">
                 <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
                </property>
@@ -1265,13 +1033,6 @@
              </item>
              <item row="2" column="0">
               <widget class="QLabel" name="mradPxLabel">
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="text">
                 <string>Diffraction Scale</string>
                </property>
@@ -1291,13 +1052,6 @@
                  <height>24</height>
                 </size>
                </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="alignment">
                 <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
                </property>
@@ -1314,13 +1068,6 @@
              </item>
              <item row="1" column="0">
               <widget class="QLabel" name="AlphaLabel">
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="text">
                 <string>Convergence Angle</string>
                </property>
@@ -1382,13 +1129,6 @@
                </property>
                <item>
                 <widget class="QLabel" name="AnnStepLabel">
-                 <property name="font">
-                  <font>
-                   <weight>50</weight>
-                   <italic>false</italic>
-                   <bold>false</bold>
-                  </font>
-                 </property>
                  <property name="toolTip">
                   <string>Step size of the annular integration (mrad). Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.</string>
                  </property>
@@ -1407,13 +1147,6 @@
                    <width>100</width>
                    <height>24</height>
                   </size>
-                 </property>
-                 <property name="font">
-                  <font>
-                   <weight>50</weight>
-                   <italic>false</italic>
-                   <bold>false</bold>
-                  </font>
                  </property>
                  <property name="toolTip">
                   <string>Step size of the annular integration (mrad). Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.</string>
@@ -1479,13 +1212,6 @@
               <verstretch>0</verstretch>
              </sizepolicy>
             </property>
-            <property name="font">
-             <font>
-              <weight>75</weight>
-              <italic>true</italic>
-              <bold>true</bold>
-             </font>
-            </property>
             <property name="title">
              <string>Annular Detector</string>
             </property>
@@ -1534,13 +1260,6 @@
                  <height>0</height>
                 </size>
                </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="text">
                 <string>Inner Radius</string>
                </property>
@@ -1572,13 +1291,6 @@
                  <height>0</height>
                 </size>
                </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                </property>
@@ -1604,13 +1316,6 @@
                  <height>24</height>
                 </size>
                </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                </property>
@@ -1629,13 +1334,6 @@
                  <width>0</width>
                  <height>24</height>
                 </size>
-               </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
                </property>
                <property name="text">
                 <string>Outer Radius</string>
@@ -1678,13 +1376,6 @@
               <verstretch>0</verstretch>
              </sizepolicy>
             </property>
-            <property name="font">
-             <font>
-              <weight>75</weight>
-              <italic>true</italic>
-              <bold>true</bold>
-             </font>
-            </property>
             <property name="title">
              <string>Scanning Direction</string>
             </property>
@@ -1724,13 +1415,6 @@
                  <height>24</height>
                 </size>
                </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="text">
                 <string>Direction</string>
                </property>
@@ -1765,13 +1449,6 @@
                  <width>0</width>
                  <height>24</height>
                 </size>
-               </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
                </property>
                <property name="suffix">
                 <string> °</string>
@@ -1859,13 +1536,6 @@
                  <height>24</height>
                 </size>
                </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="toolTip">
                 <string>Estimate the scan direction (and Y flip) automatically by minimising the curl of the CoM/DPC field</string>
                </property>
@@ -1884,13 +1554,6 @@
               <horstretch>1</horstretch>
               <verstretch>0</verstretch>
              </sizepolicy>
-            </property>
-            <property name="font">
-             <font>
-              <weight>75</weight>
-              <italic>true</italic>
-              <bold>true</bold>
-             </font>
             </property>
             <property name="title">
              <string>Segmented Detector Controls</string>
@@ -1931,13 +1594,6 @@
                  <height>24</height>
                 </size>
                </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="alignment">
                 <set>Qt::AlignCenter</set>
                </property>
@@ -1960,13 +1616,6 @@
                  <width>0</width>
                  <height>24</height>
                 </size>
-               </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
                </property>
                <property name="text">
                 <string>Rungs</string>
@@ -2003,13 +1652,6 @@
                  <height>24</height>
                 </size>
                </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="text">
                 <string>Rotation</string>
                </property>
@@ -2028,13 +1670,6 @@
                  <width>0</width>
                  <height>24</height>
                 </size>
-               </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
                </property>
                <property name="text">
                 <string>Segments</string>
@@ -2055,13 +1690,6 @@
                  <height>24</height>
                 </size>
                </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="alignment">
                 <set>Qt::AlignCenter</set>
                </property>
@@ -2074,13 +1702,6 @@
                  <width>0</width>
                  <height>24</height>
                 </size>
-               </property>
-               <property name="font">
-                <font>
-                 <weight>50</weight>
-                 <italic>false</italic>
-                 <bold>false</bold>
-                </font>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -2221,12 +1842,6 @@
             </item>
             <item row="9" column="3" colspan="2">
              <widget class="QComboBox" name="VrApRotStep">
-              <property name="font">
-               <font>
-                <pointsize>8</pointsize>
-                <italic>true</italic>
-               </font>
-              </property>
               <property name="sizeAdjustPolicy">
                <enum>QComboBox::AdjustToContents</enum>
               </property>
@@ -2321,12 +1936,8 @@
             </item>
             <item row="10" column="0" colspan="8">
              <widget class="QLabel" name="VrAperSymmOptPanel">
-              <property name="font">
-               <font>
-                <weight>75</weight>
-                <italic>true</italic>
-                <bold>true</bold>
-               </font>
+              <property name="role" stdset="0">
+               <string>heading</string>
               </property>
               <property name="text">
                <string>Symmetry Operations</string>
@@ -2349,12 +1960,8 @@
             </item>
             <item row="2" column="0" colspan="8">
              <widget class="QLabel" name="VrAperCoordPanel">
-              <property name="font">
-               <font>
-                <weight>75</weight>
-                <italic>true</italic>
-                <bold>true</bold>
-               </font>
+              <property name="role" stdset="0">
+               <string>heading</string>
               </property>
               <property name="text">
                <string>Aperture Coordinates</string>
@@ -2802,12 +2409,8 @@
               <height>0</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <weight>75</weight>
-              <italic>true</italic>
-              <bold>true</bold>
-             </font>
+            <property name="role" stdset="0">
+             <string>heading</string>
             </property>
             <property name="text">
              <string>Inter-mask</string>
@@ -3143,11 +2746,6 @@
      <height>26</height>
     </rect>
    </property>
-   <property name="font">
-    <font>
-     <italic>false</italic>
-    </font>
-   </property>
    <widget class="QMenu" name="menuFile">
     <property name="title">
      <string>File</string>
@@ -3212,11 +2810,6 @@
     <addaction name="actionHide_All_Windows"/>
    </widget>
    <widget class="QMenu" name="menuHelp">
-    <property name="font">
-     <font>
-      <italic>false</italic>
-     </font>
-    </property>
     <property name="title">
      <string>Help</string>
     </property>
@@ -3239,11 +2832,6 @@
    <addaction name="menuDebug"/>
   </widget>
   <widget class="QToolBar" name="toolBar">
-   <property name="font">
-    <font>
-     <italic>false</italic>
-    </font>
-   </property>
    <property name="windowTitle">
     <string>toolBar</string>
    </property>

@@ -71,6 +71,9 @@ def show(data, calibration=None, *, name: str = "py4DSTEM DataCube", kV: float |
     os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
     from PyQt5 import QtWidgets as qtw
 
+    from .gui import theme
+    if qtw.QApplication.instance() is None:
+        theme.enable_high_dpi()
     app = qtw.QApplication.instance() or qtw.QApplication(sys.argv[:1] or ["quant4d"])
     from .callbacks.guiClass import MainWindow
     from .callbacks.py4dstem_bridge import loadDataCube

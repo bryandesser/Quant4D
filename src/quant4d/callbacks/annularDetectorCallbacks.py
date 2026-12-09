@@ -84,11 +84,9 @@ def annularDetectorCallbacks(self, source=_SENDER):
             ctrl.setEnabled(unlocked)
 
         # Highlight scan direction panel if not yet aligned
-        if (dmod in ["CoMMod", "DPCMod"]) and (not self.P.ScanDirInit):
-            bc = self.C.WarnC.name()
-        else:
-            bc = self.C.BgC.name()
-        self.comControls.setStyleSheet("background-color:" + bc)
+        from ..gui.theme import set_state
+        needs_alignment = (dmod in ["CoMMod", "DPCMod"]) and (not self.P.ScanDirInit)
+        set_state(self.comControls, "attention" if needs_alignment else None)
 
     # ------------------------------------------------------------------
     # drawSegDetr — segmented-detector annotations on the diffraction pattern

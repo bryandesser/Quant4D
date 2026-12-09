@@ -685,12 +685,13 @@ def importBoxInput(self, source=_SENDER):
 
     def checkMem(nPx, nFr, byte_size):
         # Display estimated size in green if matches actual size, brown if smaller, red if larger
+        from ..gui.theme import set_state
         if self.T.EstSize == self.T.FileSize:
-            self.ImportWindow.ImpEstFilesize.setStyleSheet("color: rgb(0, 128, 0);")
+            set_state(self.ImportWindow.ImpEstFilesize, "ok")
         elif self.T.EstSize < self.T.FileSize:
-            self.ImportWindow.ImpEstFilesize.setStyleSheet("color: rgb(128, 128, 0);")
+            set_state(self.ImportWindow.ImpEstFilesize, "warn")
         else:
-            self.ImportWindow.ImpEstFilesize.setStyleSheet("color: rgb(255, 0, 0);")
+            set_state(self.ImportWindow.ImpEstFilesize, "error")
 
         # keep the same font after changing color
         self.ImportWindow.ImpEstFilesize.setFont(self.ImportWindow.ImpActualFilesize.font())
