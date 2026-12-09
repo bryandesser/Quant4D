@@ -11,6 +11,8 @@ from PyQt5 import QtGui as qtg
 from PyQt5 import QtCore as qtc
 from PyQt5 import uic
 
+from ..gui import window_icons
+
 
 import matplotlib
 matplotlib.use('Qt5Agg')
@@ -39,6 +41,7 @@ class MainWindow(MW_Base, MW_Ui):
         theme.apply()                   # Fusion, palette and stylesheet; idempotent
         super().__init__()
         self.setupUi(self)
+        self.setWindowIcon(window_icons.icon("app"))
         from .main_layout import buildChrome, finishLayout  # noqa: E402
         buildChrome(self)               # mode selector in the toolbar, summary and busy bar in the status bar
 
@@ -123,6 +126,7 @@ class ImportWindow(IW_Base, IW_Ui):
     def __init__(self):
         super().__init__()
         self.setupUi(self)
+        self.setWindowIcon(window_icons.icon("import"))
 
     def closeEvent(self, a0: qtg.QCloseEvent) -> None:
         self.hide()
@@ -136,6 +140,7 @@ class SettingsWindow(SW_Base, SW_Ui):
     def __init__(self):
         super().__init__()
         self.setupUi(self)
+        self.setWindowIcon(window_icons.icon("settings"))
 
     def closeEvent(self, a0: qtg.QCloseEvent) -> None:
         self.hide()
@@ -148,6 +153,7 @@ class SaveWindow(EW_Base, EW_Ui):
     def __init__(self):
         super().__init__()
         self.setupUi(self)
+        self.setWindowIcon(window_icons.icon("export"))
 
     def closeEvent(self, a0: qtg.QCloseEvent) -> None:
         self.hide()
@@ -237,6 +243,7 @@ class ImageWindow(qtw.QMainWindow):
 
         # Set defaults for the given window
         self.setWindowTitle(name)
+        self.setWindowIcon(window_icons.imageIcon(id))
 
         self.id = id             # window id
         self.space = space       # real or diffraction space?

@@ -1,6 +1,21 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+- **App icon**: a Q drawn as a diffraction disc, with "4D" in the disc; at
+  24 px and smaller (title bars, small taskbar buttons) the plain disc, where
+  the letters would be unreadable.  On Windows, Quant4D gets its own taskbar
+  button with this icon instead of Python's.
+- **Window icons**: each window's title bar and taskbar entry show what it
+  holds: diffraction (the diffraction pattern, the preview and their window
+  group), real space, mask, CoM/DPC (all CoM and DPC images and the colour
+  wheel), Settings, Import, and Save and Export.
+- A Windows ``quant4d.ico`` ships in the package
+  (``quant4d/gui/appicons``); ``tools/build_icons.py`` rebuilds it from the
+  SVG masters.
+
 1.0.0 (2026-12-10)
 ------------------
 

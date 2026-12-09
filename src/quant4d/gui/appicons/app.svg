@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Quant4D</title>
+<rect x="2" y="2" width="60" height="60" rx="14" fill="#0C447C"/>
+<circle cx="30" cy="30" r="18" fill="none" stroke="#E6F1FB" stroke-width="5.5"/>
+<g fill="none" stroke="#85B7EB" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M25.3 23 V37 M25.3 23 L19 32.1 H28"/>
+<path d="M31 23 H34.5 Q41 23 41 30 Q41 37 34.5 37 H31 Z"/>
+</g>
+<path d="M43 43 L53 53" stroke="#EF9F27" stroke-width="7" stroke-linecap="round"/>
+</svg>
