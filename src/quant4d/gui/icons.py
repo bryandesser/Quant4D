@@ -134,15 +134,17 @@ def _drawGrid(p, colour):
 
 
 def _drawGridNoCentre(p, colour):
-    """Spots where exactly one lattice index is odd, crosses at the others (the transmitted beam and every
-    second site left out)."""
+    """Spots where exactly one lattice index is odd; faint rings mark the sites left out (the transmitted
+    beam and every second site), so they read as empty."""
+    faint = qtg.QColor(colour)
+    faint.setAlpha(120)
     for x, y, i, j in _SITES:
         if (i + j) % 2:
             _dot(p, x, y, 2.7, colour)
         else:
-            p.setPen(_pen(colour, _STROKE * 0.85))
-            p.drawLine(qtc.QPointF(x - 1.6, y - 1.6), qtc.QPointF(x + 1.6, y + 1.6))
-            p.drawLine(qtc.QPointF(x - 1.6, y + 1.6), qtc.QPointF(x + 1.6, y - 1.6))
+            p.setPen(_pen(faint, 1.1))
+            p.setBrush(qtc.Qt.BrushStyle.NoBrush)
+            p.drawEllipse(qtc.QPointF(x, y), 2.0, 2.0)
 
 
 def _drawWedge(p, colour):

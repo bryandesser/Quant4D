@@ -72,7 +72,7 @@ theme.  Every function is still there; some moved (listed below).
 - **Custom Detectors**: a handle between the mask list and the details shares
   the height between them (the list was a fixed 133 px); the mask-type buttons
   are larger (24 px icons), with Grid, Grid (x) and Wedge icons drawn from the
-  MATLAB app's; the Math tab shows only while a Math mask exists (Window >
+  MATLAB app's (Grid (x): spots on the sites kept, faint rings on those left out); the Math tab shows only while a Math mask exists (Window >
   Custom Aperture Maths adds one if there is none); dragging the centre axis
   no longer leaves a phantom of the mask behind.  Double-click the centre axis to put it back on the beam.  The Draw Polygon
   instructions are in the button's tooltip instead of a pop-up.  Fixed: resizing
