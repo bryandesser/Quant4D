@@ -697,29 +697,6 @@ def annStepChanged(self) -> None:
         annularDetectorCallbacks(self)
 
 
-def placeAnnStep(self, dmod) -> None:
-    """The Annular Integration Step sits on the Alignment tab in Alignment mode (to be set before the
-    annular images are computed) and on the Annular/CoM/DPC tab otherwise, as in MATLAB."""
-    panel = self.AnnStepPanel
-    if dmod == "AlignMod":
-        target = _alignmentStepLayout(self)
-        if target.indexOf(panel) == -1:
-            target.addWidget(panel)
-    elif dmod in ("AnnMod", "CoMMod", "DPCMod"):
-        target = self.AnnularDetectorTab.layout()
-        if target.indexOf(panel) == -1:
-            target.insertWidget(target.indexOf(self.annularControls) + 1, panel)
-
-
-def _alignmentStepLayout(self):
-    """The layout holding the Alignment tab's help icon (and, in Alignment mode, the step)."""
-    from PyQt5 import QtWidgets as qtw
-    for lay in self.AlignmentTab.findChildren(qtw.QHBoxLayout):
-        if lay.indexOf(self.AlignmentHelpIcon) != -1:
-            return lay
-    raise LookupError("Alignment tab layout with the help icon not found")
-
-
 # ------------------------------------------------------------------
 # iCoM / dCoM bandpass filter (Settings > Windows)
 # ------------------------------------------------------------------

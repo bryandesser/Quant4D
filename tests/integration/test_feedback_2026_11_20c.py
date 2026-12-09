@@ -193,7 +193,7 @@ def test_polygon_outline_moves_with_the_drag(cust, qapp):
 class TestCentreAxis:
     def test_button(self, cust, qapp):
         assert cust.CDAxis.isCheckable() and cust.CDAxis.toolTip() and cust.CDAxis.isVisible()
-        assert cust.CDAxis.geometry().bottom() <= cust.CDMirror.geometry().top()     # just above Mirror
+        assert cust.CDAxis.geometry().right() <= cust.CDMirror.geometry().left()     # just before Mirror
         cmask = _new(cust, qapp, "CDNewCircle")
         assert cust.CDAxis.isEnabled() and not cust.CDAxis.isChecked() and cmask.axis is None
 

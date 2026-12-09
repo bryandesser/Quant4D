@@ -184,6 +184,12 @@ def _addDuplicateButton(self):
     p.end()
     btn.setIcon(qtg.QIcon(pm))
     btn.setIconSize(self.CDDelMask.iconSize())
+    for box in self.CDDelMask.parentWidget().findChildren(qtw.QBoxLayout):
+        index = box.indexOf(self.CDDelMask)
+        if index >= 0:
+            box.insertWidget(index, btn)
+            self.CDDuplicate = btn
+            return
     layout = self.CDDelMask.parentWidget().layout()
     if isinstance(layout, qtw.QGridLayout):
         pos = layout.getItemPosition(layout.indexOf(self.CDDelMask))

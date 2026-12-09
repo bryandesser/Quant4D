@@ -87,8 +87,9 @@ def _largest_gap(win):
     or between the last row and the top of the Real-space controls. Spacers inside the page
     and below it both count."""
     page = win.DfrnDetrTabGroup.currentWidget()
+    # a titled section counts as content from its title down (its title band is not empty space)
     spans = sorted(_span(w, win) for w in page.findChildren(qtw.QWidget)
-                   if isinstance(w, _CONTENT) and w.isVisibleTo(page))
+                   if isinstance(w, (*_CONTENT, qtw.QGroupBox)) and w.isVisibleTo(page))
     edge = page.mapTo(win, qtc.QPoint(0, 0)).y()
     gap = 0
     for top, bottom in spans:
@@ -104,7 +105,6 @@ def test_window_height_same_in_every_mode(loaded_app, qapp):
     assert len(set(heights.values())) == 1, f"main-window height changes with the mode: {heights}"
 
 
-@pytest.mark.xfail(strict=True, reason="Phase 2: tallest common mode sets the page height")
 def test_tallest_common_mode_fills_the_page(loaded_app, qapp):
     gaps = {}
     for mode in COMMON_MODES:
@@ -114,7 +114,6 @@ def test_tallest_common_mode_fills_the_page(loaded_app, qapp):
         f"every common mode leaves an empty band on its page (largest gap, px): {gaps}"
 
 
-@pytest.mark.xfail(strict=True, reason="Phase 2: Custom Detectors page scrolls")
 def test_custom_detectors_page_scrolls(loaded_app, qapp):
     set_mode(loaded_app, qapp, "CustMod")
     page = loaded_app.DfrnDetrTabGroup.currentWidget()

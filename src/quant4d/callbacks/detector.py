@@ -173,9 +173,6 @@ def detectorModeCallbacks(self):
         self.SettingsWindow.SettingsTabGroup.indexOf(
             self.SettingsWindow.MathTab), False)
 
-    from .annularDetectorCallbacks import placeAnnStep  # noqa: E402
-    placeAnnStep(self, dmod)        # Annular Integration Step: Alignment tab, or the annular tab
-
     match dmod:
         case "PrvwMod":
             self.DfrnDetrTabGroup.setCurrentIndex(0)

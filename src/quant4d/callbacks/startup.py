@@ -775,7 +775,7 @@ def startupFcn(self):
     self.RealSpacePanel.setVisible(False)
     self.progressBarPanel.setVisible(False)
     self.DfrnDetrTabGroup.setVisible(False)
-    self.DetectorModeGroup.setVisible(False)
+    self.DetrModeAction.setVisible(False)
 
     # always keep "Import Preview" hidden from QComboBox
     self.DetrMode.view().setRowHidden(0, True)
@@ -817,7 +817,10 @@ def reinitializeUI(self):
     # make control panels visible again
     self.RealSpacePanel.setVisible(True)
     self.DfrnDetrTabGroup.setVisible(True)
-    self.DetectorModeGroup.setVisible(True)
+    self.DetrModeAction.setVisible(True)
+    from .main_layout import fitWindowHeight, updateStatusSummary  # noqa: E402
+    updateStatusSummary(self)
+    fitWindowHeight(self)
 
     # turn ALL actions back on (but the Center of Mass windows only in CoM/DPC mode)
     for action in self.findChildren(qtw.QAction):

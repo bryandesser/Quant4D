@@ -39,10 +39,13 @@ class MainWindow(MW_Base, MW_Ui):
         theme.apply()                   # Fusion, palette and stylesheet; idempotent
         super().__init__()
         self.setupUi(self)
+        from .main_layout import buildChrome, finishLayout  # noqa: E402
+        buildChrome(self)               # mode selector in the toolbar, summary and busy bar in the status bar
 
         # startup function
         from .startup import startupFcn  # noqa: E402  (startup imports this module)
         startupFcn(self)
+        finishLayout(self)              # calculation policy in the toolbar, page height from the common modes
         theme.polish_roles(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
 
         # place gui and show

@@ -33,8 +33,9 @@ class TestLayout:
 
     def test_misc_and_info(self, app):
         sw = app.SettingsWindow
-        for name in ("CalcPolicy", "DCSys", "DCPos", "SwapByteOrder", "SwapDfrnXY", "SwapRealXY"):
+        for name in ("DCSys", "DCPos", "SwapByteOrder", "SwapDfrnXY", "SwapRealXY"):
             assert sw.MiscTab.isAncestorOf(getattr(sw, name)), name
+        assert app.toolBar.isAncestorOf(sw.CalcPolicy), "calculation policy belongs in the main toolbar"
         # both calibrations live in Settings > Windows (Bryan, 2026-11-20)
         for name in ("ShowDfrnWdw", "WdwWDfrn", "RotDfrn", "DfScale", "RsStep", "RsUnits"):
             assert not sw.MiscTab.isAncestorOf(getattr(sw, name)), name
@@ -58,15 +59,15 @@ class TestLayout:
 class TestAnnularStep:
     def test_default_and_placement(self, loaded_app, qapp):
         w = loaded_app
+        # one place in every mode: Diffraction Calibration on the Alignment page (Bryan, 2026-12-09)
         set_mode(w, qapp, "AlignMod")
-        assert w.AlignmentTab.isAncestorOf(w.AnnStepPanel) and w.AnnStepPanel.isVisibleTo(w.AlignmentTab)
+        assert w.DfrnCalibPanel.isAncestorOf(w.AnnStep) and w.AnnStep.isVisibleTo(w.AlignmentTab)
         assert w.D.annWidth == pytest.approx(max(1.0, w.P.RMax / 250))
         assert w.AnnStep.value() == pytest.approx(w.D.annWidth * w.mradPx.value(), abs=1e-3)
         for mode in ("AnnMod", "CoMMod", "DPCMod"):
             set_mode(w, qapp, mode)
-            assert w.AnnularDetectorTab.isAncestorOf(w.AnnStepPanel), mode
-        set_mode(w, qapp, "AlignMod")
-        assert w.AlignmentTab.isAncestorOf(w.AnnStepPanel)
+            assert w.DfrnCalibPanel.isAncestorOf(w.AnnStep), mode
+            assert not w.AnnularDetectorTab.isAncestorOf(w.AnnStep), mode
         set_mode(w, qapp, "AnnMod")
 
     def test_coarser_step_reintegrates_and_keeps_the_detector_size(self, loaded_app, qapp):

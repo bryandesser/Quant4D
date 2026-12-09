@@ -1,0 +1,149 @@
+"""Main-window chrome and sizing that the .ui file cannot express.
+
+* :func:`buildChrome` (after ``setupUi``, before ``startupFcn``) creates the detector-mode selector in
+  the toolbar, the dataset summary and the busy indicator in the status bar, and a stretch under the
+  controls so spare window height collects at the bottom.
+* :func:`finishLayout` (after ``startupFcn``) moves the Settings window's calculation-policy selector
+  into the toolbar beside *Update Images* and fixes the mode-page height to the tallest common mode;
+  Custom Detectors scrolls inside that height.
+* :func:`updateStatusSummary` writes the loaded dataset's summary into the status bar.
+
+Object names stay as before (``DetrMode``, ``progressBarPanel``, ``progressBar``,
+``SettingsWindow.CalcPolicy``), so the callbacks that use them are unchanged.  A widget in a toolbar is
+shown and hidden through its action: ``DetrModeAction`` and ``CalcPolicyAction``.
+"""
+from __future__ import annotations
+
+from PyQt5 import QtWidgets as qtw
+
+__all__ = ["buildChrome", "finishLayout", "fitWindowHeight", "updateStatusSummary", "COMMON_PAGES"]
+
+# mode pages whose height sets the page area; Custom Detectors scrolls instead
+COMMON_PAGES = ("PreviewTab", "AlignmentTab", "AnnularDetectorTab", "VirtualApertureTab")
+
+
+def buildChrome(self) -> None:
+    tb = self.toolBar
+    tb.setMovable(False)
+
+    # detector mode: the main selector, after the existing actions
+    self.DetrMode = qtw.QComboBox()
+    self.DetrMode.setObjectName("DetrMode")
+    self.DetrMode.setProperty("role", "mode")
+    self.DetrMode.setToolTip("Detector mode")
+    self.DetrMode.setSizeAdjustPolicy(qtw.QComboBox.AdjustToContents)
+    self.DetrMode.setMinimumContentsLength(14)
+    tb.addSeparator()
+    self.DetrModeAction = tb.addWidget(self.DetrMode)
+
+    # status bar: dataset summary on the left, busy indicator on the right
+    # the .ui names its status bar "statusBar", which shadows QMainWindow.statusBar()
+    status = self.statusBar if isinstance(self.statusBar, qtw.QStatusBar) else self.statusBar()
+    self.StatusSummary = qtw.QLabel()
+    self.StatusSummary.setObjectName("StatusSummary")
+    self.StatusSummary.setText("No dataset loaded")
+    # a long file name must not set the window's minimum width: the label is clipped instead
+    self.StatusSummary.setSizePolicy(qtw.QSizePolicy.Ignored, qtw.QSizePolicy.Preferred)
+    status.addWidget(self.StatusSummary, 1)
+    self.progressBarPanel = qtw.QWidget()
+    self.progressBarPanel.setObjectName("progressBarPanel")
+    lay = qtw.QHBoxLayout(self.progressBarPanel)
+    lay.setContentsMargins(0, 0, 0, 0)
+    self.progressBar = qtw.QProgressBar()
+    self.progressBar.setObjectName("progressBar")
+    self.progressBar.setMaximum(100)
+    self.progressBar.setTextVisible(False)
+    self.progressBar.setFixedWidth(140)
+    lay.addWidget(self.progressBar)
+    status.addPermanentWidget(self.progressBarPanel)
+
+    # spare height goes below the controls, not between them
+    central = self.centralWidget().layout()
+    if isinstance(central, qtw.QBoxLayout):
+        central.addStretch(1)
+
+
+def finishLayout(self) -> None:
+    _placeCalcPolicy(self)
+    _fixPageHeight(self)
+
+
+def _placeCalcPolicy(self) -> None:
+    from .menus import POLICY_HELP
+    sw = self.SettingsWindow
+    combo = sw.CalcPolicy
+    actions = self.toolBar.actions()
+    i = actions.index(self.UpdateImages)
+    before = actions[i + 1] if i + 1 < len(actions) else None
+    combo.setParent(None)
+    combo.setToolTip(POLICY_HELP)
+    self.CalcPolicyAction = self.toolBar.insertWidget(before, combo) if before is not None \
+        else self.toolBar.addWidget(combo)
+    for leftover in (sw.CalcPolicyLabel, sw.LiveUpdateImageIcon):     # the Misc tab goes in Phase 3
+        leftover.hide()
+
+
+def _naturalHeight(page: qtw.QWidget) -> int:
+    """Height *page* needs with every section shown (CoM and DPC sections are hidden in some modes),
+    from its layout's margins, spacing and its items' size hints; spacers count as zero."""
+    lay = page.layout()
+    if lay is None:
+        return page.sizeHint().height()
+    if not isinstance(lay, qtw.QBoxLayout):          # a grid: its cells are not stacked rows
+        return lay.minimumSize().height()
+    m = lay.contentsMargins()
+    heights = []
+    for k in range(lay.count()):
+        it = lay.itemAt(k)
+        if it is None or it.spacerItem() is not None:
+            continue
+        w, sub = it.widget(), it.layout()
+        if w is not None:
+            w.ensurePolished()
+            heights.append(w.sizeHint().height())
+        elif sub is not None:
+            heights.append(sub.sizeHint().height())
+    spacing = max(lay.spacing(), 0)
+    return m.top() + m.bottom() + sum(heights) + spacing * max(len(heights) - 1, 0)
+
+
+def _fixPageHeight(self) -> None:
+    stack = self.DfrnDetrTabGroup
+    for k in range(stack.count()):                  # sections carry their own title margins
+        lay = stack.widget(k).layout()
+        if lay is not None:
+            m = lay.contentsMargins()
+            lay.setContentsMargins(m.left(), 0, m.right(), 0)
+    pages = [getattr(self, name) for name in COMMON_PAGES]
+    stack.setFixedHeight(max(_naturalHeight(p) for p in pages))
+
+
+def fitWindowHeight(self) -> None:
+    """Shrink or grow the main window to its contents' height, keeping its width."""
+    self.centralWidget().layout().activate()
+    self.resize(self.width(), self.sizeHint().height())
+
+
+def _device(self) -> str:
+    gpu = getattr(self.D, "GPU", None)
+    if gpu is None:
+        return "CPU"
+    names = getattr(self.C, "GPUname", None) or []
+    if isinstance(gpu, int) and 0 <= gpu < len(names):
+        return f"GPU: {names[gpu]}"
+    return f"GPU {gpu}"
+
+
+def updateStatusSummary(self) -> None:
+    d = self.D
+    if self.Data is None:
+        self.StatusSummary.setText("No dataset loaded")
+        self.StatusSummary.setToolTip("")
+        return
+    parts = [f"{int(d.NFrX)} × {int(d.NFrY)} scan", f"{int(d.NPxX)} × {int(d.NPxY)} px"]
+    est = float(getattr(d, "EstMem", 0) or 0)
+    if est > 0:
+        parts.append(f"{est / 2**30:.2f} GiB")
+    text = (f"{d.fileName}: " if getattr(d, "fileName", "") else "") + ", ".join(parts) + f", {_device(self)}"
+    self.StatusSummary.setText(text)
+    self.StatusSummary.setToolTip(f"{getattr(d, 'mem', '')}\n{getattr(d, 'filePath', '') or ''}".strip())
