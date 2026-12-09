@@ -1,0 +1,180 @@
+"""
+Integration tests for the UI modernisation (see the "pyQuant4D UI review" plan).
+
+Phase 0 adds these as the acceptance tests for later phases.  The ones that describe
+behaviour still to be built are marked ``xfail(strict=True)``: they must fail today, and
+the phase that delivers the behaviour removes the marker (a strict xfail that starts
+passing fails the run, so a marker cannot be forgotten).
+
+* Tooltips          -- every icon-only button says what it does        (Phase 5)
+* Page height       -- the tallest *common* mode sets the page height and
+                       fills it without empty bands; Custom Detectors
+                       scrolls                                          (Phase 2)
+* Window height     -- the same in every mode                          (guard, passes now)
+* Tab order         -- Tab follows the visual order in every mode       (Phase 5)
+"""
+import pytest
+from PyQt5 import QtCore as qtc
+from PyQt5 import QtWidgets as qtw
+
+from conftest import set_mode
+
+ALL_MODES = ["PrvwMod", "AlignMod", "AnnMod", "CoMMod", "DPCMod", "VrApMod", "CustMod"]
+COMMON_MODES = [m for m in ALL_MODES if m != "CustMod"]
+
+# widgets whose geometry is content (not a container that a layout may stretch)
+_CONTENT = (qtw.QAbstractButton, qtw.QAbstractSpinBox, qtw.QComboBox, qtw.QAbstractSlider,
+            qtw.QLabel, qtw.QLineEdit, qtw.QAbstractItemView, qtw.QProgressBar)
+
+MAX_GAP_PX = 32   # largest empty band allowed on the tallest common mode's page
+
+
+def _top_windows(win):
+    return [win, win.ImportWindow, win.SettingsWindow, win.SaveWindow]
+
+
+def _describe(w):
+    return f"{w.window().objectName() or type(w.window()).__name__}/{w.objectName() or type(w).__name__}"
+
+
+# ---------------------------------------------------------------------------
+# Tooltips
+# ---------------------------------------------------------------------------
+def _is_icon_only(button):
+    if button.icon().isNull():
+        return False
+    if not button.text().strip():
+        return True
+    return isinstance(button, qtw.QToolButton) and button.toolButtonStyle() == qtc.Qt.ToolButtonIconOnly
+
+
+def _has_tooltip(button):
+    if button.toolTip().strip():
+        return True
+    action = button.defaultAction() if isinstance(button, qtw.QToolButton) else None
+    return bool(action is not None and action.toolTip().strip())
+
+
+def _qt_internal(button):
+    """Buttons Qt creates inside composite widgets (tab-bar scrollers, toolbar extension)."""
+    return isinstance(button.parent(), (qtw.QTabBar, qtw.QAbstractSpinBox)) \
+        or button.objectName().startswith("qt_")
+
+
+@pytest.mark.xfail(strict=True, reason="Phase 5: tooltips on every icon-only button")
+def test_icon_only_buttons_have_tooltips(app):
+    missing = sorted(_describe(b) for top in _top_windows(app)
+                     for b in top.findChildren(qtw.QAbstractButton)
+                     if not _qt_internal(b) and _is_icon_only(b) and not _has_tooltip(b))
+    assert not missing, f"{len(missing)} icon-only buttons without a tooltip:\n  " + "\n  ".join(missing)
+
+
+# ---------------------------------------------------------------------------
+# Page and window height
+# ---------------------------------------------------------------------------
+def _span(w, win):
+    """Vertical extent of a control in main-window coordinates. A label a layout has stretched
+    counts at its natural height around its centre, so it cannot hide a gap."""
+    top = w.mapTo(win, qtc.QPoint(0, 0)).y()
+    if isinstance(w, qtw.QLabel):
+        mid, half = top + w.height() // 2, w.sizeHint().height() // 2
+        return mid - half, mid + half
+    return top, top + w.height()
+
+
+def _largest_gap(win):
+    """Largest empty vertical band (px) on the current mode page: between rows of controls,
+    or between the last row and the top of the Real-space controls. Spacers inside the page
+    and below it both count."""
+    page = win.DfrnDetrTabGroup.currentWidget()
+    spans = sorted(_span(w, win) for w in page.findChildren(qtw.QWidget)
+                   if isinstance(w, _CONTENT) and w.isVisibleTo(page))
+    edge = page.mapTo(win, qtc.QPoint(0, 0)).y()
+    gap = 0
+    for top, bottom in spans:
+        gap, edge = max(gap, top - edge), max(edge, bottom)
+    return max(gap, win.RealSpacePanel.mapTo(win, qtc.QPoint(0, 0)).y() - edge)
+
+
+def test_window_height_same_in_every_mode(loaded_app, qapp):
+    heights = {}
+    for mode in ALL_MODES:
+        set_mode(loaded_app, qapp, mode)
+        heights[mode] = loaded_app.height()
+    assert len(set(heights.values())) == 1, f"main-window height changes with the mode: {heights}"
+
+
+@pytest.mark.xfail(strict=True, reason="Phase 2: tallest common mode sets the page height")
+def test_tallest_common_mode_fills_the_page(loaded_app, qapp):
+    gaps = {}
+    for mode in COMMON_MODES:
+        set_mode(loaded_app, qapp, mode)
+        gaps[mode] = _largest_gap(loaded_app)
+    assert min(gaps.values()) <= MAX_GAP_PX, \
+        f"every common mode leaves an empty band on its page (largest gap, px): {gaps}"
+
+
+@pytest.mark.xfail(strict=True, reason="Phase 2: Custom Detectors page scrolls")
+def test_custom_detectors_page_scrolls(loaded_app, qapp):
+    set_mode(loaded_app, qapp, "CustMod")
+    page = loaded_app.DfrnDetrTabGroup.currentWidget()
+    assert isinstance(page, qtw.QScrollArea) or page.findChild(qtw.QScrollArea, options=qtc.Qt.FindDirectChildrenOnly), \
+        "the Custom Detectors page is not inside a scroll area"
+
+
+# ---------------------------------------------------------------------------
+# Tab order
+# ---------------------------------------------------------------------------
+def _tab_stops(win):
+    """Focusable, visible, enabled controls of the current mode page and the Real-space controls."""
+    scopes = [win.DfrnDetrTabGroup.currentWidget(), win.RealSpacePanel]
+    stops = []
+    for scope in scopes:
+        for w in scope.findChildren(qtw.QWidget):
+            if (w.focusPolicy() & qtc.Qt.TabFocus) and w.isVisibleTo(win) and w.isEnabled() \
+                    and w.focusProxy() is None and not isinstance(w.parent(), (qtw.QAbstractSpinBox, qtw.QComboBox)):
+                stops.append(w)
+    return stops
+
+
+def _visual_order(widgets, row_tolerance=10):
+    """Top-to-bottom rows (centres within ``row_tolerance`` px share a row), left to right in a row."""
+    def centre(w):
+        p = w.mapTo(w.window(), qtc.QPoint(w.width() // 2, w.height() // 2))
+        return p.y(), p.x()
+    rows = []
+    for w in sorted(widgets, key=centre):
+        y, _ = centre(w)
+        if rows and abs(rows[-1][0] - y) <= row_tolerance:
+            rows[-1][1].append(w)
+        else:
+            rows.append([y, [w]])
+    return [w for _, row in rows for w in sorted(row, key=lambda v: centre(v)[1])]
+
+
+def _chain_order(widgets):
+    """The widgets in focus-chain order, starting from the visually first one."""
+    wanted = set(widgets)
+    start = _visual_order(widgets)[0]
+    order, w = [start], start.nextInFocusChain()
+    for _ in range(5000):
+        if w is start:
+            break
+        if w in wanted and w not in order:
+            order.append(w)
+        w = w.nextInFocusChain()
+    return order
+
+
+@pytest.mark.xfail(strict=True, reason="Phase 5: Tab order follows the visual order")
+def test_tab_order_follows_visual_order(loaded_app, qapp):
+    wrong = {}
+    for mode in ALL_MODES:
+        set_mode(loaded_app, qapp, mode)
+        stops = _tab_stops(loaded_app)
+        if len(stops) < 2:
+            continue
+        visual, chain = _visual_order(stops), _chain_order(stops)
+        if [w.objectName() for w in chain] != [w.objectName() for w in visual]:
+            wrong[mode] = [w.objectName() or type(w).__name__ for w in chain]
+    assert not wrong, "Tab order differs from the visual order in: " + ", ".join(wrong)
