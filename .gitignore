@@ -85,3 +85,6 @@ desktop.ini
 
 # Local paper-writing workspace (never pushed)
 /paper/
+
+# Local docs screenshot-capture tooling (machine-specific dataset paths; never pushed)
+/docs/_capture/
