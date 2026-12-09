@@ -66,7 +66,75 @@ def buildChrome(self) -> None:
 def finishLayout(self) -> None:
     _placeCalcPolicy(self)
     _previewPickerIcons(self)
+    _settingsLayout(self)
     _fixPageHeight(self)
+
+
+def _settingsLayout(self) -> None:
+    """Settings window: the Misc tab's contents go where they are used and the tab goes; the
+    window-size switch drives its pages; the image-window buttons follow their windows."""
+    sw = self.SettingsWindow
+    tabs = sw.SettingsTabGroup
+
+    # detector coordinate options belong to the Custom Detectors page (the only mode that uses them)
+    row = qtw.QHBoxLayout()
+    row.setObjectName("CDCoordHGrid")
+    label = qtw.QLabel("Coordinates")
+    label.setObjectName("CDCoordLabel")
+    row.addWidget(label)
+    for combo in (sw.DCSys, sw.DCPos):
+        combo.setParent(None)
+        row.addWidget(combo)
+    row.addStretch(1)
+    sw.DCSys.setToolTip("Show the selected mask's coordinates as polar (ρ, θ) or Cartesian (x, y)")
+    sw.DCPos.setToolTip("Measure coordinates from the transmitted beam (Relative) or the pattern's corner (Absolute)")
+    body = self.gridLayout_5
+    body.insertLayout(body.indexOf(self.CDDTable), row)
+
+    # dataset options: File > Dataset (the Misc tab's buttons stay as the controls the callbacks know)
+    menu = qtw.QMenu("Dataset", self)
+    menu.setObjectName("menuDataset")
+    for name, text in (("SwapByteOrder", "Swap Byte Order"), ("SwapDfrnXY", "Swap Diffraction X/Y"),
+                       ("SwapRealXY", "Swap Real-space X/Y")):
+        act = qtw.QAction(text, self)
+        menu.addAction(act)
+        act.setObjectName(f"action{name}")
+        act.setEnabled(False)                       # on with the other actions once a dataset is loaded
+        act.triggered.connect(lambda *_, button=getattr(sw, name): button.click())
+        setattr(self, f"action{name}", act)
+    actions = self.menuFile.actions()
+    after = actions.index(self.actionOpen_with_py4DSTEM) + 1
+    self.menuFile.insertMenu(actions[after] if after < len(actions) else None, menu)
+    self.menuDataset = menu
+
+    tabs.removeTab(tabs.indexOf(sw.MiscTab))
+    self.actionMiscellaneous.setText("Dataset Info")        # Settings menu: opens the Info tab now
+
+    # Debug > Show All Variables (the internal state viewer; the Info tab's button stays hidden)
+    act = qtw.QAction("debug: Show all variables", self)
+    self.menuDebug.addAction(act)
+    act.setObjectName("actionShowVariables")
+    act.setCheckable(True)
+    act.toggled.connect(lambda on: sw.ShowVariables.click() if on != sw.ShowVariables.isChecked() else None)
+    sw.ShowVariables.toggled.connect(lambda on: act.setChecked(on) if act.isChecked() != on else None)
+    sw.ShowVariables.hide()
+    self.actionShowVariables = act
+
+    # window size: Diffraction / Real-space switch over the two pages
+    stack = sw.WindowResizeTabGroup
+    sw.WindowResizeDfrnButton.clicked.connect(lambda *_: stack.setCurrentWidget(sw.DfrnWindowTab))
+    sw.WindowResizeRealButton.clicked.connect(lambda *_: stack.setCurrentWidget(sw.RealWindowTab))
+    stack.currentChanged.connect(lambda *_: (stack.currentWidget() is sw.DfrnWindowTab
+                                             and sw.WindowResizeDfrnButton.setChecked(True))
+                                 or (stack.currentWidget() is sw.RealWindowTab
+                                     and sw.WindowResizeRealButton.setChecked(True)))
+
+    # image-window toggles: checked while their window is shown
+    for btn in sw.ShowImageWindowsBox.findChildren(qtw.QPushButton):
+        fig = self.Fig.get(btn.accessibleName()) if hasattr(self.Fig, "get") else None
+        if fig is not None and btn.isCheckable():
+            fig.settingsButton = btn
+            btn.setChecked(fig.isVisible())
 
 
 # Import Preview picker: button name -> (row, column) of the frame it previews in the scan

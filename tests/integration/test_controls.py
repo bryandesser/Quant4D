@@ -140,8 +140,8 @@ class TestCalculationPolicy:
 class TestMenus:
     def test_settings_shortcuts(self, loaded_app, qapp):
         sw = loaded_app.SettingsWindow
-        loaded_app.actionMiscellaneous.trigger()
-        assert sw.isVisible() and sw.SettingsTabGroup.currentWidget() is sw.MiscTab
+        loaded_app.actionMiscellaneous.trigger()                     # Settings > Dataset Info
+        assert sw.isVisible() and sw.SettingsTabGroup.currentWidget() is sw.InfoTab
         loaded_app.actionBrightness_and_Contrast.trigger()
         assert sw.SettingsTabGroup.currentWidget() is sw.DisplayTab
         loaded_app.actionCustom_Aperture_Maths.trigger()

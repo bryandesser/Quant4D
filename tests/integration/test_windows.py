@@ -172,20 +172,20 @@ class TestVectorField:
 
 
 class TestPreviewTabs:
-    """Import Preview shows no Math (nor Misc/Info) settings tab and no Export tab; the app starts
+    """Import Preview shows no Math (nor Info) settings tab and no Export tab; the app starts
     in Preview mode without a mode change, which used to leave them all shown."""
 
     @staticmethod
     def _visible(app):
         sw, tabs = app.SettingsWindow, app.SettingsWindow.SettingsTabGroup
-        names = {"Math": sw.MathTab, "Misc": sw.MiscTab, "Info": sw.InfoTab}
+        names = {"Math": sw.MathTab, "Info": sw.InfoTab}
         out = {k: tabs.isTabVisible(tabs.indexOf(t)) for k, t in names.items()}
         out["Export"] = app.SaveWindow.SaveTabGroup.isTabVisible(app.SaveWindow.SaveTabGroup.indexOf(app.SaveWindow.ExportTab))
         return out
 
     def test_at_startup(self, app):
         assert app.DetrMode.currentData() == "PrvwMod"
-        assert self._visible(app) == {"Math": False, "Misc": False, "Info": False, "Export": False}
+        assert self._visible(app) == {"Math": False, "Info": False, "Export": False}
 
     def test_back_to_preview_from_custom_detectors(self, loaded_app, qapp):
         w = loaded_app
@@ -194,11 +194,11 @@ class TestPreviewTabs:
         w.ShowImportWdw.trigger()
         qapp.processEvents()
         try:
-            assert self._visible(w) == {"Math": False, "Misc": False, "Info": False, "Export": False}
+            assert self._visible(w) == {"Math": False, "Info": False, "Export": False}
         finally:
             w.ImportWindow.ImportCancelButton.click()
             qapp.processEvents()
         assert w.DetrMode.currentData() == "CustMod"
-        assert self._visible(w) == {"Math": True, "Misc": True, "Info": True, "Export": True}
+        assert self._visible(w) == {"Math": True, "Info": True, "Export": True}
         set_mode(w, qapp, "AnnMod")
         assert not self._visible(w)["Math"]

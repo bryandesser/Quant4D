@@ -27,11 +27,12 @@ class TestCalibrationsInWindowsTab:
             assert sw.DfrnWindowTab.isAncestorOf(getattr(sw, name)), name
         for name in ("RsStep", "RsUnits", "ScaleBarReal"):
             assert sw.RealWindowTab.isAncestorOf(getattr(sw, name)), name
-        # detector coordinate options back in Misc (Bryan, 2026-11-20: the two tabs look alike)
+        # detector coordinate options: not in the Windows tabs (Bryan, 2026-11-20: the two tabs look alike);
+        # on the Custom Detectors page, the only mode that uses them (UI modernisation, Phase 3)
         for name in ("DCSys", "DCPos"):
-            assert sw.MiscTab.isAncestorOf(getattr(sw, name)), name
+            assert app.CustomDetectorTab.isAncestorOf(getattr(sw, name)), name
+            assert not sw.WindowsTab.isAncestorOf(getattr(sw, name)), name
         assert not sw.DCUnit.isVisible()            # the units come from the Scale dropdown (2026-11-20c)
-        assert not sw.MiscTab.isAncestorOf(sw.RsStep)
 
     def test_rotation_icons_gone(self, app):
         sw = app.SettingsWindow

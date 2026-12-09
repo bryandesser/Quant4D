@@ -177,3 +177,79 @@ def test_tab_order_follows_visual_order(loaded_app, qapp):
         if [w.objectName() for w in chain] != [w.objectName() for w in visual]:
             wrong[mode] = [w.objectName() or type(w).__name__ for w in chain]
     assert not wrong, "Tab order differs from the visual order in: " + ", ".join(wrong)
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: moved controls still drive the same callbacks
+# ---------------------------------------------------------------------------
+def test_dataset_menu_runs_the_swap_callbacks(loaded_app, qapp, monkeypatch):
+    seen = []
+    sw = loaded_app.SettingsWindow
+    for name in ("SwapByteOrder", "SwapDfrnXY", "SwapRealXY"):
+        button = getattr(sw, name)
+        monkeypatch.setattr(button, "click", lambda name=name: seen.append(name))
+        getattr(loaded_app, f"action{name}").trigger()
+    assert seen == ["SwapByteOrder", "SwapDfrnXY", "SwapRealXY"]
+
+
+def test_detector_coordinates_on_custom_page(loaded_app, qapp):
+    set_mode(loaded_app, qapp, "CustMod")
+    sw = loaded_app.SettingsWindow
+    assert sw.DCSys.isVisibleTo(loaded_app) and sw.DCPos.isVisibleTo(loaded_app)
+    before = sw.DCPos.currentText()
+    sw.DCPos.setCurrentIndex(sw.DCPos.findText("Absolute"))
+    qapp.processEvents()
+    assert sw.DCSys.currentText() == "Cartesian", "Absolute positions still switch the system to Cartesian"
+    sw.DCPos.setCurrentIndex(sw.DCPos.findText(before))
+    qapp.processEvents()
+
+
+def test_debug_menu_shows_all_variables(loaded_app, qapp):
+    sw = loaded_app.SettingsWindow
+    tabs = sw.SettingsTabGroup
+    set_mode(loaded_app, qapp, "AnnMod")
+    act = loaded_app.actionShowVariables
+    act.trigger()
+    qapp.processEvents()
+    try:
+        assert sw.ShowVariables.isChecked() and tabs.isTabVisible(tabs.indexOf(sw.VariablesTab))
+    finally:
+        act.trigger()
+        qapp.processEvents()
+    assert not sw.ShowVariables.isChecked() and not tabs.isTabVisible(tabs.indexOf(sw.VariablesTab))
+
+
+def test_window_buttons_show_and_mirror_their_windows(loaded_app, qapp):
+    sw = loaded_app.SettingsWindow
+    fig, button = loaded_app.Fig.Dfrn, sw.ShowDfrnWdw
+    fig.show()
+    qapp.processEvents()
+    assert button.isChecked()
+    button.click()                          # an open window is raised, and stays ticked
+    qapp.processEvents()
+    assert fig.isVisible() and button.isChecked()
+    fig.close()                             # closing the window unticks its button
+    qapp.processEvents()
+    assert not fig.isVisible() and not button.isChecked()
+    button.click()                          # and the button opens it again
+    qapp.processEvents()
+    assert fig.isVisible() and button.isChecked()
+
+
+def test_window_size_switch_changes_page(loaded_app, qapp):
+    sw = loaded_app.SettingsWindow
+    sw.WindowResizeRealButton.click()
+    assert sw.WindowResizeTabGroup.currentWidget() is sw.RealWindowTab
+    sw.WindowResizeDfrnButton.click()
+    assert sw.WindowResizeTabGroup.currentWidget() is sw.DfrnWindowTab
+    sw.WindowResizeTabGroup.setCurrentWidget(sw.RealWindowTab)       # code that moves the page moves the switch
+    assert sw.WindowResizeRealButton.isChecked()
+    sw.WindowResizeTabGroup.setCurrentWidget(sw.DfrnWindowTab)
+
+
+def test_import_dialog_labels(app):
+    iw = app.ImportWindow
+    assert iw.ImpFileSelect.text() == "Browse…"
+    assert isinstance(iw.ImpEstFilesize, qtw.QLabel) and isinstance(iw.ImpActualFilesize, qtw.QLabel)
+    assert iw.ImpPxPart.title() == "Diffraction Partial Import" and iw.ImpFrPart.title() == "Real-space Partial Import"
+    assert iw.DataOffsetUnits.text() == "bytes"

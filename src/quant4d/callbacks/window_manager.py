@@ -149,11 +149,10 @@ def showImageContent(self, id) -> None:
 
 
 def setPreviewTabs(self, preview: bool) -> None:
-    """Import Preview shows only the tabs that apply to a preview: no Misc, Info or Math settings
+    """Import Preview shows only the tabs that apply to a preview: no Info or Math settings
     and no dataset export.  (Math is shown again only in Custom Detectors mode.)"""
     sw, tabs = self.SettingsWindow, self.SettingsWindow.SettingsTabGroup
-    for tab in (sw.MiscTab, sw.InfoTab):
-        tabs.setTabVisible(tabs.indexOf(tab), not preview)
+    tabs.setTabVisible(tabs.indexOf(sw.InfoTab), not preview)
     if preview:
         tabs.setTabVisible(tabs.indexOf(sw.MathTab), False)
         tabs.setTabVisible(tabs.indexOf(sw.VariablesTab), False)
@@ -181,8 +180,11 @@ def showWindowCallbacks(self):
             self.Fig[id].show()
             self.Fig[id].activateWindow()
             showImageContent(self, id)
-        case other:  # All other `self.Show***Wdw` buttons
-            id = self.sender().accessibleName()
+        case other:  # All other `self.Show***Wdw` buttons: show and raise; their tick shows the window is open
+            button = self.sender()
+            id = button.accessibleName()
+            if button.isCheckable():
+                button.setChecked(id in self.G.ImgID)      # a click on a ticked button must not untick it
             if id in self.G.ImgID:
                 self.Fig[id].show()
                 self.Fig[id].activateWindow()

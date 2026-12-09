@@ -548,83 +548,122 @@
          <property name="flat">
           <bool>true</bool>
          </property>
-         <layout class="QGridLayout" name="ShowImageWindowsGrid">
-          <property name="spacing">
-           <number>0</number>
-          </property>
-          <item row="0" column="0">
-           <widget class="QPushButton" name="ShowDfrnWdw">
-            <property name="accessibleName">
-             <string>Dfrn</string>
+         <layout class="QGridLayout" name="ShowImageWindowsGrid" columnstretch="1,1,1,1">
+          <item row="0" column="0" colspan="2">
+           <widget class="QLabel" name="ShowWdwDfrnLabel">
+            <property name="role" stdset="0">
+             <string>subheading</string>
             </property>
             <property name="text">
              <string>Diffraction</string>
             </property>
            </widget>
           </item>
-          <item row="0" column="3">
-           <widget class="QPushButton" name="ShowRealMaskWdw_2">
-            <property name="accessibleName">
-             <string>RealMask</string>
+          <item row="0" column="2" colspan="2">
+           <widget class="QLabel" name="ShowWdwRealLabel">
+            <property name="role" stdset="0">
+             <string>subheading</string>
             </property>
             <property name="text">
-             <string>BF/DF</string>
-            </property>
-            <property name="icon">
-             <iconset>
-              <normaloff>icons/Aperture.png</normaloff>icons/Aperture.png</iconset>
+             <string>Real Space</string>
             </property>
            </widget>
           </item>
           <item row="1" column="0">
-           <widget class="QPushButton" name="ShowColorWheelWdw_2">
+           <widget class="QPushButton" name="ShowDfrnWdw">
             <property name="accessibleName">
-             <string>ColorWheel</string>
+             <string>Dfrn</string>
             </property>
             <property name="text">
-             <string>φ</string>
+             <string>Pattern</string>
             </property>
-            <property name="icon">
-             <iconset>
-              <normaloff>icons/colorwheel.png</normaloff>icons/colorwheel.png</iconset>
+            <property name="toolTip">
+             <string>Show the diffraction pattern window</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <property name="role" stdset="0">
+             <string>toggle</string>
             </property>
            </widget>
           </item>
-          <item row="0" column="1">
+          <item row="1" column="1">
            <widget class="QPushButton" name="ShowDfrnMaskWdw_2">
             <property name="accessibleName">
              <string>DfrnMask</string>
-            </property>
-            <property name="text">
-             <string>Dfrn</string>
             </property>
             <property name="icon">
              <iconset>
               <normaloff>icons/Aperture.png</normaloff>icons/Aperture.png</iconset>
             </property>
-           </widget>
-          </item>
-          <item row="1" column="3">
-           <widget class="QPushButton" name="ShowCoMMagWdw">
-            <property name="accessibleName">
-             <string>CoMMag</string>
-            </property>
             <property name="text">
-             <string>|CoM|</string>
+             <string>Mask</string>
+            </property>
+            <property name="toolTip">
+             <string>Show the diffraction mask window</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <property name="role" stdset="0">
+             <string>toggle</string>
             </property>
            </widget>
           </item>
           <item row="1" column="2">
-           <widget class="QPushButton" name="ShowCoMPhWdw">
+           <widget class="QPushButton" name="ShowRealWdw">
             <property name="accessibleName">
-             <string>CoMPh</string>
+             <string>Real</string>
             </property>
             <property name="text">
-             <string>CoM φ</string>
+             <string>Image</string>
+            </property>
+            <property name="toolTip">
+             <string>Show the real-space image window</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <property name="role" stdset="0">
+             <string>toggle</string>
             </property>
            </widget>
           </item>
-          <item row="1" column="1">
+          <item row="1" column="3">
+           <widget class="QPushButton" name="ShowRealMaskWdw_2">
+            <property name="accessibleName">
+             <string>RealMask</string>
+            </property>
+            <property name="icon">
+             <iconset>
+              <normaloff>icons/Aperture.png</normaloff>icons/Aperture.png</iconset>
+            </property>
+            <property name="text">
+             <string>Mask</string>
+            </property>
+            <property name="toolTip">
+             <string>Show the real-space mask window</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <property name="role" stdset="0">
+             <string>toggle</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="0" colspan="4">
+           <widget class="QLabel" name="ShowWdwCoMLabel">
+            <property name="role" stdset="0">
+             <string>subheading</string>
+            </property>
+            <property name="text">
+             <string>Center of Mass</string>
+            </property>
+           </widget>
+          </item>
+          <item row="3" column="0">
            <widget class="QPushButton" name="ShowCoMPhMagWdw">
             <property name="accessibleName">
              <string>CoMPhMag</string>
@@ -632,19 +671,79 @@
             <property name="text">
              <string>|CoM| φ</string>
             </property>
+            <property name="toolTip">
+             <string>Show the phase magnitude image, |CoM| φ</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <property name="role" stdset="0">
+             <string>toggle</string>
+            </property>
            </widget>
           </item>
-          <item row="0" column="2">
-           <widget class="QPushButton" name="ShowRealWdw">
+          <item row="3" column="1">
+           <widget class="QPushButton" name="ShowCoMPhWdw">
             <property name="accessibleName">
-             <string>Real</string>
+             <string>CoMPh</string>
             </property>
             <property name="text">
-             <string>BF/DF</string>
+             <string>CoM φ</string>
+            </property>
+            <property name="toolTip">
+             <string>Show the phase vector image, CoM φ</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <property name="role" stdset="0">
+             <string>toggle</string>
             </property>
            </widget>
           </item>
-          <item row="2" column="0">
+          <item row="3" column="2">
+           <widget class="QPushButton" name="ShowCoMMagWdw">
+            <property name="accessibleName">
+             <string>CoMMag</string>
+            </property>
+            <property name="text">
+             <string>|CoM|</string>
+            </property>
+            <property name="toolTip">
+             <string>Show the centre-of-mass magnitude, |CoM|</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <property name="role" stdset="0">
+             <string>toggle</string>
+            </property>
+           </widget>
+          </item>
+          <item row="3" column="3">
+           <widget class="QPushButton" name="ShowColorWheelWdw_2">
+            <property name="accessibleName">
+             <string>ColorWheel</string>
+            </property>
+            <property name="icon">
+             <iconset>
+              <normaloff>icons/colorwheel.png</normaloff>icons/colorwheel.png</iconset>
+            </property>
+            <property name="text">
+             <string>Wheel</string>
+            </property>
+            <property name="toolTip">
+             <string>Show the phase colour wheel</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <property name="role" stdset="0">
+             <string>toggle</string>
+            </property>
+           </widget>
+          </item>
+          <item row="4" column="0">
            <widget class="QPushButton" name="ShowCoMXWdw">
             <property name="accessibleName">
              <string>CoMX</string>
@@ -652,9 +751,18 @@
             <property name="text">
              <string>CoM X</string>
             </property>
+            <property name="toolTip">
+             <string>Show the centre of mass along X</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <property name="role" stdset="0">
+             <string>toggle</string>
+            </property>
            </widget>
           </item>
-          <item row="2" column="1">
+          <item row="4" column="1">
            <widget class="QPushButton" name="ShowCoMYWdw">
             <property name="accessibleName">
              <string>CoMY</string>
@@ -662,9 +770,18 @@
             <property name="text">
              <string>CoM Y</string>
             </property>
+            <property name="toolTip">
+             <string>Show the centre of mass along Y</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <property name="role" stdset="0">
+             <string>toggle</string>
+            </property>
            </widget>
           </item>
-          <item row="2" column="2">
+          <item row="4" column="2">
            <widget class="QPushButton" name="ShowdCoMWdw">
             <property name="accessibleName">
              <string>dCoM</string>
@@ -672,9 +789,18 @@
             <property name="text">
              <string>dCoM</string>
             </property>
+            <property name="toolTip">
+             <string>Show the differential centre of mass (dCoM)</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <property name="role" stdset="0">
+             <string>toggle</string>
+            </property>
            </widget>
           </item>
-          <item row="2" column="3">
+          <item row="4" column="3">
            <widget class="QPushButton" name="ShowiCoMWdw">
             <property name="accessibleName">
              <string>iCoM</string>
@@ -682,83 +808,96 @@
             <property name="text">
              <string>iCoM</string>
             </property>
-           </widget>
-          </item>
-          <item row="3" column="0">
-           <widget class="QLabel" name="DispVecFieldLabel">
-            <property name="text">
-             <string>Vector Field</string>
+            <property name="toolTip">
+             <string>Show the integrated centre of mass (iCoM)</string>
             </property>
-            <property name="alignment">
-             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+            <property name="checkable">
+             <bool>true</bool>
             </property>
-            <property name="buddy">
-             <cstring>DispVecField</cstring>
+            <property name="role" stdset="0">
+             <string>toggle</string>
             </property>
            </widget>
           </item>
-          <item row="3" column="1" colspan="2">
-           <widget class="QComboBox" name="DispVecField">
-            <property name="maximumSize">
-             <size>
-              <width>16777215</width>
-              <height>24</height>
-             </size>
-            </property>
+          <item row="5" column="0" colspan="4">
+           <layout class="QHBoxLayout" name="DispVecFieldHGrid" stretch="0,1,0">
             <item>
-             <property name="text">
-              <string>None</string>
-             </property>
+             <widget class="QLabel" name="DispVecFieldLabel">
+              <property name="text">
+               <string>Vector Field</string>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+              </property>
+              <property name="buddy">
+               <cstring>DispVecField</cstring>
+              </property>
+             </widget>
             </item>
             <item>
-             <property name="text">
-              <string>1:1</string>
-             </property>
+             <widget class="QComboBox" name="DispVecField">
+              <property name="maximumSize">
+               <size>
+                <width>16777215</width>
+                <height>24</height>
+               </size>
+              </property>
+              <item>
+               <property name="text">
+                <string>None</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>1:1</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>1:2</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>1:4</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>1:8</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>1:16</string>
+               </property>
+              </item>
+             </widget>
             </item>
             <item>
-             <property name="text">
-              <string>1:2</string>
-             </property>
+             <widget class="QToolButton" name="DispVecColor">
+              <property name="minimumSize">
+               <size>
+                <width>24</width>
+                <height>24</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>24</width>
+                <height>24</height>
+               </size>
+              </property>
+              <property name="text">
+               <string/>
+              </property>
+              <property name="icon">
+               <iconset>
+                <normaloff>icons/colorPicker.png</normaloff>icons/colorPicker.png</iconset>
+              </property>
+             </widget>
             </item>
-            <item>
-             <property name="text">
-              <string>1:4</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>1:8</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>1:16</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-          <item row="3" column="3">
-           <widget class="QToolButton" name="DispVecColor">
-            <property name="minimumSize">
-             <size>
-              <width>24</width>
-              <height>24</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>24</width>
-              <height>24</height>
-             </size>
-            </property>
-            <property name="text">
-             <string/>
-            </property>
-            <property name="icon">
-             <iconset>
-              <normaloff>icons/colorPicker.png</normaloff>icons/colorPicker.png</iconset>
-            </property>
-           </widget>
+           </layout>
           </item>
          </layout>
         </widget>
@@ -861,14 +1000,60 @@
          </property>
          <layout class="QVBoxLayout" name="WindowResizeGrid">
           <item>
-           <widget class="QTabWidget" name="WindowResizeTabGroup">
-            <property name="currentIndex">
-             <number>0</number>
-            </property>
+           <layout class="QHBoxLayout" name="WindowResizeSwitchHGrid">
+            <item>
+             <widget class="QPushButton" name="WindowResizeDfrnButton">
+              <property name="text">
+               <string>Diffraction</string>
+              </property>
+              <property name="checkable">
+               <bool>true</bool>
+              </property>
+              <property name="autoExclusive">
+               <bool>true</bool>
+              </property>
+              <property name="role" stdset="0">
+               <string>segment</string>
+              </property>
+              <property name="checked">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="WindowResizeRealButton">
+              <property name="text">
+               <string>Real-space</string>
+              </property>
+              <property name="checkable">
+               <bool>true</bool>
+              </property>
+              <property name="autoExclusive">
+               <bool>true</bool>
+              </property>
+              <property name="role" stdset="0">
+               <string>segment</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="WindowResizeSwitchHSpace">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <widget class="QStackedWidget" name="WindowResizeTabGroup">
             <widget class="QWidget" name="DfrnWindowTab">
-             <attribute name="title">
-              <string>Diffraction</string>
-             </attribute>
              <layout class="QGridLayout" name="DfrnWindowGrid" columnstretch="1,1,1,1,1,1">
               <item row="0" column="0">
                <widget class="QToolButton" name="ShowDfrnAxes">
@@ -1119,9 +1304,6 @@
              </layout>
             </widget>
             <widget class="QWidget" name="RealWindowTab">
-             <attribute name="title">
-              <string>Real-space</string>
-             </attribute>
              <layout class="QGridLayout" name="RealWindowGrid" columnstretch="1,1,1,1,1,1">
               <item row="0" column="0">
                <widget class="QToolButton" name="ShowRealAxes">
@@ -1549,7 +1731,11 @@
       </attribute>
       <layout class="QGridLayout" name="gridLayout_4">
        <item row="1" column="0" colspan="2">
-        <widget class="QPlainTextEdit" name="DataInfo"/>
+        <widget class="QTextEdit" name="DataInfo">
+         <property name="readOnly">
+          <bool>true</bool>
+         </property>
+        </widget>
        </item>
        <item row="0" column="0" colspan="2">
         <widget class="QLabel" name="DataInfoLabel">

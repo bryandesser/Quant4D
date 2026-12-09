@@ -35,12 +35,44 @@ QGroupBox QWidget {
 QLabel[role="heading"] {
     font-weight: 600;
 }
+QLabel[role="subheading"] {
+    color: $ink_muted;
+}
 QComboBox[role="mode"] {
     font-weight: 600;
     font-size: 10.5pt;
 }
+/* The dialog's main action (Import Data, Save Images). */
 QPushButton[role="primary"] {
     font-weight: 600;
+    color: $on_highlight;
+    background-color: $phosphor;
+    border: 1px solid $phosphor_ink;
+    border-radius: 3px;
+    padding: 4px 16px;
+}
+QPushButton[role="primary"]:hover    { background-color: $phosphor_hover; }
+QPushButton[role="primary"]:pressed  { background-color: $phosphor_ink; color: $field; }
+QPushButton[role="primary"]:disabled { color: $ink_disabled; background-color: $button; border-color: $rule; }
+
+/* One choice of several (file formats, Diffraction / Real-space) and on/off toggles (image windows):
+   the checked state must read at a glance. */
+QPushButton[role="segment"], QPushButton[role="toggle"] {
+    color: $ink;
+    background-color: $field;
+    border: 1px solid $rule;
+    border-radius: 3px;
+    padding: 3px 8px;
+}
+QPushButton[role="segment"]:hover, QPushButton[role="toggle"]:hover { border-color: $phosphor_ink; }
+QPushButton[role="segment"]:checked, QPushButton[role="toggle"]:checked {
+    color: $on_highlight;                 /* no weight change: a bolder label would no longer fit */
+    background-color: $phosphor;
+    border-color: $phosphor_ink;
+}
+QPushButton[role="segment"]:disabled, QPushButton[role="toggle"]:disabled {
+    color: $ink_disabled;
+    background-color: $window;
 }
 
 /* States set with theme.set_state() */

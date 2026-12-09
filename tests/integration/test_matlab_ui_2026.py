@@ -13,7 +13,7 @@ class TestLayout:
     def test_settings_tabs(self, app):
         tabs = app.SettingsWindow.SettingsTabGroup
         names = [tabs.widget(i).objectName() for i in range(tabs.count())]
-        assert names == ["DisplayTab", "WindowsTab", "MiscTab", "InfoTab", "MathTab", "VariablesTab"]
+        assert names == ["DisplayTab", "WindowsTab", "InfoTab", "MathTab", "VariablesTab"]     # no Misc tab
 
     def test_windows_tab(self, app):
         from PyQt5 import QtWidgets as qtw
@@ -23,8 +23,9 @@ class TestLayout:
                      "DispVecField", "DispVecColor", "DispVecFieldLabel"):
             assert box.isAncestorOf(getattr(sw, name)), name
         assert sw.BandpassFilterBox.isAncestorOf(sw.BandpassFilter)
-        tw = sw.WindowResizeTabGroup
-        assert [tw.tabText(i) for i in range(tw.count())] == ["Diffraction", "Real-space"]
+        # a Diffraction / Real-space switch over the two pages (UI modernisation, Phase 3)
+        assert [sw.WindowResizeDfrnButton.text(), sw.WindowResizeRealButton.text()] == ["Diffraction", "Real-space"]
+        assert sw.WindowResizeTabGroup.indexOf(sw.DfrnWindowTab) == 0 and sw.WindowResizeTabGroup.indexOf(sw.RealWindowTab) == 1
         for space, page in (("Dfrn", sw.DfrnWindowTab), ("Real", sw.RealWindowTab)):
             for name in (f"Show{space}Axes", f"RvsX{space}", f"RvsY{space}", f"Rot{space}", f"WdwW{space}",
                          f"WdwH{space}", f"WdwSet{space}", f"WdwSetAll{space}"):
@@ -32,14 +33,19 @@ class TestLayout:
         assert isinstance(sw.BandpassFilterLow, qtw.QDoubleSpinBox) and sw.BandpassFilterLow.suffix() == ""
 
     def test_misc_and_info(self, app):
+        # the Misc tab is gone; its controls sit where they are used (UI modernisation, Phase 3)
         sw = app.SettingsWindow
-        for name in ("DCSys", "DCPos", "SwapByteOrder", "SwapDfrnXY", "SwapRealXY"):
-            assert sw.MiscTab.isAncestorOf(getattr(sw, name)), name
+        tabs = sw.SettingsTabGroup
+        assert tabs.indexOf(sw.MiscTab) == -1
+        for name in ("DCSys", "DCPos"):
+            assert app.CustomDetectorTab.isAncestorOf(getattr(sw, name)), name
         assert app.toolBar.isAncestorOf(sw.CalcPolicy), "calculation policy belongs in the main toolbar"
+        assert [a.text() for a in app.menuDataset.actions()] == ["Swap Byte Order", "Swap Diffraction X/Y",
+                                                                 "Swap Real-space X/Y"]
         # both calibrations live in Settings > Windows (Bryan, 2026-11-20)
-        for name in ("ShowDfrnWdw", "WdwWDfrn", "RotDfrn", "DfScale", "RsStep", "RsUnits"):
-            assert not sw.MiscTab.isAncestorOf(getattr(sw, name)), name
-        assert sw.InfoTab.isAncestorOf(sw.ShowVariables) and sw.InfoTab.isAncestorOf(sw.DataInfo)
+        for name in ("WdwWDfrn", "RotDfrn", "DfScale", "RsStep", "RsUnits"):
+            assert sw.WindowsTab.isAncestorOf(getattr(sw, name)), name
+        assert sw.InfoTab.isAncestorOf(sw.DataInfo)
 
     def test_main_window(self, app):
         assert not hasattr(app, "DispVecField") and not hasattr(app, "ShowColorWheelWdw")

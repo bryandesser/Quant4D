@@ -262,12 +262,12 @@ class ImageWindow(qtw.QMainWindow):
         self.canvas.mpl_connect('key_press_event', self.on_key_press)
 
     def _syncMenuAction(self, shown: bool) -> None:
-        """Keep the Window menu's tick for this image in step with the window."""
-        action = getattr(self, "menuAction", None)
-        if action is not None and action.isChecked() != shown:
-            action.blockSignals(True)
-            action.setChecked(shown)
-            action.blockSignals(False)
+        """Keep the Window menu's tick and the Settings window's toggle for this image in step with the window."""
+        for control in (getattr(self, "menuAction", None), getattr(self, "settingsButton", None)):
+            if control is not None and control.isChecked() != shown:
+                control.blockSignals(True)
+                control.setChecked(shown)
+                control.blockSignals(False)
 
     def showEvent(self, a0) -> None:
         if self.group is None:              # grouped: the group keeps the menu ticks (tab switches hide pages)

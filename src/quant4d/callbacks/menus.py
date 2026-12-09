@@ -8,7 +8,7 @@ the entries that are not simply "show a window":
 * File → Auto Save Images… — save the selected images straight away with the
   Save window's current settings (MATLAB's ``AutoSaveImage`` button).
 * File → Quit — close Quant4D (asks first, like the window's close button).
-* Settings → Miscellaneous / Brightness and Contrast, Custom Aperture Maths —
+* Settings → Dataset Info / Brightness and Contrast, Custom Aperture Maths —
   open the Settings window on that tab (maths: in Custom detector mode).
 * Help → Quant4D Help (F1) — the online manual; Help → About.
 """
@@ -52,7 +52,7 @@ def connectMenus(self) -> None:
     self.actionSwap_Dataset.triggered.connect(lambda *_: swapDataset(self))
     self.AutoSaveImg.triggered.connect(lambda *_: autoSaveImages(self))
     self.actionQuit.triggered.connect(lambda *_: self.close())
-    self.actionMiscellaneous.triggered.connect(lambda *_: openSettingsTab(self, sw.MiscTab))
+    self.actionMiscellaneous.triggered.connect(lambda *_: openSettingsTab(self, sw.InfoTab))   # \"Dataset Info\"
     self.actionBrightness_and_Contrast.triggered.connect(lambda *_: openSettingsTab(self, sw.DisplayTab))
     self.actionCustom_Aperture_Maths.setCheckable(False)      # opens the tab; nothing to toggle
     self.actionCustom_Aperture_Maths.triggered.connect(lambda *_: openMaths(self))
