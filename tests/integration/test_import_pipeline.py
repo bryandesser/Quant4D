@@ -111,14 +111,15 @@ class TestPreviewDisplayControls:
         assert app.ImportWindow.isVisible()
 
     def test_first_import(self, app, qapp, sample_raw_file):
+        from conftest import open_for_preview
         assert app.DetrMode.currentData() == "PrvwMod"
         app.SettingsWindow.hide()
         app.ImportWindow.ImpFilePath.setText("")
         app.ShowImportWdw.trigger()
         qapp.processEvents()
         assert not app.SettingsWindow.isVisible(), "no file yet: the display settings wait"
-        app.ImportWindow.ImpFilePath.setText(str(sample_raw_file))
-        app.ImportWindow.ImpFilePath.editingFinished.emit()
+        open_for_preview(app, qapp, sample_raw_file)
+        app.PvTL.click()                    # a frame in the Preview window brings them up
         qapp.processEvents()
         self._check(app)
 

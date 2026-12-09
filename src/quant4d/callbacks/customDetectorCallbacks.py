@@ -497,8 +497,6 @@ def _newMask(self, typ):
         cmask.file_mask = mask
     elif typ == "Math":
         self.SettingsWindow.MathFormula.setPlainText("1")
-        self.SettingsWindow.show()
-        self.SettingsWindow.SettingsTabGroup.setCurrentWidget(self.SettingsWindow.MathTab)
     elif typ == "Polygon":
         _drawPolygon(self, cmask)            # finishes asynchronously
         return
@@ -512,6 +510,18 @@ def _addMask(self, cmask):
     _fillMainTable(self, select=cmask.id)
     _updateDetailsUI(self)
     _plotCustom(self)
+    if cmask.type == "Math":                    # its formula is written on the (now shown) Math tab
+        sw = self.SettingsWindow
+        sw.show()
+        sw.raise_()
+        sw.SettingsTabGroup.setCurrentWidget(sw.MathTab)
+
+
+def syncMathTab(self) -> None:
+    """The Settings window's Math tab is shown only in Custom Detectors mode with a Math mask."""
+    sw = self.SettingsWindow
+    on = self.DetrMode.currentData() == "CustMod" and any(m.type == "Math" for m in self.A.Custom.values())
+    sw.SettingsTabGroup.setTabVisible(sw.SettingsTabGroup.indexOf(sw.MathTab), on)
 
 
 def _drawPolygon(self, cmask):
@@ -613,6 +623,7 @@ def _fillMainTable(self, select=None):
                 t.selectRow(row)
         if current is None:
             t.clearSelection()
+    syncMathTab(self)                           # a Math mask added or deleted
 
 
 def _syncFromMainTable(self):
@@ -1017,8 +1028,13 @@ def _drawPassive(self, cmask):
         cs = ax.contour(np.arange(nx), np.arange(ny), (cmask.mask > 0).astype(float), levels=[0.5],
                         colors=[color], linewidths=0.8, linestyles=":")
         cmask.artists.append(cs)
+    # while one of its handles is dragged (blitting), the rebuilt outline is animated too: as an
+    # ordinary artist a full redraw mid-drag baked it into the saved background, and that frozen copy
+    # trailed behind the mask as a phantom until the release
+    dragging = any(getattr(h, "dragging", False) for h in cmask.handles)
     for art in cmask.artists:
         art.set_visible(cmask.enabled and cmask.shown)
+        art.set_animated(dragging)
     # (the axes limits used to be reset to the whole pattern here, undoing the user's zoom on every
     # drag; the image axes no longer autoscale, so the contour cannot change them either)
     ax.set_autoscale_on(False)

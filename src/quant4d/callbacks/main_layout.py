@@ -121,6 +121,8 @@ def finishLayout(self) -> None:
     _placeCalcPolicy(self)
     _previewPickerIcons(self)
     _settingsLayout(self)
+    _realSpaceRow(self)
+    _customSplitter(self)
     from ..gui import icons  # noqa: E402
     icons.sizeSquareButtons(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # before page heights
     _fixPageHeight(self)
@@ -337,6 +339,134 @@ def _settingsLayout(self) -> None:
         if fig is not None and btn.isCheckable():
             fig.settingsButton = btn
             btn.setChecked(fig.isVisible())
+
+
+class _GripHandle(qtw.QSplitterHandle):
+    """A splitter handle drawn as a short grip line in the middle (in the theme's rule colour)."""
+
+    def paintEvent(self, a0) -> None:
+        from ..gui.theme import tokens
+        p = qtg.QPainter(self)
+        p.setRenderHint(qtg.QPainter.RenderHint.Antialiasing)
+        colour = qtg.QColor(tokens()["ink_muted" if self.underMouse() else "rule"])
+        p.setPen(qtg.QPen(colour, 2, qtc.Qt.PenStyle.SolidLine, qtc.Qt.PenCapStyle.RoundCap))
+        c, half = self.rect().center(), 18
+        if self.orientation() == qtc.Qt.Orientation.Vertical:
+            p.drawLine(c.x() - half, c.y(), c.x() + half, c.y())
+        else:
+            p.drawLine(c.x(), c.y() - half, c.x(), c.y() + half)
+        p.end()
+
+    def enterEvent(self, a0) -> None:
+        self.update()
+        super().enterEvent(a0)
+
+    def leaveEvent(self, a0) -> None:
+        self.update()
+        super().leaveEvent(a0)
+
+
+class GripSplitter(qtw.QSplitter):
+    def createHandle(self):
+        return _GripHandle(self.orientation(), self)
+
+
+def _customSplitter(self) -> None:
+    """Custom Detectors: a handle between the mask list and the selected mask's details, to give either
+    more room (the list was a fixed 133 px)."""
+    body = self.gridLayout_5
+    at = body.indexOf(self.CDT)
+    details = qtw.QWidget()
+    details.setObjectName("CDDetails")
+    lay = qtw.QVBoxLayout(details)
+    lay.setContentsMargins(0, 0, 0, 0)
+    lay.setSpacing(body.spacing())
+    while body.count() > at + 1:                    # every row below the list
+        item = body.takeAt(at + 1)
+        if item is None:
+            break
+        if item.layout() is not None:
+            lay.addLayout(item.layout())
+        elif item.widget() is not None:
+            lay.addWidget(item.widget(), 1 if item.widget() is self.CDDTable else 0)
+    body.removeWidget(self.CDT)
+    split = GripSplitter(qtc.Qt.Orientation.Vertical)
+    split.setObjectName("CDSplitter")
+    split.setChildrenCollapsible(False)
+    split.setHandleWidth(9)
+    self.CDT.setMaximumHeight(16777215)
+    row = self.CDT.verticalHeader().defaultSectionSize()
+    self.CDT.setMinimumHeight(self.CDT.horizontalHeader().sizeHint().height() + 2 * row + 4)
+    # the details scroll on their own, so the list can take height from them at any window height
+    pane = qtw.QScrollArea()
+    pane.setObjectName("CDDetailsScroll")
+    pane.setWidgetResizable(True)
+    pane.setFrameShape(qtw.QFrame.Shape.NoFrame)
+    pane.setHorizontalScrollBarPolicy(qtc.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    pane.setWidget(details)
+    pane.setMinimumHeight(2 * row + 8)
+    split.addWidget(self.CDT)
+    split.addWidget(pane)
+    split.setStretchFactor(0, 1)
+    split.setStretchFactor(1, 1)
+    # first shown: the list four rows tall (header included), the details the rest
+    self._cdSplitInit = self.CDT.horizontalHeader().sizeHint().height() + 4 * row + 4
+    split.setToolTip("Drag to share the height between the mask list and the mask details")
+    body.insertWidget(at, split, 1)
+    self.CDSplitter = split
+    split.installEventFilter(_SplitInit(self))
+
+
+class _SplitInit(qtc.QObject):
+    """Sets the Custom Detectors split once, when the splitter is first shown at its real height."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.win = win
+
+    def eventFilter(self, a0, a1):
+        if a1 is not None and a1.type() == qtc.QEvent.Type.Show and isinstance(a0, qtw.QSplitter):
+            total = sum(a0.sizes())
+            top = min(self.win._cdSplitInit, max(total - a0.widget(1).minimumHeight(), 0))
+            if total > 0:
+                a0.setSizes([top, total - top])
+                a0.removeEventFilter(self)
+        return False
+
+
+def _realSpaceRow(self) -> None:
+    """Real-space controls on one row: ROI shape, the point ROI's frame X / Y, invert and mask window."""
+    grid = self.RealSpacePanelGrid
+    widgets = [self.RealROIShapeLabel, self.RealROIShape, self.FrameXLabel, self.FrameX,
+               self.FrameYLabel, self.FrameY, self.RealROIInvert, self.ShowRealMaskWdw]
+    old_row = self.FrameHGrid
+    for w in widgets + [self.FrameLabel]:
+        grid.removeWidget(w)
+        old_row.removeWidget(w)
+    grid.removeItem(old_row)
+    self.FrameLabel.hide()                          # "Frame X" says it on one label
+    row = qtw.QHBoxLayout()
+    row.setObjectName("RealSpaceRow")
+    for w in widgets:
+        row.addWidget(w, 1 if w is self.RealROIShape else 0)
+        if w is self.RealROIShape:
+            row.addSpacing(8)
+    grid.addLayout(row, 0, 0, 1, 4)
+    self.FrameXLabel.setText("Frame X")
+    for label in (self.FrameXLabel, self.FrameYLabel):          # the form fixed them at 24 px (for "X")
+        label.setMinimumWidth(0)
+        label.setMaximumWidth(16777215)
+    # narrow enough that the row fits the window's usual width: the list as wide as its longest item
+    # ("Draw Polygon"; more when the window is wider), the frame fields four digits
+    combo = self.RealROIShape
+    combo.setMinimumWidth(combo.fontMetrics().horizontalAdvance("Draw Polygon") + 36)
+    policy = combo.sizePolicy()
+    policy.setHorizontalPolicy(qtw.QSizePolicy.Policy.Ignored)
+    combo.setSizePolicy(policy)
+    self.RealROIShapeLabel.setText("ROI")          # the list names the shapes
+    for spin in (self.FrameX, self.FrameY):
+        spin.setMinimumWidth(spin.fontMetrics().horizontalAdvance("8888") + 26)
+        spin.setMaximumWidth(spin.minimumWidth() + 10)
 
 
 # Import Preview picker: button name -> (row, column) of the frame it previews in the scan

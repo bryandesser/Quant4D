@@ -16,8 +16,9 @@ class TestSettingsBesideMain:
         sw = app.SettingsWindow
         sw.hide()
         sw.move(0, 0)                               # wherever Qt would put it (centred, under the importer)
-        app.ImportWindow.ImpFilePath.setText(str(sample_raw_file))     # Settings wait for a valid file
-        app.ShowImportWdw.trigger()
+        from conftest import open_for_preview
+        open_for_preview(app, qapp, sample_raw_file)                    # Settings wait for a previewed frame
+        app.PvTL.click()
         qapp.processEvents()
         main, s = app.frameGeometry(), sw.frameGeometry()
         assert sw.isVisible()
@@ -193,6 +194,8 @@ class TestPreviewTabs:
     def test_back_to_preview_from_custom_detectors(self, loaded_app, qapp):
         w = loaded_app
         set_mode(w, qapp, "CustMod")
+        w.CDNewMath.click()                     # the Math tab shows only with a Math mask
+        qapp.processEvents()
         assert self._visible(w)["Math"]
         w.ShowImportWdw.trigger()
         qapp.processEvents()
@@ -205,3 +208,8 @@ class TestPreviewTabs:
         assert self._visible(w) == {"Math": True, "Info": True, "Export": True}
         set_mode(w, qapp, "AnnMod")
         assert not self._visible(w)["Math"]
+        set_mode(w, qapp, "CustMod")
+        while w.A.Custom:                       # leave the shared window without masks
+            w.CDT.selectRow(0)
+            w.CDDelMask.click()
+        set_mode(w, qapp, "AnnMod")

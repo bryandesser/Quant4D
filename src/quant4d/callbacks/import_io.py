@@ -226,13 +226,11 @@ def importSelectFile(self, path=None, source=None):
         self.ImportWindow.ImpActualFilesize.setText(
             _fmt_size(self.T.FileSize))
 
-        # activate Import Preview
+        # activate Import Preview (also after an invalid path, which disabled it)
         self.DfrnDetrTabGroup.setVisible(True)
         self.DfrnDetrTabGroup.setCurrentIndex(0)
-        if self.DetrMode.currentData() == "PrvwMod" and not self.SettingsWindow.isVisible() \
-                and self.ImportWindow.isVisible():
-            from .menus import showPreviewDisplayControls  # noqa: E402
-            showPreviewDisplayControls(self)        # the preview's display settings, now there is a file
+        self.PreviewTab.setVisible(True)
+        self.PreviewTab.setEnabled(True)
 
         # activate preset buttons if file extension matches a known filetype, else custom
         match self.fileExt.casefold():

@@ -24,7 +24,8 @@ toolbar:
   :ref:`custom_apertures` and Import Preview
 
 Below the toolbar are the mode's controls and the **real-space controls**
-(ROI shape and the FrameX / FrameY spinboxes for a point ROI).  The window
+on one row (the ROI shape, the Frame X / Y fields for a point ROI, Invert and
+the real-space mask window).  The window
 keeps the same height in every mode; the Custom Detectors page scrolls when
 its mask table grows.  Make the window taller to give the mode page more
 room (the Custom Detectors tables grow); the real-space controls stay at the
@@ -50,9 +51,10 @@ themes, as in exported images.  The ``QUANT4D_THEME`` environment variable
 Import window
 -------------
 
-Opened via the Import button.  The preview panel, the Preview window and the
-Settings window (for the preview's brightness, contrast and gamma) appear once
-a valid file path is chosen.  Lets you:
+Opened via the Import button.  The preview panel appears once a valid file
+path is chosen; the Preview window and the Settings window (for the preview's
+brightness, contrast and gamma) appear once a frame is shown, with a position
+button or the frame fields.  Lets you:
 
 - Browse for a dataset file (DM4, DM3, raw binary, HDF5, MRC, Medipix), or
   drop one onto any Quant4D window (see below)
@@ -180,11 +182,13 @@ tall, so its controls are never squeezed):
   variables** adds a **Variables** tab listing the dataset parameters and
   settings
 
+- **Math** — formula for custom-detector Math masks (shown in Custom Detectors
+  mode while a Math mask exists)
+
 The options of the former **Misc** tab moved to where they are used: the
 calculation policy to the main toolbar, the detector coordinate options
 (polar/Cartesian, relative/absolute) to the Custom Detectors page, and the
 byte-order and X/Y swaps to File > Dataset Operations.
-- **Math** — formula for custom-detector Math masks (Custom Detectors mode)
 
 Save / Export window
 --------------------
@@ -240,8 +244,9 @@ a window by hand shows its display area in the fields.
 
 - **Pan**: drag the image (anywhere that is not an annotation) when zoomed in.
 - **Zoom**: the mouse wheel zooms about the cursor; ``+`` and ``-`` zoom about
-  the centre of the view; ``Home`` (or the toolbar's Home) shows the whole image
-  again.  Views never extend past the image.
+  the centre of the view; ``Home`` (or the toolbar's Home, or right-click >
+  **Reset view**) shows the whole image again.  Views never extend past the
+  image.
 - **One view per space**: zooming or panning one diffraction-space image applies
   the same view to the other (pattern and mask); likewise for all real-space
   images (image, mask, CoM/DPC images).

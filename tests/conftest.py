@@ -85,6 +85,23 @@ def wait_until(qapp, condition, timeout=20.0):
     return condition()
 
 
+def open_for_preview(win, qapp, path, nfx=SCAN_X, nfy=SCAN_Y, npx=DET_X, npy=DET_Y, dtype="f4"):
+    """Open *path* in the Import window with its geometry set, ready to preview (nothing imported)."""
+    iw = win.ImportWindow
+    win.ShowImportWdw.trigger()
+    iw.ImpFilePath.setText(str(path))
+    iw.ImpFilePath.editingFinished.emit()
+    iw.CustomButton.click()
+    qapp.processEvents()
+    iw.ImpDataType.setCurrentIndex(iw.ImpDataType.findData(dtype))
+    for name in ("DataOffset", "FrHead", "FrFoot"):
+        getattr(iw, name).setValue(0)
+    for name, val in (("DNPxX", npx), ("DNPxY", npy), ("DNFrX", nfx), ("DNFrY", nfy)):
+        getattr(iw, name).setValue(val)
+    qapp.processEvents()
+    return iw
+
+
 def import_raw(win, qapp, path, nfx, nfy, npx, npy, dtype="f4"):
     """Import a headerless binary file through the real Import window, as a user would."""
     iw = win.ImportWindow

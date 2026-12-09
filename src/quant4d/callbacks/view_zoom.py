@@ -17,6 +17,8 @@ from typing import Any
 
 import matplotlib as mpl
 import numpy as np
+from PyQt5 import QtCore as qtc
+from PyQt5 import QtWidgets as qtw
 
 __all__ = ["connectZoom", "PAN_THRESHOLD_PX", "ensureLinked", "zoomView", "resetView", "imageExtent", "linkedFigures", "resetNavigation"]
 
@@ -213,7 +215,24 @@ def connectZoom(self) -> None:
         fig.canvas.mpl_connect("motion_notify_event", lambda e, _id=id: _onPanMove(self, _id, e))
         fig.canvas.mpl_connect("button_release_event", lambda e, _id=id: _onPanRelease(self, _id, e))
         fig.zoomKeys = lambda e, _id=id: handleKey(self, _id, e)
+        fig.canvas.setContextMenuPolicy(qtc.Qt.ContextMenuPolicy.CustomContextMenu)
+        fig.canvas.customContextMenuRequested.connect(lambda pos, _id=id: imageMenu(self, _id, pos))
         ensureLinked(self, id)
+
+
+def imageMenu(self, id, pos) -> None:
+    """Right-click on an image: **Reset view** (the whole image, as Home).  Not when the right click
+    opened an annotation's own menu (a real-space ROI, the custom-detector centre axis)."""
+    if qtw.QApplication.activePopupWidget() is not None:
+        return
+    fig = self.Fig[id]
+    menu = qtw.QMenu(fig.canvas)
+    action = menu.addAction("Reset view")
+    assert action is not None
+    action.setToolTip("Show the whole image (Home)")
+    action.triggered.connect(lambda *_: resetView(self, id))
+    self._imageMenu = menu                      # keep a reference while it is shown
+    menu.popup(fig.canvas.mapToGlobal(pos))
 
 
 def ensureLinked(self, id) -> None:

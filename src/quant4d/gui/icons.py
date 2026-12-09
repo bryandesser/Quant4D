@@ -19,6 +19,10 @@ __all__ = ["ICONS", "FORM_ICON", "SQUARE_BUTTON", "TOOLBAR_ICON", "icon", "colou
 
 FORM_ICON = 18          # px, icons inside forms
 SQUARE_BUTTON = 30      # px, an icon-only button in a form (width and height)
+LARGE_ICON = 24         # px, the Custom Detectors mask types: detailed glyphs, hard to read smaller
+LARGE_BUTTON = 34
+LARGE = ("CDNewCircle", "CDNewGrid", "CDNewGridNoCenter", "CDNewBandpass", "CDNewWedge", "CDNewPolygon",
+         "CDNewFromFile", "CDNewMath")
 TOOLBAR_ICON = 20       # px, the main window's toolbar
 
 # object name -> glyph.  Actions and widgets share the namespace (object names are unique per window).
@@ -48,10 +52,10 @@ ICONS = {
     "VrApMirror": "mdi6.reflect-horizontal",
     # custom detectors
     "CDNewCircle": "ph.circle",
-    "CDNewGrid": "ph.dots-nine",
-    "CDNewGridNoCenter": "ph.circles-four",
+    "CDNewGrid": "draw:grid",
+    "CDNewGridNoCenter": "draw:grid-no-centre",
     "CDNewBandpass": "mdi6.circle-double",
-    "CDNewWedge": "ph.chart-pie-slice",
+    "CDNewWedge": "draw:wedge",
     "CDNewPolygon": "ph.polygon",
     "CDNewFromFile": "mdi6.file-image-outline",
     "CDNewMath": "mdi6.function-variant",
@@ -102,9 +106,100 @@ def _weighted(glyph: str) -> str:
     return glyph
 
 
+# ---------------------------------------------------------------------------- drawn icons
+# The Custom Detectors mask types the icon fonts have no fitting glyph for, drawn from the MATLAB app's
+# icons in the same style (filled spots, bold strokes), on a 24-unit grid.
+_STROKE = 2.0
+_SITES = [(5 + 7 * i, 5 + 7 * j, i, j) for i in range(3) for j in range(3)]
+
+
+def _dot(p, x, y, r, colour):
+    p.setPen(qtc.Qt.PenStyle.NoPen)
+    p.setBrush(colour)
+    p.drawEllipse(qtc.QPointF(x, y), r, r)
+
+
+def _pen(colour, width=_STROKE, dashed=False):
+    pen = qtg.QPen(colour, width, qtc.Qt.PenStyle.SolidLine, qtc.Qt.PenCapStyle.RoundCap,
+                   qtc.Qt.PenJoinStyle.RoundJoin)
+    if dashed:
+        pen.setDashPattern([1.2, 1.6])
+    return pen
+
+
+def _drawGrid(p, colour):
+    """A 3 x 3 lattice of spots (the Grid mask)."""
+    for x, y, _, _ in _SITES:
+        _dot(p, x, y, 2.7, colour)
+
+
+def _drawGridNoCentre(p, colour):
+    """Spots where exactly one lattice index is odd, crosses at the others (the transmitted beam and every
+    second site left out)."""
+    for x, y, i, j in _SITES:
+        if (i + j) % 2:
+            _dot(p, x, y, 2.7, colour)
+        else:
+            p.setPen(_pen(colour, _STROKE * 0.85))
+            p.drawLine(qtc.QPointF(x - 1.6, y - 1.6), qtc.QPointF(x + 1.6, y + 1.6))
+            p.drawLine(qtc.QPointF(x - 1.6, y + 1.6), qtc.QPointF(x + 1.6, y - 1.6))
+
+
+def _drawWedge(p, colour):
+    """A filled triangle from the centre and its mirror image dashed (a wedge is mirrored by default)."""
+    p.setPen(_pen(colour))
+    p.setBrush(colour)
+    p.drawPolygon(qtg.QPolygonF([qtc.QPointF(12, 12), qtc.QPointF(21.5, 2.5), qtc.QPointF(21.5, 12)]))
+    p.setPen(_pen(colour, dashed=True))
+    p.setBrush(qtc.Qt.BrushStyle.NoBrush)
+    p.drawPolygon(qtg.QPolygonF([qtc.QPointF(12, 12), qtc.QPointF(2.5, 21.5), qtc.QPointF(2.5, 12)]))
+
+
+DRAWN = {"draw:grid": _drawGrid, "draw:grid-no-centre": _drawGridNoCentre, "draw:wedge": _drawWedge}
+
+
+class _DrawnIcon(qtg.QIconEngine):
+    """An icon painted in code at any size, in the theme's colours for each mode and state."""
+
+    def __init__(self, draw):
+        super().__init__()
+        self.draw = draw
+
+    def _colour(self, mode, state) -> qtg.QColor:
+        from .theme import tokens
+        t = tokens()
+        if mode == qtg.QIcon.Mode.Disabled:
+            return qtg.QColor(t["ink_disabled"])
+        return qtg.QColor(t["on_highlight"] if state == qtg.QIcon.State.On else t["ink"])
+
+    def paint(self, painter, rect, mode, state):
+        if painter is None:
+            return
+        painter.save()
+        painter.setRenderHint(qtg.QPainter.RenderHint.Antialiasing)
+        side = min(rect.width(), rect.height())
+        painter.translate(rect.x() + (rect.width() - side) / 2, rect.y() + (rect.height() - side) / 2)
+        painter.scale(side / 24.0, side / 24.0)
+        self.draw(painter, self._colour(mode, state))
+        painter.restore()
+
+    def pixmap(self, size, mode, state):
+        pm = qtg.QPixmap(size)
+        pm.fill(qtc.Qt.GlobalColor.transparent)
+        p = qtg.QPainter(pm)
+        self.paint(p, qtc.QRect(qtc.QPoint(0, 0), size), mode, state)
+        p.end()
+        return pm
+
+    def clone(self):
+        return _DrawnIcon(self.draw)
+
+
 def icon(glyph: str) -> qtg.QIcon:
     """*glyph* in the theme's ink; disabled in the disabled ink, and in the text-on-accent colour when
-    its button is checked (the accent fill)."""
+    its button is checked (the accent fill).  ``draw:`` names are painted by :data:`DRAWN`."""
+    if glyph in DRAWN:
+        return qtg.QIcon(_DrawnIcon(DRAWN[glyph]))
     import qtawesome as qta
     from .theme import tokens
     t = tokens()
@@ -169,5 +264,7 @@ def sizeSquareButtons(*tops: qtw.QWidget) -> None:
             continue
         if isinstance(obj.parent(), qtw.QToolBar) or not _iconOnly(obj):
             continue
-        obj.setFixedSize(SQUARE_BUTTON, SQUARE_BUTTON)
-        obj.setIconSize(qtc.QSize(FORM_ICON, FORM_ICON))
+        big = obj.objectName() in LARGE
+        side, ico = (LARGE_BUTTON, LARGE_ICON) if big else (SQUARE_BUTTON, FORM_ICON)
+        obj.setFixedSize(side, side)
+        obj.setIconSize(qtc.QSize(ico, ico))

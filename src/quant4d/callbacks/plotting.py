@@ -235,14 +235,19 @@ def plotImage(self, id):
     # Plot mask opacity on non-mask/non-preview image; maskOpa is in percent (i.e. 50 => 50%)
     if fig.type not in ["Mask", "Preview"]:
         mask = self.Fig[fig.space + "Mask"].Image  # should be a logical mask
-        self.ImageAx[id].set_alpha((1 - fig.maskOpa / 100) * (1 - mask.astype(bool)) + mask.astype(bool))
+        if mask is not None and np.shape(mask) == np.shape(disp)[:2]:     # not a stale one (X/Y just swapped)
+            self.ImageAx[id].set_alpha((1 - fig.maskOpa / 100) * (1 - mask.astype(bool)) + mask.astype(bool))
+        else:       # (an array: matplotlib cannot go from an alpha array back to None)
+            self.ImageAx[id].set_alpha(np.ones(np.shape(disp)[:2]))
 
     # Shade CoM/DPC Phase with Magnitude
-    if id == "CoMPhMag":
+    if id == "CoMPhMag" and self.Fig.CoMMag.Image is not None \
+            and np.shape(self.Fig.CoMMag.Image) == np.shape(fig.Image):   # (a swap of X/Y redraws it next)
         # work on a copy so the stored CoM magnitude image is not rescaled in place
         CoMMagNorm = self.Fig.CoMMag.Image - np.nanmin(self.Fig.CoMMag.Image)
         CoMMagNorm = CoMMagNorm / max(np.nanmax(CoMMagNorm), np.finfo(np.float32).eps)
-        self.ImageAx.CoMPhMag.set_alpha(self.ImageAx.CoMPhMag.get_alpha() * CoMMagNorm)
+        alpha = self.ImageAx.CoMPhMag.get_alpha()
+        self.ImageAx.CoMPhMag.set_alpha(CoMMagNorm if alpha is None else alpha * CoMMagNorm)
 
     plotVectorField(self, id)  # Plot vector field, if selected #TODO
 

@@ -31,7 +31,10 @@ Export dataset
 Export the 4-D dataset (everything, or a part of it) from the **Export** tab.
 **Part of the scan** takes a start point, a number of positions and a
 sampling step; **part of the pattern** a start point, a number of pixels and
-a binning factor.  Coordinates are 0-based ``(x, y)``.  The notes box shows
+a binning factor.  Coordinates are 0-based ``(x, y)``.  While the Export tab
+is open, each part shows as a yellow box on that space's image windows (not
+the masks): drag it to move the region, or a corner to resize it, and the
+fields follow; changing the fields moves the box.  The notes box shows
 the file name, the shape ``(NFrY, NFrX, NPxY, NPxX)``, the data type and the
 size before anything is written.  Integer data are widened when binning, so
 binned sums cannot overflow.

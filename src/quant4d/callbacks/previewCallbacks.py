@@ -86,6 +86,9 @@ def showPreviewFrame(self, warn: bool = False):
 
     self.Fig.Preview.Image = frame
     plotImage(self, "Preview")  # Plot image
+    if self.DetrMode.currentData() == "PrvwMod" and not self.SettingsWindow.isVisible():
+        from .menus import showPreviewDisplayControls  # noqa: E402
+        showPreviewDisplayControls(self)        # the preview's brightness/contrast/gamma, now it shows a frame
     # warn about NaN/Inf, which suggest wrong import settings; "Set NaNs to 0" applies to
     # the previewed frame (the loaded dataset, if any, is a different file)
     if checkNaN(self, image=frame, preview=True) == 'Set NaNs to 0':

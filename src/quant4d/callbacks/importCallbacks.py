@@ -54,7 +54,7 @@ def importCallbacks(self):
                 importData(self)
 
         case self.SettingsWindow.SwapDfrnXY | self.SettingsWindow.SwapRealXY:  # Refresh axes settings etc when dimensions swapped
-            prepareData(self, keep_beam=self.sender() is self.SettingsWindow.SwapRealXY)
+            prepareData(self, keep_beam=self.sender() is self.SettingsWindow.SwapRealXY, keep_mode=True)
 
 
 def previewImportOptions(self, warn: bool = True):

@@ -183,7 +183,8 @@ def test_dataset_menu_name(app):
 
 
 # ---------------------------------------------------------------------- Import: Settings and Preview
-def test_settings_wait_for_a_valid_file(app, qapp, sample_raw_file):
+def test_settings_wait_for_a_previewed_frame(app, qapp, sample_raw_file):
+    from conftest import open_for_preview
     app.ImportWindow.ImpFilePath.setText("")
     app.ShowImportWdw.trigger()
     qapp.processEvents()
@@ -192,10 +193,12 @@ def test_settings_wait_for_a_valid_file(app, qapp, sample_raw_file):
     app.ImportWindow.ImpFilePath.editingFinished.emit()
     qapp.processEvents()
     assert not app.SettingsWindow.isVisible(), "an invalid path shows nothing yet"
-    app.ImportWindow.ImpFilePath.setText(str(sample_raw_file))
-    app.ImportWindow.ImpFilePath.editingFinished.emit()
+    open_for_preview(app, qapp, sample_raw_file)
+    assert app.DfrnDetrTabGroup.isVisible() and not app.SettingsWindow.isVisible(), \
+        "a valid file shows the preview panel; the display settings wait for a frame"
+    app.PvTL.click()
     qapp.processEvents()
-    assert app.SettingsWindow.isVisible() and app.DfrnDetrTabGroup.isVisible()
+    assert app.Fig.Preview.isVisible() and app.SettingsWindow.isVisible()
     assert app.SettingsWindow.SettingsTabGroup.currentWidget() is app.SettingsWindow.DisplayTab
 
 
@@ -239,7 +242,7 @@ def test_window_buttons_close_on_second_click(loaded_app, qapp):
 
 def test_square_buttons_are_30px(app):
     from quant4d.gui import icons
-    for name in ("CDNewCircle", "CDDelMask", "CDRotCW", "RealROIInvert"):
+    for name in ("CDDuplicate", "CDDelMask", "CDRotCW", "RealROIInvert"):
         b = getattr(app, name)
         assert (b.width(), b.height()) == (icons.SQUARE_BUTTON, icons.SQUARE_BUTTON), name
         assert b.iconSize().width() == icons.FORM_ICON
@@ -296,3 +299,160 @@ def test_keep_on_screen_moves_a_window_down(qapp):
     keepOnScreen(win)
     assert win.frameGeometry().top() >= avail.top()
     win.close()
+
+
+# ====================================================================== third round, 2026-12-09
+def test_frame_fields_inline_with_roi_shape(app):
+    assert app.FrameX.parent() is app.RealROIShape.parent()
+    row = app.RealSpaceRow if hasattr(app, "RealSpaceRow") else None
+    lay = app.RealSpacePanelGrid
+    found = [lay.itemAt(i).layout() for i in range(lay.count()) if lay.itemAt(i).layout() is not None]
+    assert any(l.indexOf(app.FrameX) >= 0 and l.indexOf(app.RealROIShape) >= 0 for l in found), row
+    assert app.FrameXLabel.text() == "Frame X" and not app.FrameLabel.isVisibleTo(app)
+
+
+def test_right_click_resets_the_view(loaded_app, qapp, monkeypatch):
+    from quant4d.callbacks import view_zoom
+    w = loaded_app
+    set_mode(w, qapp, "AnnMod")
+    fig = w.Fig.Dfrn
+    full = (fig.ax.get_xlim(), fig.ax.get_ylim())
+    view_zoom.zoomView(w, "Dfrn", 0.5)
+    assert fig.ax.get_xlim() != full[0]
+    shown = []
+    monkeypatch.setattr(qtw.QMenu, "popup", lambda self, *a: shown.append(self))
+    view_zoom.imageMenu(w, "Dfrn", fig.canvas.rect().center())
+    assert shown and [a.text() for a in shown[0].actions()] == ["Reset view"]
+    shown[0].actions()[0].trigger()
+    assert fig.ax.get_xlim() == pytest.approx(full[0]) and fig.ax.get_ylim() == pytest.approx(full[1])
+
+
+@pytest.mark.parametrize("mode", ["CoMMod", "CustMod", "VrApMod"])
+@pytest.mark.parametrize("action", ["actionSwapRealXY", "actionSwapDfrnXY"])
+def test_swap_xy_keeps_the_mode(loaded_app, qapp, mode, action):
+    w = loaded_app
+    set_mode(w, qapp, mode)
+    try:
+        getattr(w, action).trigger()
+        qapp.processEvents()
+        assert w.DetrMode.currentData() == mode
+        real, dfrn = (w.D.NFrY, w.D.NFrX), (w.D.NPxY, w.D.NPxX)
+        for id, shape in (("Real", real), ("RealMask", real), ("Dfrn", dfrn), ("DfrnMask", dfrn)):
+            assert w.Fig[id].Image.shape[:2] == shape, f"{id} not recomputed"
+    finally:
+        getattr(w, action).trigger()                # back to the shared dataset's orientation
+        qapp.processEvents()
+        set_mode(w, qapp, "AnnMod")
+
+
+def test_math_tab_only_with_a_math_mask(custom, qapp):
+    sw = custom.SettingsWindow
+    tabs = sw.SettingsTabGroup
+    shown = lambda: tabs.isTabVisible(tabs.indexOf(sw.MathTab))      # noqa: E731
+    assert not shown()
+    custom.CDNewCircle.click()
+    assert not shown()
+    custom.CDNewMath.click()
+    qapp.processEvents()
+    assert shown() and tabs.currentWidget() is sw.MathTab
+    custom.CDT.selectRow(1)
+    custom.CDDelMask.click()
+    qapp.processEvents()
+    assert not shown()
+
+
+def test_splitter_between_list_and_details(custom, qapp):
+    split = custom.CDSplitter
+    assert split.widget(0) is custom.CDT and split.widget(1).isAncestorOf(custom.CDDTable)
+    for button in (custom.CDNewCircle, custom.CDNewGrid, custom.CDNewWedge):
+        button.click()
+    qapp.processEvents()
+    top, bottom = split.sizes()
+    split.setSizes([top - 30, bottom + 30])
+    qapp.processEvents()
+    assert split.sizes()[0] < top, "the details take height from the list"
+    split.setSizes([top, bottom])
+    qapp.processEvents()
+    assert split.sizes()[0] == top, "and give it back"
+
+
+def test_axis_drag_leaves_no_phantom(custom, qapp):
+    """While the centre axis is dragged the rebuilt outline is animated (not baked into the blit background)."""
+    custom.CDNewGrid.click()
+    qapp.processEvents()
+    cmask = list(custom.A.Custom.values())[-1]
+    custom.CDAxis.setChecked(True)
+    custom.CDAxis.clicked.emit(True)
+    qapp.processEvents()
+    axis = next(h for h in cmask.handles if getattr(h, "isAxis", False))
+    canvas, ax = custom.Fig.Dfrn.canvas, custom.Fig.Dfrn.ax
+    canvas.draw()
+    x, y = ax.transData.transform(axis.point.get_offsets()[0])
+    canvas.callbacks.process("button_press_event", MouseEvent("button_press_event", canvas, x, y, button=1))
+    try:
+        for step in (3, 6):
+            canvas.callbacks.process("motion_notify_event", MouseEvent("motion_notify_event", canvas, x + step, y + step))
+            canvas.draw()                                   # a full redraw mid-drag
+            assert cmask.artists and all(a.get_animated() for a in cmask.artists), "outline baked into the background"
+    finally:
+        canvas.callbacks.process("button_release_event",
+                                 MouseEvent("button_release_event", canvas, x + 6, y + 6, button=1))
+    qapp.processEvents()
+    assert not any(a.get_animated() for a in cmask.artists)
+
+
+def test_export_region_boxes(loaded_app, qapp):
+    w = loaded_app
+    set_mode(w, qapp, "AnnMod")
+    sv = w.SaveWindow
+    w.ShowSaveWdw.trigger()
+    sv.SaveTabGroup.setCurrentWidget(sv.ExportTab)
+    qapp.processEvents()
+    try:
+        assert not getattr(w, "exportROIs", {})
+        sv.ExpPxPart.setChecked(True)
+        qapp.processEvents()
+        assert "Dfrn" in w.exportROIs and "Real" not in w.exportROIs
+        sv.ExpFrPart.setChecked(True)
+        sv.EPxX1.setValue(2)
+        sv.ENPxX.setValue(6)
+        qapp.processEvents()
+        box = w.exportROIs["Dfrn"]
+        assert box.center[0] - box.size[0] / 2 == pytest.approx(1.5) and box.size[0] == pytest.approx(6)
+        assert "Real" in w.exportROIs and not box.rotatable
+        box.center = box.center + [3, 0]
+        box._update_artists()
+        box.updateRect.emit()                               # as a drag would
+        qapp.processEvents()
+        assert sv.EPxX1.value() == 5, "the fields follow the box"
+        sv.hide()
+        qapp.processEvents()
+        assert not w.exportROIs, "the boxes go with the Save window"
+    finally:
+        for part in (sv.ExpPxPart, sv.ExpFrPart):
+            part.setChecked(False)
+        sv.hide()
+
+
+def test_mask_type_buttons_are_larger(app):
+    from quant4d.gui import icons
+    for name in icons.LARGE:
+        b = getattr(app, name)
+        assert (b.width(), b.iconSize().width()) == (icons.LARGE_BUTTON, icons.LARGE_ICON), name
+
+
+def test_drawn_mask_type_icons(app):
+    """Grid, Grid (x) and Wedge are drawn in code (from the MATLAB icons), in the theme's ink."""
+    from PyQt5 import QtGui as qtg
+    from quant4d.gui import icons, theme
+    ink = qtg.QColor(theme.tokens()["ink"])
+    for name in ("CDNewGrid", "CDNewGridNoCenter", "CDNewWedge"):
+        assert icons.ICONS[name].startswith("draw:")
+        image = getattr(app, name).icon().pixmap(48, 48).toImage()
+        inked = [image.pixelColor(x, y) for x in range(0, 48, 2) for y in range(0, 48, 2)
+                 if image.pixelColor(x, y).alpha() > 200]
+        assert len(inked) > 20, name
+        assert all(abs(c.red() - ink.red()) < 40 for c in inked), name
+    grid = app.CDNewGrid.icon().pixmap(48, 48).toImage()
+    gx = app.CDNewGridNoCenter.icon().pixmap(48, 48).toImage()
+    assert grid != gx

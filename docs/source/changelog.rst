@@ -58,6 +58,23 @@ theme.  Every function is still there; some moved (listed below).
   **Dataset Operations...**.
 - **Fixed**: Swap Byte Order crashed when the swapped data had no finite
   value (the image statistics); the overflow warnings it printed are gone.
+- **Export**: the partial-export regions show as yellow boxes on the image
+  windows of their space while the Export tab is open; drag or resize a box
+  to set the region (as in MATLAB).
+- **Images**: right-click an image > **Reset view** shows the whole image.
+- **Swap X/Y** (diffraction or real space) keeps the detector mode instead of
+  returning to Alignment.
+- **Import**: the Settings window comes up with the first frame shown in the
+  Preview window.  Fixed: after an invalid path, a valid one left the preview
+  panel disabled.
+- **Main window**: the real-space controls are on one row (ROI, Frame X / Y,
+  Invert, mask window).
+- **Custom Detectors**: a handle between the mask list and the details shares
+  the height between them (the list was a fixed 133 px); the mask-type buttons
+  are larger (24 px icons), with Grid, Grid (x) and Wedge icons drawn from the
+  MATLAB app's; the Math tab shows only while a Math mask exists (Window >
+  Custom Aperture Maths adds one if there is none); dragging the centre axis
+  no longer leaves a phantom of the mask behind.
 - **Image windows**: the image runs to the window edges; one toolbar along the
   bottom has Home, Back, Forward, Pan and Zoom (subplot, axis-editing and
   save buttons removed: the Save window saves images), the Pattern list

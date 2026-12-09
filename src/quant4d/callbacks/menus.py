@@ -89,12 +89,12 @@ def hasImportFile(self) -> bool:
 
 
 def showPreviewDisplayControls(self) -> None:
-    """Import preview: brightness/contrast/gamma of the preview on show, the Import window kept on top
-    and active (MATLAB opened the display settings with the importer).  The Settings window waits for a
-    valid file path, as the preview panel and window do (:func:`import_io.importSelectFile` calls this
-    again once one is chosen)."""
+    """Import preview: brightness/contrast/gamma of the preview, the Import window kept on top and active
+    (MATLAB opened the display settings with the importer).  The Settings window waits until the Preview
+    window shows a frame (a frame button or the frame fields; :func:`previewCallbacks.showPreviewFrame`
+    calls this then)."""
     from .window_manager import placeBesideMain  # noqa: E402
-    if hasImportFile(self):
+    if hasImportFile(self) and self.Fig.Preview.Image is not None and self.Fig.Preview.isVisible():
         if not self.SettingsWindow.isVisible():     # first shown: beside the main window, not centred under the importer
             placeBesideMain(self, self.SettingsWindow)
         openSettingsTab(self, self.SettingsWindow.DisplayTab)
@@ -105,11 +105,15 @@ def showPreviewDisplayControls(self) -> None:
 
 
 def openMaths(self) -> None:
-    """The maths tab belongs to the Custom detector mode: switch to it if a dataset is loaded."""
+    """The maths tab belongs to the Custom detector mode: switch to it if a dataset is loaded; with no
+    Math mask yet, add one (the tab is shown only while a Math mask exists)."""
     if self.Data is not None and self.DetrMode.currentData() != "CustMod":
         self.DetrMode.setCurrentIndex(self.DetrMode.findData("CustMod"))
     if self.DetrMode.currentData() == "CustMod":
-        openSettingsTab(self, self.SettingsWindow.MathTab)
+        if not any(m.type == "Math" for m in self.A.Custom.values()):
+            self.CDNewMath.click()                  # adds the mask and opens its tab
+        else:
+            openSettingsTab(self, self.SettingsWindow.MathTab)
 
 
 def swapDataset(self) -> None:

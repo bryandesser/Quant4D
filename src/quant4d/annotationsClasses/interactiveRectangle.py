@@ -54,8 +54,10 @@ class InteractiveRectangle(qtc.QObject):
 
     lock: 'InteractiveRectangle | None' = None    # only one rectangle is dragged at a time
 
-    def __init__(self, axis, center, size, color: Any = 'r', interactions='all', rotation: float = 0.0):
+    def __init__(self, axis, center, size, color: Any = 'r', interactions='all', rotation: float = 0.0,
+                 rotatable: bool = True):
         super().__init__()
+        self.rotatable = rotatable   # False: no rotation zone outside the corners (an axis-aligned box)
         self.center = np.asarray(center, float).copy()
         self.size = np.abs(np.asarray(size, float)).copy()
         self.rotation = float(rotation)
@@ -90,7 +92,7 @@ class InteractiveRectangle(qtc.QObject):
         """The action under the mouse: 'resize_<i>', 'rotate', 'translate' or None."""
         inside = event.xdata is not None and event.ydata is not None and self._inside(event.xdata, event.ydata)
         if self.interactions in ('all', 'resize') and self.handles.get_visible():
-            what, i = corner_action(self.axis, self._corner_positions(), event, inside)
+            what, i = corner_action(self.axis, self._corner_positions(), event, inside, self.rotatable)
             if what == 'corner':
                 return f'resize_{i}'
             if what == 'rotate':

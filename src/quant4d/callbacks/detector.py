@@ -241,10 +241,9 @@ def detectorModeCallbacks(self):
             virtualApertureCallbacks(self)
         case "CustMod":
             self.DfrnDetrTabGroup.setCurrentIndex(4)
-            self.SettingsWindow.SettingsTabGroup.setTabVisible(
-                self.SettingsWindow.SettingsTabGroup.indexOf(
-                    self.SettingsWindow.MathTab), True)
             customDetectorCallbacks(self, source=self.DetrMode)
+            from .customDetectorCallbacks import syncMathTab  # noqa: E402
+            syncMathTab(self)                   # the Math tab, if there is a Math mask
             self.Fig.DfrnMask.activateWindow()
 
     enableWindows(self, True)

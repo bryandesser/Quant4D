@@ -74,7 +74,9 @@ Every mask has a row in the table, with these columns:
 - **μ** — the mask's weight in the detector (``0`` leaves it out).
 
 Selecting a row selects that mask for the controls below the table; the
-selected row is outlined, and its Label cell keeps the mask's colour.  Unticking **✓** or **👁** hides
+selected row is outlined, and its Label cell keeps the mask's colour.  Drag
+the handle between the table and the controls below it to share the height
+between them (the controls scroll when short of room).  Unticking **✓** or **👁** hides
 the mask's annotations; hidden annotations do not react to the mouse.
 
 Editing the selected mask
@@ -134,7 +136,8 @@ mask is first multiplied by its weight μ.
 Mask maths
 ----------
 
-A **Math** mask opens the *Math* tab of the Settings window.  Write a formula
+A **Math** mask opens the *Math* tab of the Settings window (the tab is shown
+only while a Math mask exists).  Write a formula
 over the other masks' IDs and press **Evaluate**.  The language is the MATLAB
 syntax of the original Quant4D, so formulas written for the MATLAB app give
 the same mask:
