@@ -569,15 +569,28 @@ def diffractionPattern(self, weights):
         qtw.QApplication.restoreOverrideCursor()
 
 
+SINGLE_FRAME_OFF = ("mean", "max", "std")      # over one frame: the frame itself (mean, max) or zeros (std)
+SINGLE_FRAME_MODE = "sum"                       # the unmodified frame
+
+
 def setPatternModesFor(self, single_frame: bool) -> None:
-    """``std`` over one frame is meaningless (all zeros): grey it out for a point ROI, falling back
-    to the default if it was selected."""
+    """A point ROI (one frame): mean and max would only repeat the frame and std is all zeros, so they
+    are greyed out and the pattern shows the frame itself (sum; sqrt, ln and log10 of it stay).  The
+    choice made before is restored when the ROI covers several frames again."""
     combo = getattr(self, "DfrnCombine", None)
     if combo is None:
         return
-    item = combo.model().item(combo.findData("std"))
-    item.setEnabled(not single_frame)
-    item.setToolTip("Not available for a point ROI (a single frame has no spread)" if single_frame else "")
-    if single_frame and combo.currentData() == "std":
-        with signals_blocked(combo):
-            combo.setCurrentIndex(combo.findData(DEFAULT_COMBINE))
+    for mode in SINGLE_FRAME_OFF:
+        item = combo.model().item(combo.findData(mode))
+        if item is None:
+            continue
+        item.setEnabled(not single_frame)
+        item.setToolTip("Not available for a point ROI (a single frame: use sum)" if single_frame else "")
+    with signals_blocked(combo):
+        if single_frame and combo.currentData() in SINGLE_FRAME_OFF:
+            self._patternBeforePoint = combo.currentData()
+            combo.setCurrentIndex(combo.findData(SINGLE_FRAME_MODE))
+        elif not single_frame and getattr(self, "_patternBeforePoint", None):
+            if combo.currentData() == SINGLE_FRAME_MODE:        # not changed by the user meanwhile
+                combo.setCurrentIndex(combo.findData(self._patternBeforePoint))
+            self._patternBeforePoint = None

@@ -456,3 +456,110 @@ def test_drawn_mask_type_icons(app):
     grid = app.CDNewGrid.icon().pixmap(48, 48).toImage()
     gx = app.CDNewGridNoCenter.icon().pixmap(48, 48).toImage()
     assert grid != gx
+
+
+# ====================================================================== fourth round, 2026-12-10
+def test_com_controls_off_at_startup(app):
+    sw = app.SettingsWindow
+    assert app.DetrMode.currentData() == "PrvwMod"
+    assert not sw.BandpassFilterBox.isEnabled() and not sw.DispVecField.isEnabled()
+    assert not any(b.isEnabled() for b in app.G.CoM_btns)
+
+
+def test_point_roi_offers_sum_not_mean_or_max(loaded_app, qapp):
+    w = loaded_app
+    set_mode(w, qapp, "AnnMod")
+    combo = w.DfrnCombine
+    combo.setCurrentIndex(combo.findData("mean"))
+    enabled = lambda mode: combo.model().item(combo.findData(mode)).isEnabled()     # noqa: E731
+    try:
+        w.RealROIShape.setCurrentIndex(w.RealROIShape.findData("point"))
+        qapp.processEvents()
+        assert not any(enabled(m) for m in ("mean", "max", "std"))
+        assert all(enabled(m) for m in ("sum", "sqrt", "ln", "log10"))
+        assert combo.currentData() == "sum"
+        w.RealROIInvert.click()                          # every frame but one: all modes again
+        qapp.processEvents()
+        assert all(enabled(m) for m in ("mean", "max", "std"))
+        w.RealROIInvert.click()
+        qapp.processEvents()
+    finally:
+        w.RealROIShape.setCurrentIndex(w.RealROIShape.findData("full"))
+        qapp.processEvents()
+    assert combo.currentData() == "mean", "the choice made before the point ROI comes back"
+
+
+def test_show_all_windows_only_shows_the_modes_windows(loaded_app, qapp):
+    w = loaded_app
+    set_mode(w, qapp, "AnnMod")
+    try:
+        w.actionShow_All_Windows.trigger()
+        qapp.processEvents()
+        for id in ("Dfrn", "DfrnMask", "Real", "RealMask"):
+            assert w.Fig[id].isVisible(), id
+        for id in ("iCoM", "CoMX", "ColorWheel", "Preview"):
+            assert not w.Fig[id].isVisible(), id
+    finally:
+        for id in ("DfrnMask", "RealMask"):
+            w.Fig[id].hide()
+
+
+def test_double_click_axis_recentres(custom, qapp):
+    custom.CDNewGrid.click()
+    qapp.processEvents()
+    cmask = list(custom.A.Custom.values())[-1]
+    custom.CDAxis.setChecked(True)
+    custom.CDAxis.clicked.emit(True)
+    qapp.processEvents()
+    from quant4d.callbacks import customDetectorCallbacks as cdc
+    axis = next(h for h in cmask.handles if getattr(h, "isAxis", False))
+    cdc._onAxisMoved(custom, cmask, axis, new=np.asarray(custom.B0, float) + [2, 1])
+    assert not np.allclose(cdc._axis(custom, cmask), custom.B0)
+    canvas, ax = custom.Fig.Dfrn.canvas, custom.Fig.Dfrn.ax
+    canvas.draw()
+    x, y = ax.transData.transform(axis.point.get_offsets()[0])
+    canvas.callbacks.process("button_press_event", MouseEvent("button_press_event", canvas, x, y, button=1, dblclick=True))
+    qapp.processEvents()
+    assert np.allclose(cdc._axis(custom, cmask), custom.B0)
+
+
+def test_no_polygon_instructions_popup(custom, qapp, monkeypatch):
+    from quant4d.callbacks import customDetectorCallbacks as cdc
+    told = []
+    monkeypatch.setattr(cdc, "_tell", lambda *a, **k: told.append(a))
+    custom.CDNewPolygon.click()
+    qapp.processEvents()
+    assert not told
+    assert "Esc" in custom.CDNewPolygon.toolTip()
+    sel = getattr(custom, "_cdSelector", None)
+    if sel is not None:
+        sel.disconnect_events()
+        custom._cdSelector = None
+
+
+@pytest.mark.parametrize("kind", ["CDNewGrid", "CDNewGridNoCenter"])
+def test_grid_basis_apertures_share_the_radius(custom, qapp, kind):
+    getattr(custom, kind).click()
+    qapp.processEvents()
+    cmask = list(custom.A.Custom.values())[-1]
+    canvas, ax = custom.Fig.Dfrn.canvas, custom.Fig.Dfrn.ax
+    (x0, x1), (y1, y0) = ax.get_xlim(), ax.get_ylim()
+
+    def inside(h):
+        px, py = h.point.get_offsets()[0]
+        return x0 < px < x1 - 1 and y0 < py < y1
+    first = next(h for h in cmask.handles[:2] if inside(h))        # its resize point on the image
+    second = next(h for h in cmask.handles[:2] if h is not first)
+    r0 = cmask.r1
+    canvas.draw()
+    handle = np.asarray(first.point.get_offsets()[0], float)       # the resize handle on the circle
+    x, y = ax.transData.transform(handle)
+    canvas.callbacks.process("button_press_event", MouseEvent("button_press_event", canvas, x, y, button=1))
+    canvas.callbacks.process("motion_notify_event", MouseEvent("motion_notify_event", canvas, x + 6, y))
+    canvas.callbacks.process("button_release_event", MouseEvent("button_release_event", canvas, x + 6, y, button=1))
+    qapp.processEvents()
+    r = cmask.r1
+    assert r != pytest.approx(r0), "the drag resized the aperture"
+    assert second.radius[-1] == pytest.approx(r) and first.radius[-1] == pytest.approx(r)
+    xs = second.circ[0].get_xdata()
+    assert (xs.max() - xs.min()) / 2 == pytest.approx(r, rel=1e-3), "the other basis circle is drawn at the new radius"

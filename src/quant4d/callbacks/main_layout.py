@@ -138,6 +138,8 @@ def finishLayout(self) -> None:
     _shareHeight(self)
     self.DfrnDetrTabGroup.currentChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
     self.DetrMode.currentIndexChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
+    from .detector import syncModeControls  # noqa: E402
+    syncModeControls(self)          # the app opens in Import Preview: no mode change set these
 
 
 THEME_ACTIONS = {"system": ("actionThemeSystem", "Match system"),

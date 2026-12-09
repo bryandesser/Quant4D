@@ -82,10 +82,7 @@ def detectorModeCallbacks(self):
                 # self.Fig[ii].ax.cla()
                 self.Fig[ii].canvas.draw_idle()
 
-    # Enable/Disable CoM/DPC related buttons/images (and the Window menu's Center of Mass items)
-    for btn in self.G.CoM_btns:
-        btn.setEnabled(dmod in ["CoMMod", "DPCMod"])
-    syncCoMActions(self)
+    syncModeControls(self)          # CoM/DPC buttons, Window menu items, bandpass, vector field
 
     # a locked display selection survives the mode change (if the image is still listed)
     locked_id = self.SettingsWindow.DispImage.currentData() if self.SettingsWindow.DispLock.isChecked() else None
@@ -166,10 +163,7 @@ def detectorModeCallbacks(self):
         with signals_blocked(self.SettingsWindow.DispImage):
             self.SettingsWindow.DispImage.setCurrentIndex(self.SettingsWindow.DispImage.findData(locked_id))
 
-    from .plotting import updateVecFieldUI  # noqa: E402
-    updateVecFieldUI(self)          # vector fields only in CoM/DPC modes
-    # the iCoM/dCoM bandpass filter only applies in CoM/DPC modes
-    self.SettingsWindow.BandpassFilterBox.setEnabled(dmod in ("CoMMod", "DPCMod"))
+    syncModeControls(self)          # again: the display selection changed above (vector field)
 
     # hide custom mask maths tab
     self.SettingsWindow.SettingsTabGroup.setTabVisible(
@@ -303,3 +297,16 @@ def customDetectorCallbacks(self, source=None):
     """Custom detector mode; implemented in :mod:`callbacks.customDetectorCallbacks`."""
     from .customDetectorCallbacks import customDetectorCallbacks as _custom  # noqa: E402
     _custom(self, source=source if source is not None else self.sender())
+
+
+def syncModeControls(self) -> None:
+    """Controls that apply only in CoM/DPC modes (the CoM/DPC image buttons and Window menu items, the
+    iCoM/dCoM bandpass filter, the vector-field overlay) enabled for the current mode.  Run on every
+    mode change and once at startup (the app opens in Import Preview without a mode change)."""
+    com = self.DetrMode.currentData() in ("CoMMod", "DPCMod")
+    for btn in self.G.CoM_btns:
+        btn.setEnabled(com)
+    syncCoMActions(self)
+    self.SettingsWindow.BandpassFilterBox.setEnabled(com)
+    from .plotting import updateVecFieldUI  # noqa: E402
+    updateVecFieldUI(self)          # vector fields only on real-space images in CoM/DPC modes

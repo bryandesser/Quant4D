@@ -39,7 +39,8 @@ calculations.  Hover over any control for a short description.
 Reader, **Dataset Operations** (Swap Byte Order, Swap Diffraction X/Y and Swap
 Real-space X/Y of the loaded data) and the save commands.  **Settings** has
 Preferences, **Dataset Info** (the Settings window's Info tab) and **Theme**.
-**Window** shows any image window.
+**Window** shows any image window; **Show All Windows** shows those of the
+current mode (the CoM/DPC images and colour wheel only in CoM and DPC).
 
 **Theme.**  Settings > Theme > **Match system**, **Light** or **Dark**.
 Match system (the default) follows the operating system's light or dark mode
@@ -240,7 +241,9 @@ a window by hand shows its display area in the fields.
   its raw value (``x=12, y=8  1.23e+04``).  The diffraction window's
   **Pattern** list (sum, mean, max, std, …: how the patterns of the real-space
   ROI are combined) comes first in its toolbar, so it stays visible at any
-  window width.
+  window width.  For a point ROI (one frame) mean, max and std are greyed out
+  and sum shows the frame itself; the choice made before comes back with a
+  larger ROI.
 
 - **Pan**: drag the image (anywhere that is not an annotation) when zoomed in.
 - **Zoom**: the mouse wheel zooms about the cursor; ``+`` and ``-`` zoom about

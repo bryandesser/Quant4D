@@ -325,10 +325,12 @@ class TestPointPattern:
         combo.setCurrentIndex(combo.findData("std"))
         qapp.processEvents()
         _select(roi_app, qapp, "point")
-        assert combo.currentData() == "mean", "std over one frame is all zeros"
+        assert combo.currentData() == "sum", "std over one frame is all zeros: the frame itself instead"
         assert not combo.model().item(combo.findData("std")).isEnabled()
         _select(roi_app, qapp, "rectangle")
         assert combo.model().item(combo.findData("std")).isEnabled()
+        assert combo.currentData() == "std", "the choice comes back"
+        combo.setCurrentIndex(combo.findData("mean"))
 
     def test_flat_image_does_not_divide_by_zero(self, roi_app, qapp):
         """A flat pattern (e.g. std of one frame) made the histogram's gamma curve divide by 0."""

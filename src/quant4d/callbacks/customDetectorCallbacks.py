@@ -118,7 +118,9 @@ def connectCustomDetector(self):
     if not hasattr(self, "CDAxis"):
         _addAxisButton(self)
     tips = {"CDNewCircle": "New circular aperture", "CDNewGrid": "New grid of apertures",
-            "CDNewBandpass": "New band-pass (ring)", "CDNewWedge": "New wedge", "CDNewPolygon": "Draw a polygon mask",
+            "CDNewBandpass": "New band-pass (ring)", "CDNewWedge": "New wedge",
+            "CDNewPolygon": "Draw a polygon mask: click its vertices on the diffraction pattern, then the first "
+                            "again to close it (Esc cancels)",
             "CDNewFromFile": "Mask from an image file", "CDNewMath": "Mask from a formula over other masks",
             "CDDelMask": "Delete the selected mask", "CDDuplicate": "Duplicate the selected mask (new ID, same settings)", "CDMirror": "Mirror through the centre axis (the beam centre unless moved)",
             "CDInvert": "Invert the mask", "CDColor": "Mask colour", "CDRotCCW": "Rotate anticlockwise",
@@ -352,6 +354,14 @@ def _showAxisMenu(self, cmask, event):
     self._axisMenu.popup(qtg.QCursor.pos())
 
 
+def _setCircleRadius(h, r):
+    """Give a one-circle InteractiveCircle radius *r* (its outline, its handle and what it reacts to)."""
+    h.radius = np.array([float(r)])
+    c = np.asarray(h.center, float)
+    h.circ[0].set_data(h.x * r + c[0], h.y * r + c[1])
+    h.point.set_offsets([[c[0] + r, c[1]]])
+
+
 def _shiftCircle(h, delta):
     h.center = np.asarray(h.center, float) + delta
     for circ in h.circ:
@@ -529,8 +539,6 @@ def _drawPolygon(self, cmask):
     ax = self.Fig.Dfrn.ax
     self.Fig.Dfrn.show()
     self.Fig.Dfrn.activateWindow()
-    _tell(self, "help", "Click the vertices of the polygon on the diffraction pattern; "
-                        "click the first vertex again to close it.  Press Esc to cancel.", "Draw Polygon Mask")
 
     def done(vertices):
         sel = getattr(self, "_cdSelector", None)
@@ -814,6 +822,9 @@ def _onHandleMoved(self, cmask, handle_index):
         else:
             cmask.p2 = p
         cmask.r1 = float(h.radius[-1])
+        for other in cmask.handles:             # one radius for every site: the other basis aperture too
+            if other is not h and isinstance(other, InteractiveCircle) and not getattr(other, "isAxis", False):
+                _setCircleRadius(other, cmask.r1)
     elif cmask.type == "Bandpass":
         cmask.p1 = np.array(h.center, float)
         cmask.r1, cmask.r2 = float(h.radius[0]), float(h.radius[-1])
@@ -964,6 +975,9 @@ def _draw(self, cmask):
         axis.connect()
         axis.positionChanged.connect(lambda *_, _c=cmask, _h=axis: _onAxisMoved(self, _c, _h))
         axis.rightClick.connect(lambda ev, _c=cmask: _showAxisMenu(self, _c, ev))
+        # double-click the + to put it back on the beam centre (as right-click > Reset); later, once
+        # the first click's press and release are over
+        axis.doubleClick.connect(lambda ev, _c=cmask: qtc.QTimer.singleShot(0, lambda: resetAxis(self, _c)))
         others = list(hs)
         axis.companions = lambda _c=cmask, _o=others: list(_c.artists) + [
             a for h in _o for a in ((getattr(h, "circ", None) or []) + [getattr(h, "point", None), getattr(h, "patch", None)])]
@@ -977,8 +991,11 @@ def _draw(self, cmask):
         signal = getattr(h, "updateCircle", None) or getattr(h, "updatePoly", None) or h.positionChanged
         signal.connect(lambda *_, _c=cmask, _k=k: _onHandleMoved(self, _c, _k))
     for h in hs:
-        # the passive outline (mirrored copy, grid sites, wedge, contour) moves with the dragged handle
-        h.companions = lambda _c=cmask: list(_c.artists)
+        # the passive outline (mirrored copy, grid sites, wedge, contour) moves with the dragged handle,
+        # and so do the mask's other handles (a grid's other basis aperture takes the new radius)
+        others = [o for o in hs if o is not h]
+        h.companions = lambda _c=cmask, _o=others: list(_c.artists) + [
+            a for o in _o for a in ((getattr(o, "circ", None) or []) + [getattr(o, "point", None)])]
     if axis is not None:
         hs.append(axis)
     cmask.handles = hs

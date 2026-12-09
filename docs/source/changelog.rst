@@ -74,7 +74,15 @@ theme.  Every function is still there; some moved (listed below).
   are larger (24 px icons), with Grid, Grid (x) and Wedge icons drawn from the
   MATLAB app's; the Math tab shows only while a Math mask exists (Window >
   Custom Aperture Maths adds one if there is none); dragging the centre axis
-  no longer leaves a phantom of the mask behind.
+  no longer leaves a phantom of the mask behind.  Double-click the centre axis to put it back on the beam.  The Draw Polygon
+  instructions are in the button's tooltip instead of a pop-up.  Fixed: resizing
+  one grid basis aperture left the other at its old radius (an extra circle,
+  and a stale click area).
+- In Import Preview the CoM/DPC image buttons, the bandpass filter and the
+  vector field are greyed out from the start (they were enabled until a mode
+  change).
+- For a point ROI the Pattern list offers sum (the frame itself), not mean or
+  max; Window > Show All Windows shows only the current mode's windows.
 - **Image windows**: the image runs to the window edges; one toolbar along the
   bottom has Home, Back, Forward, Pan and Zoom (subplot, axis-editing and
   save buttons removed: the Save window saves images), the Pattern list

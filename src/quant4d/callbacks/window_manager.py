@@ -99,9 +99,22 @@ def toggleWindows(self):
             print(999)
 
 
+def modeWindowIds(self) -> list:
+    """The image windows that belong to the current detector mode: the Preview window in Import Preview;
+    otherwise the diffraction and real-space images and masks, and in CoM/DPC the CoM/DPC images and the
+    colour wheel too."""
+    dmod = self.DetrMode.currentData()
+    if dmod == "PrvwMod":
+        return ["Preview"] if self.Fig.Preview.Image is not None else []
+    com = dmod in ("CoMMod", "DPCMod")
+    return [id for id, typ in zip(self.G.ImgID, self.G.ImgType)
+            if typ in ("Primary", "Mask") or (com and typ == "CoM")]
+
+
 def showAllWindows(self):
-    for ii in self.Fig:
-        self.Fig[ii].show()
+    """Window > Show All Windows: every window of the current mode (shown and drawn)."""
+    for ii in modeWindowIds(self):
+        setWindowShown(self, ii, True)
     self.actionShow_All_Windows.setChecked(True)
     self.actionHide_All_Windows.setChecked(False)
     self.activateWindow()
