@@ -7,7 +7,7 @@ import pytest
 from matplotlib.backend_bases import MouseEvent
 from PyQt5 import QtWidgets as qtw
 
-from conftest import set_mode
+from conftest import DET_X, DET_Y, SCAN_X, SCAN_Y, set_mode
 
 
 # ---------------------------------------------------------------------- real-space ROI: Delete ROI
@@ -563,3 +563,28 @@ def test_grid_basis_apertures_share_the_radius(custom, qapp, kind):
     assert second.radius[-1] == pytest.approx(r) and first.radius[-1] == pytest.approx(r)
     xs = second.circ[0].get_xdata()
     assert (xs.max() - xs.min()) / 2 == pytest.approx(r, rel=1e-3), "the other basis circle is drawn at the new radius"
+
+
+# ====================================================================== fifth round, 2026-12-10
+def test_main_window_as_tall_as_settings(app, qapp, sample_raw_file):
+    from conftest import import_raw
+    import_raw(app, qapp, sample_raw_file, SCAN_X, SCAN_Y, DET_X, DET_Y)
+    qapp.processEvents()
+    assert app.frameGeometry().height() == app.SettingsWindow.frameGeometry().height()
+
+
+def test_details_table_starts_with_two_rows(app, qapp, sample_raw_file):
+    from conftest import import_raw
+    from quant4d.callbacks.main_layout import detailsHeight
+    import_raw(app, qapp, sample_raw_file, SCAN_X, SCAN_Y, DET_X, DET_Y)
+    set_mode(app, qapp, "CustMod")
+    app.CDNewGrid.click()
+    qapp.processEvents()
+    top, bottom = app.CDSplitter.sizes()
+    assert bottom == detailsHeight(app), "the details just fit two table rows"
+    d = app.CDDTable
+    two_rows = d.horizontalHeader().height() + 2 * d.verticalHeader().defaultSectionSize()
+    assert abs(d.viewport().height() + d.horizontalHeader().height() - two_rows) <= 2
+    app.resize(app.width(), app.height() + 100)
+    qapp.processEvents()
+    assert app.CDSplitter.sizes()[1] == bottom and app.CDSplitter.sizes()[0] == top + 100, "the list takes extra height"

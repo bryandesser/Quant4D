@@ -380,6 +380,7 @@ def _customSplitter(self) -> None:
     at = body.indexOf(self.CDT)
     details = qtw.QWidget()
     details.setObjectName("CDDetails")
+    self.CDDetails = details
     lay = qtw.QVBoxLayout(details)
     lay.setContentsMargins(0, 0, 0, 0)
     lay.setSpacing(body.spacing())
@@ -409,10 +410,8 @@ def _customSplitter(self) -> None:
     pane.setMinimumHeight(2 * row + 8)
     split.addWidget(self.CDT)
     split.addWidget(pane)
-    split.setStretchFactor(0, 1)
-    split.setStretchFactor(1, 1)
-    # first shown: the list four rows tall (header included), the details the rest
-    self._cdSplitInit = self.CDT.horizontalHeader().sizeHint().height() + 4 * row + 4
+    split.setStretchFactor(0, 1)                    # a taller window gives the list more rows
+    split.setStretchFactor(1, 0)
     split.setToolTip("Drag to share the height between the mask list and the mask details")
     body.insertWidget(at, split, 1)
     self.CDSplitter = split
@@ -429,11 +428,30 @@ class _SplitInit(qtc.QObject):
     def eventFilter(self, a0, a1):
         if a1 is not None and a1.type() == qtc.QEvent.Type.Show and isinstance(a0, qtw.QSplitter):
             total = sum(a0.sizes())
-            top = min(self.win._cdSplitInit, max(total - a0.widget(1).minimumHeight(), 0))
             if total > 0:
-                a0.setSizes([top, total - top])
+                # the details just tall enough for their controls and two rows of the details table; the
+                # list takes the rest (but keeps its two-row minimum)
+                details = min(detailsHeight(self.win), max(total - a0.widget(0).minimumHeight(), 0))
+                a0.setSizes([total - details, details])
                 a0.removeEventFilter(self)
         return False
+
+
+def detailsHeight(self) -> int:
+    """Height of the Custom Detectors details pane with its table showing the header and two rows."""
+    table = self.CDDTable
+    rows = table.horizontalHeader().sizeHint().height() + 2 * table.verticalHeader().defaultSectionSize() \
+        + 2 * table.frameWidth()
+    lay = self.CDDetails.layout()
+    m = lay.contentsMargins()
+    heights = []
+    for k in range(lay.count()):
+        item = lay.itemAt(k)
+        if item is None:
+            continue
+        w = item.widget()
+        heights.append(rows if w is table else item.sizeHint().height())
+    return m.top() + m.bottom() + sum(heights) + lay.spacing() * max(len(heights) - 1, 0)
 
 
 def _realSpaceRow(self) -> None:
@@ -572,8 +590,9 @@ def _shareHeight(self) -> None:
 
 
 def fitWindowHeight(self) -> None:
-    """After the first import, shrink or grow the main window to its contents' height; later imports only
-    grow it if needed, so a height the user chose is kept.  The width is kept."""
+    """After the first import, the main window as tall as the Settings window beside it (or its contents'
+    compact height, if taller); later imports only grow it if needed, so a height the user chose is
+    kept.  The width is kept."""
     stack = self.DfrnDetrTabGroup
     stack.setMaximumHeight(stack.minimumHeight())     # the compact height: pages at their minimum
     self.centralWidget().layout().activate()
@@ -581,6 +600,10 @@ def fitWindowHeight(self) -> None:
     stack.setMaximumHeight(16777215)                  # QWIDGETSIZE_MAX: free to grow again
     if getattr(self, "_heightFitted", False):
         hint = max(hint, self.height())
+    else:                                             # first import: the Settings window's height
+        sw = self.SettingsWindow
+        own_frame = self.frameGeometry().height() - self.height()
+        hint = max(hint, sw.frameGeometry().height() - own_frame)
     self._heightFitted = True
     self.resize(self.width(), hint)
 

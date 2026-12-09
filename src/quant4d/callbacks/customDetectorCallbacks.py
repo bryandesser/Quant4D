@@ -313,6 +313,9 @@ def _onAxisMoved(self, cmask, handle, new=None):
     _computeMask(self, cmask)
     _drawPassive(self, cmask)
     _fillDetailsTable(self, cmask)
+    if new is not None:                 # a reset is a finished change; and toUpdateImage reads sender(),
+        _plotCustom(self)               # which is unsafe outside a signal (a timer callback, a direct call)
+        return
     from .plotting import toUpdateImage  # noqa: E402
     if toUpdateImage(self):
         _plotCustom(self)

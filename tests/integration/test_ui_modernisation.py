@@ -103,10 +103,16 @@ def test_window_height_same_in_every_mode(loaded_app, qapp):
 
 
 def test_tallest_common_mode_fills_the_page(loaded_app, qapp):
+    """At the compact height (the window's minimum; it starts as tall as the Settings window)."""
+    height = loaded_app.height()
+    loaded_app.resize(loaded_app.width(), loaded_app.minimumSizeHint().height())
+    qapp.processEvents()
     gaps = {}
     for mode in COMMON_MODES:
         set_mode(loaded_app, qapp, mode)
         gaps[mode] = _largest_gap(loaded_app)
+    loaded_app.resize(loaded_app.width(), height)
+    qapp.processEvents()
     assert min(gaps.values()) <= MAX_GAP_PX, \
         f"every common mode leaves an empty band on its page (largest gap, px): {gaps}"
 

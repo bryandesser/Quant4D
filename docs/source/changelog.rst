@@ -83,6 +83,9 @@ theme.  Every function is still there; some moved (listed below).
   change).
 - For a point ROI the Pattern list offers sum (the frame itself), not mean or
   max; Window > Show All Windows shows only the current mode's windows.
+- After the first import the main window is as tall as the Settings window
+  beside it.  The Custom Detectors details start just tall enough for two rows
+  of their table, the mask list taking the rest (and any extra height).
 - **Image windows**: the image runs to the window edges; one toolbar along the
   bottom has Home, Back, Forward, Pan and Zoom (subplot, axis-editing and
   save buttons removed: the Save window saves images), the Pattern list
