@@ -19,6 +19,9 @@ theme.  Every function is still there; some moved (listed below).
 - **Icons**: a vector icon set (Phosphor and Material Design Icons, through
   QtAwesome) replaces the PNG icons and follows the theme.  New dependency:
   ``qtawesome>=1.3``.
+- **Rotate cursor**: just outside a rectangle's or polygon's corner, a curved
+  double arrow wrapped round that corner (it turns with the shape while you
+  drag), drawn sharp at any display scaling.
 - **Main window**: the detector mode list and the calculation policy are in
   the toolbar; the window keeps one height in every mode (the Custom
   Detectors page scrolls); a status bar summarises the loaded dataset and

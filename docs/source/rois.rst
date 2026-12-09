@@ -14,7 +14,7 @@ ROI types
 - **Point** — single frame at (FrameX, FrameY)
 - **Rectangle** — drag inside to move, a corner handle to resize (the opposite
   corner stays put; hold ``Shift`` to keep the aspect ratio); just outside a corner the cursor turns into a curved double
-  arrow: drag there to rotate the rectangle about its centre
+  arrow wrapped round that corner: drag there to rotate the rectangle about its centre (the arrow turns with it)
 - **Ellipse** — drag inside to move; each of the two handles sits at the end of a
   semi-axis: dragging it sets that semi-axis and turns the ellipse towards the cursor
   (hold ``Shift`` to scale the other semi-axis with it, keeping the aspect ratio)
