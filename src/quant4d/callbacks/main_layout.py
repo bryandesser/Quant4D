@@ -432,7 +432,9 @@ class _SplitInit(qtc.QObject):
             if total > 0:
                 # the details just tall enough for their controls and two rows of the details table; the
                 # list takes the rest (but keeps its two-row minimum)
-                details = min(detailsHeight(self.win), max(total - a0.widget(0).minimumHeight(), 0))
+                listing = a0.widget(0)
+                floor = listing.minimumHeight() if listing is not None else 0
+                details = min(detailsHeight(self.win), max(total - floor, 0))
                 a0.setSizes([total - details, details])
                 a0.removeEventFilter(self)
         return False
