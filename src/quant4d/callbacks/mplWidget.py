@@ -7,7 +7,8 @@ matplotlib.use('Qt5Agg')
 
 class MplCanvas(FigureCanvas):
     def __init__(self, parent=None):
-        fig = Figure()
+        from ..gui.theme import tokens
+        fig = Figure(facecolor=tokens()["field"])
         self.axes = fig.add_subplot(111)
         self.axes.xaxis.set_visible(False)
         self.axes.yaxis.set_visible(False)

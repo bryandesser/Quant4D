@@ -27,8 +27,9 @@ def placeBesideMain(self, window) -> None:
 
 # stagger order of each space's windows: the primary image at the column's corner, the others
 # offset behind it (title bars and edges showing), the CoM/DPC windows that come up together first
-STAGGER = {"Dfrn": ("Dfrn", "DfrnMask"),
-           "Real": ("Real", "RealMask", "CoMPhMag", "iCoM", "dCoM", "CoMX", "CoMY", "CoMMag", "CoMPh")}
+# The masks are not in it: each opens just below its image (ImageWindow.placeBelowAnchor).
+STAGGER = {"Dfrn": ("Dfrn",),
+           "Real": ("Real", "CoMPhMag", "iCoM", "dCoM", "CoMX", "CoMY", "CoMMag", "CoMPh")}
 
 
 def placeImageWindows(self) -> None:
@@ -66,6 +67,9 @@ def placeImageWindows(self) -> None:
             y = max(avail.top(), min(avail.top() + k * step, avail.bottom() + 1 - frame_h))
             # the client area, inside the frame: title bar at the top of the screen
             fig.setGeometry(qtc.QRect(int(x + pad), int(y + title), fig.width(), fig.height()))
+    for id in ("DfrnMask", "RealMask"):            # open masks: below their (now placed) images
+        if id in self.Fig and qtw.QMainWindow.isVisible(self.Fig[id]):
+            self.Fig[id].placeBelowAnchor()
 
 
 @contextmanager
@@ -95,9 +99,22 @@ def toggleWindows(self):
             print(999)
 
 
+def modeWindowIds(self) -> list:
+    """The image windows that belong to the current detector mode: the Preview window in Import Preview;
+    otherwise the diffraction and real-space images and masks, and in CoM/DPC the CoM/DPC images and the
+    colour wheel too."""
+    dmod = self.DetrMode.currentData()
+    if dmod == "PrvwMod":
+        return ["Preview"] if self.Fig.Preview.Image is not None else []
+    com = dmod in ("CoMMod", "DPCMod")
+    return [id for id, typ in zip(self.G.ImgID, self.G.ImgType)
+            if typ in ("Primary", "Mask") or (com and typ == "CoM")]
+
+
 def showAllWindows(self):
-    for ii in self.Fig:
-        self.Fig[ii].show()
+    """Window > Show All Windows: every window of the current mode (shown and drawn)."""
+    for ii in modeWindowIds(self):
+        setWindowShown(self, ii, True)
     self.actionShow_All_Windows.setChecked(True)
     self.actionHide_All_Windows.setChecked(False)
     self.activateWindow()
@@ -149,11 +166,10 @@ def showImageContent(self, id) -> None:
 
 
 def setPreviewTabs(self, preview: bool) -> None:
-    """Import Preview shows only the tabs that apply to a preview: no Misc, Info or Math settings
+    """Import Preview shows only the tabs that apply to a preview: no Info or Math settings
     and no dataset export.  (Math is shown again only in Custom Detectors mode.)"""
     sw, tabs = self.SettingsWindow, self.SettingsWindow.SettingsTabGroup
-    for tab in (sw.MiscTab, sw.InfoTab):
-        tabs.setTabVisible(tabs.indexOf(tab), not preview)
+    tabs.setTabVisible(tabs.indexOf(sw.InfoTab), not preview)
     if preview:
         tabs.setTabVisible(tabs.indexOf(sw.MathTab), False)
         tabs.setTabVisible(tabs.indexOf(sw.VariablesTab), False)
@@ -181,8 +197,15 @@ def showWindowCallbacks(self):
             self.Fig[id].show()
             self.Fig[id].activateWindow()
             showImageContent(self, id)
-        case other:  # All other `self.Show***Wdw` buttons
-            id = self.sender().accessibleName()
+        case other:  # All other `self.Show***Wdw` buttons: a toggle (checked while the window is open)
+            button = self.sender()
+            id = button.accessibleName()
+            if button.isCheckable() and id in self.G.ImgID and self.Fig[id].isVisible():
+                self.Fig[id].hide()                         # a second click closes the window
+                button.setChecked(False)
+                return
+            if button.isCheckable():
+                button.setChecked(id in self.G.ImgID)      # unavailable in this mode: stays unticked
             if id in self.G.ImgID:
                 self.Fig[id].show()
                 self.Fig[id].activateWindow()

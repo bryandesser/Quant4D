@@ -1,6 +1,106 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+A redesigned interface: more compact, consistent and readable, with a dark
+theme.  Every function is still there; some moved (listed below).
+
+- **Look**: one style on every platform (Qt Fusion) with a single colour
+  scheme; the accent is the yellow-green of a TEM phosphor screen.  Checked
+  buttons, primary buttons (Import Data, Save Images) and section headings are
+  styled consistently, and status colours (green / amber / red) meet WCAG AA
+  contrast.  High-DPI displays are scaled.
+- **Dark theme**: Settings > Theme > Match system, Light or Dark, kept for next
+  time; Match system follows Windows, macOS or GNOME.  ``QUANT4D_THEME``
+  (``light``, ``dark``, ``system``) overrides it.  Image windows keep a black
+  surround in both themes.
+- **Icons**: a vector icon set (Phosphor and Material Design Icons, through
+  QtAwesome) replaces the PNG icons and follows the theme.  New dependency:
+  ``qtawesome>=1.3``.
+- **Rotate cursor**: just outside a rectangle's or polygon's corner, a curved
+  double arrow wrapped round that corner (it turns with the shape while you
+  drag), drawn sharp at any display scaling.
+- **Main window**: the detector mode list and the calculation policy are in
+  the toolbar; the window keeps one height in every mode (the Custom
+  Detectors page scrolls); a status bar summarises the loaded dataset and
+  holds the progress bar; before a dataset is loaded the window offers
+  **Import Data…** (or a dropped file).  The annular step moved next to the
+  other calibration controls on the Alignment page.  The Import Preview
+  position buttons show where in the scan each previewed frame is.
+- **Settings window**: the **Misc** tab is gone.  The calculation policy is in
+  the main toolbar, the detector coordinate options are on the Custom
+  Detectors page (above the details table), and the byte-order and X/Y swaps
+  are in File > Dataset Operations.  Settings > Miscellaneous is now Settings > **Dataset
+  Info**, and **Show all variables** is in the Debug menu.  The image-window
+  buttons are toggles grouped by space (highlighted while their window is
+  open), and a Diffraction / Real-space switch replaces the window-size tabs.
+- **Custom Detectors**: the details table uses the theme's colours (its text
+  was white until a cell was clicked) and its cells are never highlighted; the
+  selected mask's row is outlined instead of filled, so its Label keeps the
+  mask colour; new masks get well-separated hues (random RGB could give two
+  masks the same-looking colour); **Duplicate** sits beside Delete.
+- **Real-space ROIs**: right-click a point, rectangle, ellipse or polygon ROI
+  for **Delete ROI** (back to Full Image).  The right-click menu now opens only
+  on the ROI itself.  Just outside an ellipse's handle, a drag only turns it (with the rotation
+  cursor), as at a rectangle's corner.
+- **Windows**: the mask windows open just below their image instead of over
+  it; the Settings window's image-window buttons close their window on a
+  second click; grouped (tabbed) windows keep the image's size, so no black
+  bars, stay on screen (a title bar above the screen could not be grabbed), and
+  put the image first, then its mask.
+- **Import**: the Settings window waits for a valid file path, as the preview
+  does; the hidden Preview button (a MATLAB holdover used as a signal) is
+  gone.
+- Icon-only buttons are larger (30 px, 18 px icons).  The iCoM/dCoM bandpass
+  filter is greyed out outside CoM and DPC.  File > Dataset is now File >
+  **Dataset Operations...**.
+- **Fixed**: Swap Byte Order crashed when the swapped data had no finite
+  value (the image statistics); the overflow warnings it printed are gone.
+- **Export**: the partial-export regions show as yellow boxes on the image
+  windows of their space while the Export tab is open; drag or resize a box
+  to set the region (as in MATLAB).
+- **Images**: right-click an image > **Reset view** shows the whole image.
+- **Swap X/Y** (diffraction or real space) keeps the detector mode instead of
+  returning to Alignment.
+- **Import**: the Settings window comes up with the first frame shown in the
+  Preview window.  Fixed: after an invalid path, a valid one left the preview
+  panel disabled.
+- **Main window**: the real-space controls are on one row (ROI, Frame X / Y,
+  Invert, mask window).
+- **Custom Detectors**: a handle between the mask list and the details shares
+  the height between them (the list was a fixed 133 px); the mask-type buttons
+  are larger (24 px icons), with Grid, Grid (x) and Wedge icons drawn from the
+  MATLAB app's (Grid (x): spots on the sites kept, faint rings on those left out); the Math tab shows only while a Math mask exists (Window >
+  Custom Aperture Maths adds one if there is none); dragging the centre axis
+  no longer leaves a phantom of the mask behind.  Double-click the centre axis to put it back on the beam.  The Draw Polygon
+  instructions are in the button's tooltip instead of a pop-up.  Fixed: resizing
+  one grid basis aperture left the other at its old radius (an extra circle,
+  and a stale click area).
+- In Import Preview the CoM/DPC image buttons, the bandpass filter and the
+  vector field are greyed out from the start (they were enabled until a mode
+  change).
+- For a point ROI the Pattern list offers sum (the frame itself), not mean or
+  max; Window > Show All Windows shows only the current mode's windows.
+- **Fixed**: a ``.raw`` file was always taken for EMPAD (128 x 128 frames), so a
+  file such as ``sto_801x801x80x80.raw`` came in as 128 x 128 x 1 x 1.  It is
+  EMPAD only when its size fits EMPAD and its name gives no other detector
+  size; otherwise a custom import with the dimensions from its name.
+- The Settings window's "Center of Mass" heading and the bandpass filter's
+  title read DPC (iDPC / dDPC) in DPC mode, as the image buttons do.
+- The main window is as tall as the Settings window from the start.  The
+  Custom Detectors details start just tall enough for two rows of their
+  table, the mask list taking the rest (and any extra height).
+- **Image windows**: the image runs to the window edges; one toolbar along the
+  bottom has Home, Back, Forward, Pan and Zoom (subplot, axis-editing and
+  save buttons removed: the Save window saves images), the Pattern list
+  first in the diffraction window, and the cursor readout on the right (the
+  separate status bar is gone).
+- **Clearer wording**: a tooltip on every control, sentence-case labels,
+  ``Browse…`` buttons, the Import window's sizes as plain labels, and Tab
+  moving through controls in reading order.
+
 0.5.0 (2026)
 ------------
 

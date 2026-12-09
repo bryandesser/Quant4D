@@ -120,10 +120,11 @@ def importFailed(self, msg):
     notifDLG(self, self, "error", f"Error during import:\n{msg}", "Import Failed")
 
 
-def prepareData(self, keep_beam=False):
+def prepareData(self, keep_beam=False, keep_mode=False):
     """Reset the controls for the dataset just loaded (or swapped).
 
-    *keep_beam* keeps the transmitted-beam alignment (swapping real-space X/Y).  A dataset
+    *keep_beam* keeps the transmitted-beam alignment (swapping real-space X/Y); *keep_mode* returns to
+    the detector mode in use instead of Alignment (swapping diffraction or real-space X/Y).  A dataset
     swapped in with **Swap Dataset** (``D.KeepP``, same size as the one it replaces) keeps every
     setting: detector, alignment, real-space ROI, export ranges and display, and its mode.
     Never reads ``self.sender()``: this also runs outside a slot (``quant4d.show``).
@@ -134,12 +135,17 @@ def prepareData(self, keep_beam=False):
     from ..alignment import transBeamCallbacks  # noqa: E402
     from ..detector import detectorModeCallbacks  # noqa: E402
     keep = bool(getattr(self.D, "KeepP", False))
+    current = self.DetrMode.currentData()
+    mode = current if keep_mode and current not in (None, "", "PrvwMod") else "AlignMod"
+    if keep_mode:               # same detector, new image shapes: nothing computed before still applies
+        from ..appClass import Prev  # noqa: E402
+        self.Prev = Prev()
     # the mode a swapped dataset returns to (P.DetrMode follows the Alignment mode entered below)
     self._swapMode = self.P.DetrMode if keep and self.P.DetrMode not in ("", "PrvwMod") else None
     with all_signals_blocked(self):
         # move to alignment mode (a swapped dataset goes back to the mode it replaced afterwards, in
         # reinitializeUI, once its annotations can be drawn again)
-        self.DetrMode.setCurrentIndex(self.DetrMode.findData("AlignMod"))
+        self.DetrMode.setCurrentIndex(self.DetrMode.findData(mode))
 
         if not keep:  # swapping a dataset of the same size keeps these (File > Swap Dataset)
             # Detector controls
@@ -237,7 +243,7 @@ def prepareData(self, keep_beam=False):
     from ..window_manager import placeImageWindows  # noqa: E402
     placeImageWindows(self)         # first import: image windows beside Settings, at the top
 
-    # Enter alignment mode.  The mode callbacks dispatch on self.sender(), so
+    # Enter alignment mode (or the mode kept).  The mode callbacks dispatch on self.sender(), so
     # emit the combo's own signal rather than calling them directly (the index
     # was already set above while signals were blocked, so setCurrentIndex
     # alone would not fire).

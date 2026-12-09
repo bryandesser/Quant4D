@@ -31,7 +31,7 @@ from matplotlib.backend_tools import Cursors
 from matplotlib.patches import Polygon as MplPolygon
 from PyQt5 import QtCore as qtc
 
-from ._geometry import (corner_action, rotation_matrix, set_rotate_cursor, shift_held, to_local,
+from ._geometry import (corner_action, rotation_matrix, rotate_cursor_angle, set_rotate_cursor, shift_held, to_local,
                                           turn)
 
 _UNIT_CORNERS = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], float) / 2.0   # in units of (w, h)
@@ -54,8 +54,10 @@ class InteractiveRectangle(qtc.QObject):
 
     lock: 'InteractiveRectangle | None' = None    # only one rectangle is dragged at a time
 
-    def __init__(self, axis, center, size, color: Any = 'r', interactions='all', rotation: float = 0.0):
+    def __init__(self, axis, center, size, color: Any = 'r', interactions='all', rotation: float = 0.0,
+                 rotatable: bool = True):
         super().__init__()
+        self.rotatable = rotatable   # False: no rotation zone outside the corners (an axis-aligned box)
         self.center = np.asarray(center, float).copy()
         self.size = np.abs(np.asarray(size, float)).copy()
         self.rotation = float(rotation)
@@ -90,7 +92,7 @@ class InteractiveRectangle(qtc.QObject):
         """The action under the mouse: 'resize_<i>', 'rotate', 'translate' or None."""
         inside = event.xdata is not None and event.ydata is not None and self._inside(event.xdata, event.ydata)
         if self.interactions in ('all', 'resize') and self.handles.get_visible():
-            what, i = corner_action(self.axis, self._corner_positions(), event, inside)
+            what, i = corner_action(self.axis, self._corner_positions(), event, inside, self.rotatable)
             if what == 'corner':
                 return f'resize_{i}'
             if what == 'rotate':
@@ -99,9 +101,10 @@ class InteractiveRectangle(qtc.QObject):
             return 'translate'
         return None
 
-    def _set_cursor(self, hit):
+    def _set_cursor(self, hit, event=None):
         if hit == 'rotate':
-            set_rotate_cursor(self.canvas)
+            angle = 45.0 if event is None else rotate_cursor_angle(self.axis, self.center, event)
+            set_rotate_cursor(self.canvas, angle)          # turned to wrap around the corner
         else:
             self.canvas.set_cursor(Cursors.POINTER if hit is None else
                                    Cursors.MOVE if hit == 'translate' else Cursors.HAND)
@@ -173,7 +176,7 @@ class InteractiveRectangle(qtc.QObject):
         self._transform = self._hit(event)
         if self._transform is None:
             return
-        self._set_cursor(self._transform)
+        self._set_cursor(self._transform, event)
         self._press = (self.center.copy(), self.size.copy(), self.rotation, event.xdata, event.ydata)
         InteractiveRectangle.lock = self
         for a in self._artists():
@@ -189,7 +192,7 @@ class InteractiveRectangle(qtc.QObject):
             if event.xdata is None or event.ydata is None or InteractiveRectangle.lock is not None \
                     or self.interactions == 'none':
                 return
-            self._set_cursor(self._hit(event))
+            self._set_cursor(self._hit(event), event)
             return
         if self._press is None or event.xdata is None or event.ydata is None:
             return
@@ -199,6 +202,7 @@ class InteractiveRectangle(qtc.QObject):
             self.center = center0 + p - np.array([x0, y0])
         elif self._transform == 'rotate':
             self.rotation = rotation0 + turn(center0, (x0, y0), p)
+            self._set_cursor('rotate', event)          # follows the corner round
         elif self._transform is not None and self._transform.startswith('resize_'):
             i = int(self._transform[-1])
             R = rotation_matrix(rotation0)

@@ -8,14 +8,17 @@ diffraction pattern.  The masks are combined into one detector, which is shown
 in the *Diffraction Mask* window; the real-space image is that detector applied
 to the diffraction pattern at every probe position.
 
-Select **Custom Detectors** in the detector mode dropdown of the main window.
+Select **Custom Detectors** in the detector mode list of the main toolbar.
 The masks are made, listed and edited on the *Custom Detectors* tab.
 
 Mask types
 ----------
 
-Each button on the tab adds a new mask.  Masks are named ``A``, ``B``, … ``Z``,
-``AA``, … up to ``ZZ``, and each gets a random colour.
+Each button in the top row of the tab adds a new mask (hover over a button
+for its name).  Masks are named ``A``, ``B``, … ``Z``,
+``AA``, … up to ``ZZ``.  Each new mask gets a bright colour whose hue is as
+far as possible from the other masks' (the first is random), so masks are easy
+to tell apart; change it with **Colour**.
 
 .. list-table::
    :header-rows: 1
@@ -70,16 +73,19 @@ Every mask has a row in the table, with these columns:
 - **👁** — show the mask's outline on the diffraction pattern.
 - **μ** — the mask's weight in the detector (``0`` leaves it out).
 
-Selecting a row selects that mask for the controls below the table.  Unticking **✓** or **👁** hides
+Selecting a row selects that mask for the controls below the table; the
+selected row is outlined, and its Label cell keeps the mask's colour.  Drag
+the handle between the table and the controls below it to share the height
+between them (the controls scroll when short of room).  Unticking **✓** or **👁** hides
 the mask's annotations; hidden annotations do not react to the mouse.
 
 Editing the selected mask
 -------------------------
 
 - **Details table** — the mask's points (centres, handles or vertices) and
-  radii, editable as numbers.  Coordinates follow the Detector Coordinate
-  Options in Settings > Misc (polar or Cartesian, relative to the beam centre
-  or absolute), in mrad or pixels as Settings > Windows > Diffraction > Scale
+  radii, editable as numbers.  Coordinates follow the **Coordinates** lists
+  just above the table (polar or Cartesian, relative to the beam centre or
+  absolute), in mrad or pixels as Settings > Windows > Diffraction > Scale
   says.
 - **Rotate** clockwise or anticlockwise by the chosen step (180° down to
   0.25°) about the beam centre, as displayed.  File masks rotate in steps of
@@ -87,14 +93,15 @@ Editing the selected mask
   pattern is square.
 - **Flip** across the horizontal or vertical axis through the beam centre, or
   **transpose** (swap x and y).
-- **Centre axis** (the crosshair button above Mirror; Circle, Grid, Bandpass
+- **Centre axis** (the crosshair button beside Mirror; Circle, Grid, Bandpass
   and Wedge) — every such mask has a centre axis, the beam centre to begin
   with: the mirror centre of a Circle, the origin of a Grid, the centre of a
   Bandpass and the apex of a Wedge.  Press the button to show it as a **+**
   and drag it off the beam centre; a Grid or Wedge moves with it (keeping its
   shape), a Bandpass is centred on it, a Circle stays where it is (only its
-  mirror moves).  Right-click the **+** > **Reset to beam centre** to put it
-  back (the mask moves with it, and the axis follows the beam again).  Press
+  mirror moves).  Double-click the **+**, or right-click it > **Reset to beam
+  centre**, to put it back (the mask moves with it, and the axis follows the
+  beam again).  Press
   the button again to hide the **+**: the axis stays locked where it is.  Rotations and flips of such a mask turn about its axis.
 - **Mirror** (Circle and Wedge) through the centre axis.
 - **Invert** the mask (``max − mask``: swaps inside and outside of a binary
@@ -103,7 +110,7 @@ Editing the selected mask
   mirrored Circle): *Union*, *Intersection* (only where parts overlap) or
   *Additive* (overlaps count more than once).
 - **Colour** — change the mask's colour.
-- **Duplicate** the mask: a copy under the next free ID, with the same type,
+- **Duplicate** the mask (top right, beside Delete): a copy under the next free ID, with the same type,
   geometry, colour, weight and settings.
 - **Delete** the mask.
 
@@ -130,7 +137,8 @@ mask is first multiplied by its weight μ.
 Mask maths
 ----------
 
-A **Math** mask opens the *Math* tab of the Settings window.  Write a formula
+A **Math** mask opens the *Math* tab of the Settings window (the tab is shown
+only while a Math mask exists).  Write a formula
 over the other masks' IDs and press **Evaluate**.  The language is the MATLAB
 syntax of the original Quant4D, so formulas written for the MATLAB app give
 the same mask:

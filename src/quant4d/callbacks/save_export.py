@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 
 import numpy as np
+from PyQt5 import QtCore as qtc
 from PyQt5 import QtWidgets as qtw
 
 from .io import emd
@@ -46,6 +47,8 @@ def connectSaveWindow(self):
     sw.ExpDimSuff.clicked.connect(cb)
     sw.ExpPxPart.clicked.connect(cb)
     sw.ExpFrPart.clicked.connect(cb)
+    for part in (sw.ExpPxPart, sw.ExpFrPart):          # ticked in code too (e.g. a reset): the boxes follow
+        part.toggled.connect(lambda *_: syncExportROIs(self))
     sw.SaveImgList.itemSelectionChanged.connect(cb)     # the images an EMD export embeds
     sw.ExpNormMasks.clicked.connect(cb)
     for name in ("EPxX1", "EPxY1", "ENPxX", "ENPxY", "EPxD", "EFrX1", "EFrY1", "ENFrX", "ENFrY", "EFrD"):
@@ -59,6 +62,24 @@ def connectSaveWindow(self):
         sw.ExpFormat.addItem("py4DSTEM EMD (*.h5)", "emd")
     sw.EPxD.setEnabled(True)     # binning is supported
     _updateSaveButton(self)
+    self._saveWatcher = _SaveWindowWatcher(self)
+    sw.installEventFilter(self._saveWatcher)
+
+
+class _SaveWindowWatcher(qtc.QObject):
+    """The export boxes come and go with the Save window."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.win = win
+
+    def eventFilter(self, a0, a1):
+        if a1 is not None and a1.type() in (qtc.QEvent.Type.Show, qtc.QEvent.Type.Hide):
+            try:
+                syncExportROIs(self.win)
+            except RuntimeError:                # the windows are being destroyed
+                pass
+        return False
 
 
 def saveExportCallbacks(self):
@@ -86,6 +107,7 @@ def saveExportCallbacks(self):
     if self.D is not None and self.Data is not None:
         _clampExportRanges(self)
         _updateExportNotes(self)
+    syncExportROIs(self)
 
 
 def refreshExportNotes(self):
@@ -222,6 +244,92 @@ def _clampExportRanges(self):
                     most = 1
                 count.setMaximum(max(1, most))
                 count.setValue(min(count.value(), most))
+
+
+# ---------------------------------------------------------------------------
+# Export regions on the image windows (MATLAB: yellow "Export ... ROI" rectangles)
+# ---------------------------------------------------------------------------
+EXPORT_COLOUR = "yellow"
+
+
+def _exportSpace(self, space):
+    """(field names, partial box, binned) of a space's export region."""
+    sw = self.SaveWindow
+    return (_PX, sw.ExpPxPart, True) if space == "Dfrn" else (_FR, sw.ExpFrPart, False)
+
+
+def _regionBox(self, space):
+    """Centre and size (data coordinates) of the box covering *space*'s export region: the binned pixels
+    (diffraction), or the sampled frames from the first to the last (real space)."""
+    names, _, binned = _exportSpace(self, space)
+    x1, y1, cx, cy, b = (getattr(self.SaveWindow, n).value() for n in names)
+    w, h = (cx * b, cy * b) if binned else ((cx - 1) * b + 1, (cy - 1) * b + 1)
+    return np.array([x1 - 0.5 + w / 2, y1 - 0.5 + h / 2], float), np.array([w, h], float)
+
+
+def _exportROIMoved(self, roi, space) -> None:
+    """A box was dragged or resized: its space's start and count fields follow (then are clamped)."""
+    if getattr(self, "_exportSyncing", False):
+        return
+    names, _, binned = _exportSpace(self, space)
+    sw = self.SaveWindow
+    x1, y1, cx, cy, step = (getattr(sw, n) for n in names)
+    b = step.value()
+    left, top = roi.center - roi.size / 2
+    self._exportSyncing = True
+    try:
+        with signals_blocked(x1, y1, cx, cy):
+            x1.setValue(int(round(left + 0.5)))
+            y1.setValue(int(round(top + 0.5)))
+            w, h = roi.size
+            cx.setValue(max(1, int(round(w / b)) if binned else int(round((w - 1) / b)) + 1))
+            cy.setValue(max(1, int(round(h / b)) if binned else int(round((h - 1) / b)) + 1))
+        _clampExportRanges(self)
+        _updateExportNotes(self)
+    finally:
+        self._exportSyncing = False
+    if not roi.dragging:            # released: snap every box of the space to the whole pixels kept
+        syncExportROIs(self)
+    else:
+        syncExportROIs(self, skip=roi)
+
+
+def syncExportROIs(self, skip=None) -> None:
+    """Show each space's export region as a yellow box on its image windows (not masks) while the
+    Save window's Export tab is open and that space's partial export is ticked; drag or resize a box to
+    set the region.  Removed otherwise (a hidden box must not take mouse presses)."""
+    from ..annotationsClasses.interactiveRectangle import InteractiveRectangle
+    rois = self.__dict__.setdefault("exportROIs", {})
+    sw = self.SaveWindow
+    loaded = self.D is not None and self.Data is not None
+    exporting = loaded and sw.isVisible() and sw.SaveTabGroup.currentWidget() is sw.ExportTab
+    for id in list(self.G.ImgID):
+        fig = self.Fig[id]
+        if fig is None or fig.space not in ("Dfrn", "Real") or fig.type == "Mask":
+            continue
+        _, part, _ = _exportSpace(self, fig.space)
+        roi = rois.get(id)
+        if roi is not None and (not (exporting and part.isChecked()) or roi.patch.axes is not fig.ax):
+            try:
+                roi.remove()
+            except (ValueError, AttributeError, NotImplementedError):
+                pass
+            rois.pop(id, None)
+            roi = None
+            fig.canvas.draw_idle()
+        if not (exporting and part.isChecked()) or (roi is not None and roi is skip):
+            continue
+        center, size = _regionBox(self, fig.space)
+        if roi is None:
+            roi = InteractiveRectangle(fig.ax, center, size, color=EXPORT_COLOUR, interactions="all", rotatable=False)
+            roi.patch.set_linewidth(1.5)
+            roi.connect()
+            roi.updateRect.connect(lambda *_, _r=roi, _s=fig.space: _exportROIMoved(self, _r, _s))
+            rois[id] = roi
+        elif not roi.dragging:
+            roi.center, roi.size, roi.rotation = center, size, 0.0
+            roi._update_artists()
+        fig.canvas.draw_idle()
 
 
 def exportRegions(self) -> tuple[ex.Region, ex.Region]:

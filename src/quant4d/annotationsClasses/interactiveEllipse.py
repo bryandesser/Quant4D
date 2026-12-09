@@ -4,7 +4,8 @@ InteractiveEllipse — a draggable, resizable, rotatable ellipse annotation.
 Two handles sit at the ends of the semi-axes.  Dragging either sets that semi-axis' length
 and turns the ellipse so the axis points at the cursor (the other axis
 follows, staying perpendicular); with Shift held the other semi-axis scales with it, keeping the
-aspect ratio.  Dragging inside the ellipse moves it.
+aspect ratio.  Dragging just outside a handle only turns the ellipse about its centre (the rotation
+cursor shows there).  Dragging inside the ellipse moves it.
 
 Signals
 -------
@@ -29,7 +30,8 @@ from matplotlib.backend_tools import Cursors
 from matplotlib.patches import Ellipse
 from PyQt5 import QtCore as qtc
 
-from ._geometry import HANDLE_PICK_PX, nearest_handle, rotation_matrix, shift_held, to_local
+from ._geometry import (HANDLE_PICK_PX, ROTATE_PICK_PX, nearest_handle, rotate_cursor_angle, rotation_matrix,
+                        set_rotate_cursor, shift_held, to_local, turn)
 
 _MIN_SEMIAXIS = 0.5     # data units (pixels); keeps the ellipse grabbable
 
@@ -50,8 +52,8 @@ class InteractiveEllipse(qtc.QObject):
         self.color = color
         self.interactions = interactions
         self.keep_aspect = False      # resize keeps the axis ratio, as with Shift (right-click menu)
-        self._press = None          # (center0, semiaxes0, rotation0, x0, y0) while dragging
-        self._transform = None      # 'translate' | 'axis_0' | 'axis_1'
+        self._press: tuple | None = None      # (center0, semiaxes0, rotation0, x0, y0) while dragging
+        self._transform: str | None = None    # 'translate' | 'rotate' | 'axis_0' | 'axis_1'
 
         self.patch = axis.add_patch(Ellipse(
             tuple(self.center), 2 * self.semiaxes[0], 2 * self.semiaxes[1], angle=self.rotation,
@@ -79,6 +81,18 @@ class InteractiveEllipse(qtc.QObject):
             return -1
         i, d = nearest_handle(self.axis, self._handle_positions(), event)
         return i if d <= HANDLE_PICK_PX else -1
+
+    def _hit_rotate(self, event) -> bool:
+        """Just outside a handle (and outside the ellipse): a drag there only turns the ellipse."""
+        if not self.handles.get_visible() or self.interactions not in ('all', 'resize'):
+            return False
+        if self._inside(event.xdata, event.ydata):
+            return False
+        _, d = nearest_handle(self.axis, self._handle_positions(), event)
+        return HANDLE_PICK_PX < d <= ROTATE_PICK_PX
+
+    def _rotateCursor(self, event) -> None:
+        set_rotate_cursor(self.canvas, rotate_cursor_angle(self.axis, self.center, event))
 
     def _update_artists(self):
         self.patch.set_center(tuple(self.center))
@@ -148,6 +162,9 @@ class InteractiveEllipse(qtc.QObject):
         if h >= 0:
             self._transform = f'axis_{h}'
             self.canvas.set_cursor(Cursors.HAND)
+        elif self._hit_rotate(event):
+            self._transform = 'rotate'
+            self._rotateCursor(event)
         elif self.interactions in ('all', 'translate') and self._inside(event.xdata, event.ydata):
             self._transform = 'translate'
             self.canvas.set_cursor(Cursors.MOVE)
@@ -169,6 +186,8 @@ class InteractiveEllipse(qtc.QObject):
                 return
             if self._hit_handle(event) >= 0:
                 self.canvas.set_cursor(Cursors.HAND)
+            elif self._hit_rotate(event):
+                self._rotateCursor(event)
             elif self.interactions in ('all', 'translate') and self._inside(event.xdata, event.ydata):
                 self.canvas.set_cursor(Cursors.MOVE)
             else:
@@ -180,6 +199,9 @@ class InteractiveEllipse(qtc.QObject):
         p = np.array([event.xdata, event.ydata])
         if self._transform == 'translate':
             self.center = center0 + p - np.array([x0, y0])
+        elif self._transform == 'rotate':                   # turn only: the semi-axes stay
+            self.rotation = rotation0 + turn(center0, (x0, y0), p)
+            self._rotateCursor(event)
         else:
             k = int(str(self._transform)[-1])
             v = p - center0

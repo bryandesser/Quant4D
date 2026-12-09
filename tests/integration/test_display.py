@@ -115,7 +115,10 @@ class TestWindowVisibility:
         assert not loaded_app.Fig.Dfrn.isVisible() and not loaded_app.Fig.Real.isVisible()
         loaded_app.actionShow_All_Windows.trigger()
         qapp.processEvents()
-        assert all(loaded_app.Fig[i].isVisible() for i in loaded_app.Fig)
+        from quant4d.callbacks.window_manager import modeWindowIds
+        ids = modeWindowIds(loaded_app)                 # the current mode's windows, not every window
+        assert ids and all(loaded_app.Fig[i].isVisible() for i in ids)
+        assert not any(loaded_app.Fig[i].isVisible() for i in loaded_app.Fig if i not in ids)
 
 
 class TestHistogram:

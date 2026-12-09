@@ -190,6 +190,7 @@ def realSpaceROICallbacks(self):
                     roi.updatePoly.connect(
                         lambda *, _roi=roi: moveRealROI(roi_src=_roi)
                     )
+                    roi.rightClick.connect(lambda event, _roi=roi: showROIMenu(self, _roi, event))
                     self.A.RealROI[img_id] = roi
 
                 moveRealROI()
@@ -287,7 +288,7 @@ def realSpaceROICallbacks(self):
             if signal is not None:
                 signal.connect(lambda *, _roi=roi: moveRealROI(roi_src=_roi))
 
-            if typ in ('ellipse', 'rectangle'):
+            if typ in ('point', 'ellipse', 'rectangle'):
                 roi.rightClick.connect(lambda event, _roi=roi: showROIMenu(self, _roi, event))
 
             self.A.RealROI[img_id] = roi
@@ -484,51 +485,72 @@ def connectPatternCombine(self) -> None:
     combo.setToolTip("Pattern: how the diffraction patterns of the real-space ROI are combined "
                      "(sum, mean, max, std). NOTE: max() and std() can be significantly slower when "
                      "interacting with a real-space ROI!")
-    # on the right of the diffraction window's status bar: always visible, whatever the window width
-    # and the cursor readout on its left (in the toolbar it went behind ">>")
-    self.Fig.Dfrn.statusBar().addPermanentWidget(combo)
+    # first in the diffraction window's toolbar: navigation buttons overflow before it does, and the
+    # readout only takes the width left over, so the dropdown stays visible (it once went behind ">>")
+    self.Fig.Dfrn.toolbar.addControl(combo)
     self.DfrnCombine = combo
     combo.currentIndexChanged.connect(lambda *_: realSpaceROICallbacks(self))
 
 
 def roiMenu(self, roi):
-    """The right-click menu of an ellipse or rectangle real-space ROI.
-
-    **Fix aspect ratio** keeps the current width:height (as holding Shift);
-    **Fix circle** / **Fix square** makes the sides equal and keeps them so.
-    Both apply to the ROI on every real-space window.
+    """The right-click menu of a real-space ROI: **Delete ROI** (back to Full Image) for every shape and,
+    for an ellipse or rectangle, **Fix aspect ratio** (keeps the current width:height, as holding Shift)
+    and **Fix circle** / **Fix square** (makes the sides equal and keeps them so).  Both apply to the ROI
+    on every real-space window.
     """
     from ..annotationsClasses.interactiveEllipse import InteractiveEllipse
-    rois = [r for r in self.A.RealROI.values() if type(r) is type(roi)]
-    equal_name = "Fix circle" if isinstance(roi, InteractiveEllipse) else "Fix square"
-    sides = roi.semiaxes if isinstance(roi, InteractiveEllipse) else roi.size
-    is_equal = bool(np.isclose(sides[0], sides[1]))
+    from ..annotationsClasses.interactiveRectangle import InteractiveRectangle
     menu = qtw.QMenu()
-    aspect = menu.addAction("Fix aspect ratio")
-    equal = menu.addAction(equal_name)
-    assert aspect is not None and equal is not None
-    aspect.setCheckable(True)
-    aspect.setChecked(roi.keep_aspect and not is_equal)
-    equal.setCheckable(True)
-    equal.setChecked(roi.keep_aspect and is_equal)
+    if isinstance(roi, (InteractiveEllipse, InteractiveRectangle)):
+        rois = [r for r in self.A.RealROI.values() if type(r) is type(roi)]
+        equal_name = "Fix circle" if isinstance(roi, InteractiveEllipse) else "Fix square"
+        sides = roi.semiaxes if isinstance(roi, InteractiveEllipse) else roi.size
+        is_equal = bool(np.isclose(sides[0], sides[1]))
+        aspect = menu.addAction("Fix aspect ratio")
+        equal = menu.addAction(equal_name)
+        assert aspect is not None and equal is not None
+        aspect.setCheckable(True)
+        aspect.setChecked(roi.keep_aspect and not is_equal)
+        equal.setCheckable(True)
+        equal.setChecked(roi.keep_aspect and is_equal)
 
-    def set_aspect(on):
-        for r in rois:
-            r.keep_aspect = bool(on)
+        def set_aspect(on):
+            for r in rois:
+                r.keep_aspect = bool(on)
 
-    def set_equal(on):
-        set_aspect(on)
-        if on:
-            roi.equalise()               # its update signal moves the copies on the other windows
+        def set_equal(on):
+            set_aspect(on)
+            if on:
+                roi.equalise()               # its update signal moves the copies on the other windows
 
-    aspect.toggled.connect(set_aspect)
-    equal.toggled.connect(set_equal)
+        aspect.toggled.connect(set_aspect)
+        equal.toggled.connect(set_equal)
+        menu.addSeparator()
+    delete = menu.addAction("Delete ROI")
+    assert delete is not None
+    delete.setToolTip("Remove this ROI from every real-space window (ROI shape: Full Image)")
+    delete.triggered.connect(lambda *_: deleteRealROI(self))
     return menu
 
 
+def deleteRealROI(self) -> None:
+    """Remove the real-space ROI: the ROI shape returns to Full Image (which redraws every window)."""
+    combo = self.RealROIShape
+    combo.setCurrentIndex(combo.findData("full"))
+
+
+def _onROI(roi, event) -> bool:
+    """Whether *event* is on *roi*: inside its outline or on one of its handles (a point ROI has already
+    checked this itself)."""
+    for artist in (getattr(roi, "patch", None), getattr(roi, "handles", None)):
+        if artist is not None and artist.get_visible() and artist.contains(event)[0]:
+            return True
+    return not hasattr(roi, "patch")
+
+
 def showROIMenu(self, roi, event) -> None:
-    """Pop up :func:`roiMenu` at the cursor for a right click on the ROI's image."""
-    if getattr(event, "inaxes", None) is not roi.axis:
+    """Pop up :func:`roiMenu` at the cursor for a right click on the ROI."""
+    if getattr(event, "inaxes", None) is not getattr(roi, "axis", event.inaxes) or not _onROI(roi, event):
         return
     self._roiMenu = roiMenu(self, roi)          # keep a reference while it is shown
     self._roiMenu.popup(qtg.QCursor.pos())
@@ -547,15 +569,28 @@ def diffractionPattern(self, weights):
         qtw.QApplication.restoreOverrideCursor()
 
 
+SINGLE_FRAME_OFF = ("mean", "max", "std")      # over one frame: the frame itself (mean, max) or zeros (std)
+SINGLE_FRAME_MODE = "sum"                       # the unmodified frame
+
+
 def setPatternModesFor(self, single_frame: bool) -> None:
-    """``std`` over one frame is meaningless (all zeros): grey it out for a point ROI, falling back
-    to the default if it was selected."""
+    """A point ROI (one frame): mean and max would only repeat the frame and std is all zeros, so they
+    are greyed out and the pattern shows the frame itself (sum; sqrt, ln and log10 of it stay).  The
+    choice made before is restored when the ROI covers several frames again."""
     combo = getattr(self, "DfrnCombine", None)
     if combo is None:
         return
-    item = combo.model().item(combo.findData("std"))
-    item.setEnabled(not single_frame)
-    item.setToolTip("Not available for a point ROI (a single frame has no spread)" if single_frame else "")
-    if single_frame and combo.currentData() == "std":
-        with signals_blocked(combo):
-            combo.setCurrentIndex(combo.findData(DEFAULT_COMBINE))
+    for mode in SINGLE_FRAME_OFF:
+        item = combo.model().item(combo.findData(mode))
+        if item is None:
+            continue
+        item.setEnabled(not single_frame)
+        item.setToolTip("Not available for a point ROI (a single frame: use sum)" if single_frame else "")
+    with signals_blocked(combo):
+        if single_frame and combo.currentData() in SINGLE_FRAME_OFF:
+            self._patternBeforePoint = combo.currentData()
+            combo.setCurrentIndex(combo.findData(SINGLE_FRAME_MODE))
+        elif not single_frame and getattr(self, "_patternBeforePoint", None):
+            if combo.currentData() == SINGLE_FRAME_MODE:        # not changed by the user meanwhile
+                combo.setCurrentIndex(combo.findData(self._patternBeforePoint))
+            self._patternBeforePoint = None

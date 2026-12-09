@@ -61,55 +61,76 @@ def shift_held(event) -> bool:
 
 
 # ---------------------------------------------------------------------------- rotation cursor
-_rotate_cursor = None
+ROTATE_CURSOR_STEP = 15                 # degrees: the cursor turns in steps of this, one cached cursor per step
+_rotate_cursors: dict = {}
 
 
-def _make_rotate_cursor():
-    """A curved double-headed arrow (Qt has no rotation cursor); None without a Qt GUI application."""
+def _cursor_ratio() -> float:
+    """Device pixels per cursor pixel: at least 2 so the cursor stays sharp at 125-200 % display scaling."""
+    from PyQt5 import QtGui as qtg
+    screens = qtg.QGuiApplication.screens()
+    return float(max([2.0] + [float(np.ceil(s.devicePixelRatio())) for s in screens]))
+
+
+def _make_rotate_cursor(angle_deg: float = 45.0):
+    """A quarter arc with an arrowhead at each end, bulging towards *angle_deg* (degrees anticlockwise from
+    screen right): the corner being turned, so the arc wraps around it.  The hot spot is the middle of the
+    arc.  None without a Qt GUI application."""
     try:
         from PyQt5 import QtCore as qtc, QtGui as qtg, QtWidgets as qtw
     except ImportError:         # pragma: no cover
         return None
     if not isinstance(qtw.QApplication.instance(), qtw.QApplication):
         return None
-    size = 32
-    pm = qtg.QPixmap(size, size)
+    size, r, half = 32, 11.0, 34.0                    # logical px; arc radius; half the arc's span, degrees
+    ratio = _cursor_ratio()
+    pm = qtg.QPixmap(int(size * ratio), int(size * ratio))
+    pm.setDevicePixelRatio(ratio)
     pm.fill(qtc.Qt.GlobalColor.transparent)
+    a = np.radians(angle_deg)
+    hot = np.array([size / 2.0, size / 2.0])
+    cx, cy = hot - r * np.array([np.cos(a), -np.sin(a)])          # the arc's centre, inside the shape
+
+    def point(deg, radius=r):
+        t = np.radians(deg)
+        return qtc.QPointF(cx + radius * np.cos(t), cy - radius * np.sin(t))
+
+    def arrowhead(deg, direction, length, width):
+        """Head at the arc end *deg*, pointing along the arc (direction +1: anticlockwise)."""
+        tip = point(deg + direction * np.degrees(length / r))
+        return qtg.QPolygonF([tip, point(deg, r + width), point(deg, r - width)])
+
     p = qtg.QPainter(pm)
     p.setRenderHint(qtg.QPainter.RenderHint.Antialiasing)
-    cx, cy, r = 16.0, 18.0, 10.0
-    start, span = 25.0, 130.0                         # degrees, anticlockwise from +x (screen up is +)
-
-    def point(angle_deg, radius=r):
-        a = np.radians(angle_deg)
-        return np.array([cx + radius * np.cos(a), cy - radius * np.sin(a)])
-
-    def arrowhead(angle_deg, direction):
-        """Head at the arc end *angle_deg*, pointing along the arc (direction +1: anticlockwise)."""
-        tip = point(angle_deg + direction * 8.0)
-        return qtg.QPolygonF([qtc.QPointF(*tip), qtc.QPointF(*point(angle_deg, r + 4.5)),
-                              qtc.QPointF(*point(angle_deg, r - 4.5))])
-
-    for colour, width in ((qtc.Qt.GlobalColor.white, 4.5), (qtc.Qt.GlobalColor.black, 1.8)):
-        p.setPen(qtg.QPen(colour, width, qtc.Qt.PenStyle.SolidLine, qtc.Qt.PenCapStyle.RoundCap,
+    lo, hi = angle_deg - half, angle_deg + half
+    for colour, pen, grow in ((qtc.Qt.GlobalColor.white, 4.2, 1.2), (qtc.Qt.GlobalColor.black, 1.8, 0.0)):
+        p.setPen(qtg.QPen(colour, pen, qtc.Qt.PenStyle.SolidLine, qtc.Qt.PenCapStyle.RoundCap,
                           qtc.Qt.PenJoinStyle.RoundJoin))
         p.setBrush(qtc.Qt.BrushStyle.NoBrush)
-        p.drawArc(qtc.QRectF(cx - r, cy - r, 2 * r, 2 * r), int(start * 16), int(span * 16))
+        p.drawArc(qtc.QRectF(cx - r, cy - r, 2 * r, 2 * r), int(lo * 16), int(2 * half * 16))
         p.setBrush(colour)
-        p.drawPolygon(arrowhead(start, -1.0))
-        p.drawPolygon(arrowhead(start + span, 1.0))
+        p.drawPolygon(arrowhead(lo, -1.0, 5.5 + grow, 3.6 + 0.6 * grow))
+        p.drawPolygon(arrowhead(hi, 1.0, 5.5 + grow, 3.6 + 0.6 * grow))
     p.end()
-    return qtg.QCursor(pm, size // 2, size // 2)
+    return qtg.QCursor(pm, int(hot[0]), int(hot[1]))
 
 
-def set_rotate_cursor(canvas) -> None:
-    """Show the rotation cursor on a Qt canvas (the hand cursor on other canvases)."""
-    global _rotate_cursor
+def rotate_cursor_angle(axis, center, event) -> float:
+    """Screen direction (degrees anticlockwise from right) from *center* (data coordinates) to the mouse."""
+    cx, cy = axis.transData.transform(center)
+    return float(np.degrees(np.arctan2(event.y - cy, event.x - cx)))     # display y points up, as here
+
+
+def set_rotate_cursor(canvas, angle_deg: float = 45.0) -> None:
+    """Show the rotation cursor, turned towards *angle_deg* (the corner under the mouse), on a Qt canvas
+    (the hand cursor on other canvases)."""
     if hasattr(canvas, "setCursor"):
-        if _rotate_cursor is None:
-            _rotate_cursor = _make_rotate_cursor()
-        if _rotate_cursor is not None:
-            canvas.setCursor(_rotate_cursor)
+        step = int(round(angle_deg / ROTATE_CURSOR_STEP)) % (360 // ROTATE_CURSOR_STEP)
+        if step not in _rotate_cursors:
+            _rotate_cursors[step] = _make_rotate_cursor(step * ROTATE_CURSOR_STEP)
+        cursor = _rotate_cursors[step]
+        if cursor is not None:
+            canvas.setCursor(cursor)
             return
     from matplotlib.backend_tools import Cursors
     canvas.set_cursor(Cursors.HAND)

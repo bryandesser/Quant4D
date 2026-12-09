@@ -59,19 +59,10 @@ def datasetOptCallbacks(self):
             # Re-prepare the imported data
             importCallbacks(self)
 
-            self.SettingsWindow.DataInfo.setPlainText(getImportInfo(self))
-
-        case self.PreviewButton:
-            # Check the previewed frame for NaN/Inf, without asking to swap byte-order.  Only the
-            # preview is zeroed: self.Data is the loaded dataset (if any), not the previewed file.
-            frame = self.Fig.Preview.Image
-            if frame is not None and checkNaN(self, image=frame, preview=True) == 'Set NaNs to 0':
-                from .plotting import plotImage  # noqa: E402
-                self.Fig.Preview.Image = np.where(np.isfinite(frame), frame, 0.0)
-                plotImage(self, "Preview")
+            showDatasetInfo(self)
 
         case other:
-            self.SettingsWindow.DataInfo.setPlainText(getImportInfo(self))
+            showDatasetInfo(self)
             # Check data NaN/Inf, ask whether to sway byte-order
             sel = checkNaN(self, image=self.ImageAx.Dfrn.get_array(), preview=False)
             if sel == 'Set NaNs to 0':
@@ -116,7 +107,20 @@ def swapByteOrder(self, update: bool = True) -> bool:
         return False
     compute.release_device_data()   # the GPU copy is now stale
     self.D.ByteOrder = ['b', 'l'][self.D.ByteOrder == 'b']  # swap `l`<->`b`
-    self.SettingsWindow.DataInfo.setPlainText(getImportInfo(self))
+    showDatasetInfo(self)
     if update:
         self.UpdateImages.trigger()
     return True
+
+
+def showDatasetInfo(self) -> None:
+    """Settings > Info: the dataset summary, its "# Section #" lines shown as headings."""
+    import html
+    parts = []
+    for line in getImportInfo(self).splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#") and stripped.endswith("#") and len(stripped) > 2:
+            parts.append(f"<p style='margin-top:10px; margin-bottom:2px'><b>{html.escape(stripped.strip('#').strip())}</b></p>")
+        elif stripped:
+            parts.append(f"<div>{html.escape(line)}</div>")
+    self.SettingsWindow.DataInfo.setHtml("".join(parts))

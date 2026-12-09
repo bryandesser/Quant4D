@@ -20,3 +20,4 @@ torch>=2.0         # GPU acceleration (CUDA optional — see note above)
 superqt>=0.5       # QRangeSlider widget used by the annular detector UI
 scipy>=1.11        # ndimage for auto-alignment
 scikit-image>=0.21 # ROI mask rasterisation (skimage.draw, skimage.measure)
+qtawesome>=1.3     # vector icons, tinted from the theme

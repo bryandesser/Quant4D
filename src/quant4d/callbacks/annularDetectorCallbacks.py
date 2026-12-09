@@ -84,11 +84,9 @@ def annularDetectorCallbacks(self, source=_SENDER):
             ctrl.setEnabled(unlocked)
 
         # Highlight scan direction panel if not yet aligned
-        if (dmod in ["CoMMod", "DPCMod"]) and (not self.P.ScanDirInit):
-            bc = self.C.WarnC.name()
-        else:
-            bc = self.C.BgC.name()
-        self.comControls.setStyleSheet("background-color:" + bc)
+        from ..gui.theme import set_state
+        needs_alignment = (dmod in ["CoMMod", "DPCMod"]) and (not self.P.ScanDirInit)
+        set_state(self.comControls, "attention" if needs_alignment else None)
 
     # ------------------------------------------------------------------
     # drawSegDetr — segmented-detector annotations on the diffraction pattern
@@ -697,29 +695,6 @@ def annStepChanged(self) -> None:
     self.D.annWidth = float(self.AnnStep.value()) / mrad_per_px
     if self.DetrMode.currentData() in ("AnnMod", "CoMMod", "DPCMod"):
         annularDetectorCallbacks(self)
-
-
-def placeAnnStep(self, dmod) -> None:
-    """The Annular Integration Step sits on the Alignment tab in Alignment mode (to be set before the
-    annular images are computed) and on the Annular/CoM/DPC tab otherwise, as in MATLAB."""
-    panel = self.AnnStepPanel
-    if dmod == "AlignMod":
-        target = _alignmentStepLayout(self)
-        if target.indexOf(panel) == -1:
-            target.addWidget(panel)
-    elif dmod in ("AnnMod", "CoMMod", "DPCMod"):
-        target = self.AnnularDetectorTab.layout()
-        if target.indexOf(panel) == -1:
-            target.insertWidget(target.indexOf(self.annularControls) + 1, panel)
-
-
-def _alignmentStepLayout(self):
-    """The layout holding the Alignment tab's help icon (and, in Alignment mode, the step)."""
-    from PyQt5 import QtWidgets as qtw
-    for lay in self.AlignmentTab.findChildren(qtw.QHBoxLayout):
-        if lay.indexOf(self.AlignmentHelpIcon) != -1:
-            return lay
-    raise LookupError("Alignment tab layout with the help icon not found")
 
 
 # ------------------------------------------------------------------

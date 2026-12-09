@@ -21,8 +21,15 @@ matplotlib.use("Agg")
 # Qt / PyQt5
 # ---------------------------------------------------------------------------
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QUANT4D_THEME", "light")      # the same look whatever the machine's theme setting
 
 from PyQt5.QtWidgets import QApplication  # noqa: E402  (must come after env set)
+from PyQt5 import QtCore as _qtc  # noqa: E402
+import tempfile as _tempfile  # noqa: E402
+
+# saved preferences (the theme choice) go to a throw-away folder, never the developer's own settings
+_qtc.QSettings.setPath(_qtc.QSettings.Format.IniFormat, _qtc.QSettings.Scope.UserScope,
+                       _tempfile.mkdtemp(prefix="quant4d-settings-"))
 
 
 # ---------------------------------------------------------------------------
@@ -76,6 +83,23 @@ def wait_until(qapp, condition, timeout=20.0):
         qapp.processEvents()
         time.sleep(0.01)
     return condition()
+
+
+def open_for_preview(win, qapp, path, nfx=SCAN_X, nfy=SCAN_Y, npx=DET_X, npy=DET_Y, dtype="f4"):
+    """Open *path* in the Import window with its geometry set, ready to preview (nothing imported)."""
+    iw = win.ImportWindow
+    win.ShowImportWdw.trigger()
+    iw.ImpFilePath.setText(str(path))
+    iw.ImpFilePath.editingFinished.emit()
+    iw.CustomButton.click()
+    qapp.processEvents()
+    iw.ImpDataType.setCurrentIndex(iw.ImpDataType.findData(dtype))
+    for name in ("DataOffset", "FrHead", "FrFoot"):
+        getattr(iw, name).setValue(0)
+    for name, val in (("DNPxX", npx), ("DNPxY", npy), ("DNFrX", nfx), ("DNFrY", nfy)):
+        getattr(iw, name).setValue(val)
+    qapp.processEvents()
+    return iw
 
 
 def import_raw(win, qapp, path, nfx, nfy, npx, npy, dtype="f4"):

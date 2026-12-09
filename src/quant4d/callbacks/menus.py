@@ -8,7 +8,7 @@ the entries that are not simply "show a window":
 * File → Auto Save Images… — save the selected images straight away with the
   Save window's current settings (MATLAB's ``AutoSaveImage`` button).
 * File → Quit — close Quant4D (asks first, like the window's close button).
-* Settings → Miscellaneous / Brightness and Contrast, Custom Aperture Maths —
+* Settings → Dataset Info / Brightness and Contrast, Custom Aperture Maths —
   open the Settings window on that tab (maths: in Custom detector mode).
 * Help → Quant4D Help (F1) — the online manual; Help → About.
 """
@@ -52,7 +52,7 @@ def connectMenus(self) -> None:
     self.actionSwap_Dataset.triggered.connect(lambda *_: swapDataset(self))
     self.AutoSaveImg.triggered.connect(lambda *_: autoSaveImages(self))
     self.actionQuit.triggered.connect(lambda *_: self.close())
-    self.actionMiscellaneous.triggered.connect(lambda *_: openSettingsTab(self, sw.MiscTab))
+    self.actionMiscellaneous.triggered.connect(lambda *_: openSettingsTab(self, sw.InfoTab))   # \"Dataset Info\"
     self.actionBrightness_and_Contrast.triggered.connect(lambda *_: openSettingsTab(self, sw.DisplayTab))
     self.actionCustom_Aperture_Maths.setCheckable(False)      # opens the tab; nothing to toggle
     self.actionCustom_Aperture_Maths.triggered.connect(lambda *_: openMaths(self))
@@ -82,13 +82,22 @@ def openSettingsTab(self, tab) -> None:
     sw.SettingsTabGroup.setCurrentWidget(tab)
 
 
+def hasImportFile(self) -> bool:
+    """Whether the Import window's file path names an existing file."""
+    import os
+    return os.path.isfile(self.ImportWindow.ImpFilePath.text())
+
+
 def showPreviewDisplayControls(self) -> None:
-    """Import preview: brightness/contrast/gamma of the preview on show, the Import window kept on top
-    and active (MATLAB opened the display settings with the importer)."""
+    """Import preview: brightness/contrast/gamma of the preview, the Import window kept on top and active
+    (MATLAB opened the display settings with the importer).  The Settings window waits until the Preview
+    window shows a frame (a frame button or the frame fields; :func:`previewCallbacks.showPreviewFrame`
+    calls this then)."""
     from .window_manager import placeBesideMain  # noqa: E402
-    if not self.SettingsWindow.isVisible():     # first shown: beside the main window, not centred under the importer
-        placeBesideMain(self, self.SettingsWindow)
-    openSettingsTab(self, self.SettingsWindow.DisplayTab)
+    if hasImportFile(self) and self.Fig.Preview.Image is not None and self.Fig.Preview.isVisible():
+        if not self.SettingsWindow.isVisible():     # first shown: beside the main window, not centred under the importer
+            placeBesideMain(self, self.SettingsWindow)
+        openSettingsTab(self, self.SettingsWindow.DisplayTab)
     iw = self.ImportWindow
     iw.show()
     iw.raise_()
@@ -96,11 +105,15 @@ def showPreviewDisplayControls(self) -> None:
 
 
 def openMaths(self) -> None:
-    """The maths tab belongs to the Custom detector mode: switch to it if a dataset is loaded."""
+    """The maths tab belongs to the Custom detector mode: switch to it if a dataset is loaded; with no
+    Math mask yet, add one (the tab is shown only while a Math mask exists)."""
     if self.Data is not None and self.DetrMode.currentData() != "CustMod":
         self.DetrMode.setCurrentIndex(self.DetrMode.findData("CustMod"))
     if self.DetrMode.currentData() == "CustMod":
-        openSettingsTab(self, self.SettingsWindow.MathTab)
+        if not any(m.type == "Math" for m in self.A.Custom.values()):
+            self.CDNewMath.click()                  # adds the mask and opens its tab
+        else:
+            openSettingsTab(self, self.SettingsWindow.MathTab)
 
 
 def swapDataset(self) -> None:

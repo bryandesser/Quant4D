@@ -118,7 +118,9 @@ def connectCustomDetector(self):
     if not hasattr(self, "CDAxis"):
         _addAxisButton(self)
     tips = {"CDNewCircle": "New circular aperture", "CDNewGrid": "New grid of apertures",
-            "CDNewBandpass": "New band-pass (ring)", "CDNewWedge": "New wedge", "CDNewPolygon": "Draw a polygon mask",
+            "CDNewBandpass": "New band-pass (ring)", "CDNewWedge": "New wedge",
+            "CDNewPolygon": "Draw a polygon mask: click its vertices on the diffraction pattern, then the first "
+                            "again to close it (Esc cancels)",
             "CDNewFromFile": "Mask from an image file", "CDNewMath": "Mask from a formula over other masks",
             "CDDelMask": "Delete the selected mask", "CDDuplicate": "Duplicate the selected mask (new ID, same settings)", "CDMirror": "Mirror through the centre axis (the beam centre unless moved)",
             "CDInvert": "Invert the mask", "CDColor": "Mask colour", "CDRotCCW": "Rotate anticlockwise",
@@ -156,6 +158,7 @@ def connectCustomDetector(self):
     t.horizontalHeader().setSectionResizeMode(qtw.QHeaderView.ResizeToContents)
     t.horizontalHeader().setSectionResizeMode(_LABEL, qtw.QHeaderView.Stretch)
     t.setRowCount(0)
+    t.setItemDelegate(_SelectedRowDelegate(t))     # the label keeps its mask colour when selected
     t.itemSelectionChanged.connect(cb)
     t.itemChanged.connect(cb)
 
@@ -163,9 +166,43 @@ def connectCustomDetector(self):
     d.setColumnCount(3)
     d.verticalHeader().setVisible(False)
     d.horizontalHeader().setSectionResizeMode(qtw.QHeaderView.Stretch)
+    d.setSelectionMode(qtw.QAbstractItemView.NoSelection)     # numbers to edit, never highlighted
     d.setRowCount(0)
     d.itemChanged.connect(cb)
     _updateDetailsUI(self)
+
+
+class _SelectedRowDelegate(qtw.QStyledItemDelegate):
+    """Draws the selected mask's row with an outline and a faint tint instead of the selection colour,
+    so the Label cell still shows the mask's own colour."""
+
+    def paint(self, painter, option, index):
+        from ..gui.theme import tokens
+        opt = qtw.QStyleOptionViewItem(option)
+        selected = bool(opt.state & qtw.QStyle.StateFlag.State_Selected)
+        opt.state &= ~qtw.QStyle.StateFlag.State_Selected
+        opt.state &= ~qtw.QStyle.StateFlag.State_HasFocus
+        ink = qtg.QColor(tokens()["ink"])
+        if painter is None:
+            return
+        if selected and index.column() != _LABEL:
+            tint = qtg.QColor(ink)
+            tint.setAlpha(28)
+            painter.fillRect(opt.rect, tint)
+        super().paint(painter, opt, index)
+        if not selected:
+            return
+        painter.save()
+        painter.setPen(qtg.QPen(ink, 2))
+        r = opt.rect.adjusted(1, 1, -1, -1)
+        painter.drawLine(r.topLeft(), r.topRight())
+        painter.drawLine(r.bottomLeft(), r.bottomRight())
+        if index.column() == 0:
+            painter.drawLine(r.topLeft(), r.bottomLeft())
+        model = index.model()
+        if model is not None and index.column() == model.columnCount() - 1:
+            painter.drawLine(r.topRight(), r.bottomRight())
+        painter.restore()
 
 
 def _addDuplicateButton(self):
@@ -184,6 +221,12 @@ def _addDuplicateButton(self):
     p.end()
     btn.setIcon(qtg.QIcon(pm))
     btn.setIconSize(self.CDDelMask.iconSize())
+    for box in self.CDDelMask.parentWidget().findChildren(qtw.QBoxLayout):
+        index = box.indexOf(self.CDDelMask)
+        if index >= 0:
+            box.insertWidget(index, btn)
+            self.CDDuplicate = btn
+            return
     layout = self.CDDelMask.parentWidget().layout()
     if isinstance(layout, qtw.QGridLayout):
         pos = layout.getItemPosition(layout.indexOf(self.CDDelMask))
@@ -270,6 +313,9 @@ def _onAxisMoved(self, cmask, handle, new=None):
     _computeMask(self, cmask)
     _drawPassive(self, cmask)
     _fillDetailsTable(self, cmask)
+    if new is not None:                 # a reset is a finished change; and toUpdateImage reads sender(),
+        _plotCustom(self)               # which is unsafe outside a signal (a timer callback, a direct call)
+        return
     from .plotting import toUpdateImage  # noqa: E402
     if toUpdateImage(self):
         _plotCustom(self)
@@ -309,6 +355,14 @@ def axisMenu(self, cmask):
 def _showAxisMenu(self, cmask, event):
     self._axisMenu = axisMenu(self, cmask)          # keep a reference while it is shown
     self._axisMenu.popup(qtg.QCursor.pos())
+
+
+def _setCircleRadius(h, r):
+    """Give a one-circle InteractiveCircle radius *r* (its outline, its handle and what it reacts to)."""
+    h.radius = np.array([float(r)])
+    c = np.asarray(h.center, float)
+    h.circ[0].set_data(h.x * r + c[0], h.y * r + c[1])
+    h.point.set_offsets([[c[0] + r, c[1]]])
 
 
 def _shiftCircle(h, delta):
@@ -412,12 +466,29 @@ def _nextId(self) -> str:
     return out
 
 
+def _distinctColor(self, rng=None):
+    """A bright colour for a new mask whose hue is as far as possible from the other masks' hues (the
+    first is random), so no two masks look alike until there are many."""
+    import colorsys
+    used = []
+    for m in self.A.Custom.values():
+        h, sat, _ = colorsys.rgb_to_hsv(*m.color)
+        if sat > 0.2:                               # greys have no hue to keep away from
+            used.append(h)
+    if not used:
+        hue = float((rng or np.random.default_rng()).random())
+    else:
+        hues = np.arange(360) / 360.0
+        d = np.abs(hues[:, None] - np.asarray(used)[None, :])
+        hue = float(hues[np.argmax(np.minimum(d, 1.0 - d).min(axis=1))])
+    return colorsys.hsv_to_rgb(hue, 0.8, 0.95)
+
+
 def _newMask(self, typ):
     if len(self.A.Custom) and list(self.A.Custom)[-1] == "ZZ":
         _tell(self, "warn", "Mask ID can not go beyond 'ZZ'!", "Maximum Custom Detectors Reached")
         return
-    rng = np.random.default_rng()
-    cmask = CustomMask(_nextId(self), typ, rng.random(3))
+    cmask = CustomMask(_nextId(self), typ, _distinctColor(self))
     b0 = np.asarray(self.B0, float)
     r0 = float(self.TBR.value())
     ny, nx = dfrn_shape(self.D)
@@ -439,8 +510,6 @@ def _newMask(self, typ):
         cmask.file_mask = mask
     elif typ == "Math":
         self.SettingsWindow.MathFormula.setPlainText("1")
-        self.SettingsWindow.show()
-        self.SettingsWindow.SettingsTabGroup.setCurrentWidget(self.SettingsWindow.MathTab)
     elif typ == "Polygon":
         _drawPolygon(self, cmask)            # finishes asynchronously
         return
@@ -454,6 +523,18 @@ def _addMask(self, cmask):
     _fillMainTable(self, select=cmask.id)
     _updateDetailsUI(self)
     _plotCustom(self)
+    if cmask.type == "Math":                    # its formula is written on the (now shown) Math tab
+        sw = self.SettingsWindow
+        sw.show()
+        sw.raise_()
+        sw.SettingsTabGroup.setCurrentWidget(sw.MathTab)
+
+
+def syncMathTab(self) -> None:
+    """The Settings window's Math tab is shown only in Custom Detectors mode with a Math mask."""
+    sw = self.SettingsWindow
+    on = self.DetrMode.currentData() == "CustMod" and any(m.type == "Math" for m in self.A.Custom.values())
+    sw.SettingsTabGroup.setTabVisible(sw.SettingsTabGroup.indexOf(sw.MathTab), on)
 
 
 def _drawPolygon(self, cmask):
@@ -461,8 +542,6 @@ def _drawPolygon(self, cmask):
     ax = self.Fig.Dfrn.ax
     self.Fig.Dfrn.show()
     self.Fig.Dfrn.activateWindow()
-    _tell(self, "help", "Click the vertices of the polygon on the diffraction pattern; "
-                        "click the first vertex again to close it.  Press Esc to cancel.", "Draw Polygon Mask")
 
     def done(vertices):
         sel = getattr(self, "_cdSelector", None)
@@ -555,6 +634,7 @@ def _fillMainTable(self, select=None):
                 t.selectRow(row)
         if current is None:
             t.clearSelection()
+    syncMathTab(self)                           # a Math mask added or deleted
 
 
 def _syncFromMainTable(self):
@@ -677,10 +757,6 @@ def _updateDetailsUI(self):
                 w.setEnabled(False)
     if sel.type == "Math":
         self.SettingsWindow.MathFormula.setPlainText(sel.formula)
-    pal = self.CDDTable.palette()
-    pal.setColor(qtg.QPalette.Base, qtg.QColor.fromRgbF(*sel.color))
-    pal.setColor(qtg.QPalette.Text, _fontColor(sel.color))
-    self.CDDTable.setPalette(pal)
 
 
 # ---------------------------------------------------------------------------
@@ -749,6 +825,9 @@ def _onHandleMoved(self, cmask, handle_index):
         else:
             cmask.p2 = p
         cmask.r1 = float(h.radius[-1])
+        for other in cmask.handles:             # one radius for every site: the other basis aperture too
+            if other is not h and isinstance(other, InteractiveCircle) and not getattr(other, "isAxis", False):
+                _setCircleRadius(other, cmask.r1)
     elif cmask.type == "Bandpass":
         cmask.p1 = np.array(h.center, float)
         cmask.r1, cmask.r2 = float(h.radius[0]), float(h.radius[-1])
@@ -899,6 +978,9 @@ def _draw(self, cmask):
         axis.connect()
         axis.positionChanged.connect(lambda *_, _c=cmask, _h=axis: _onAxisMoved(self, _c, _h))
         axis.rightClick.connect(lambda ev, _c=cmask: _showAxisMenu(self, _c, ev))
+        # double-click the + to put it back on the beam centre (as right-click > Reset); later, once
+        # the first click's press and release are over
+        axis.doubleClick.connect(lambda ev, _c=cmask: qtc.QTimer.singleShot(0, lambda: resetAxis(self, _c)))
         others = list(hs)
         axis.companions = lambda _c=cmask, _o=others: list(_c.artists) + [
             a for h in _o for a in ((getattr(h, "circ", None) or []) + [getattr(h, "point", None), getattr(h, "patch", None)])]
@@ -912,8 +994,11 @@ def _draw(self, cmask):
         signal = getattr(h, "updateCircle", None) or getattr(h, "updatePoly", None) or h.positionChanged
         signal.connect(lambda *_, _c=cmask, _k=k: _onHandleMoved(self, _c, _k))
     for h in hs:
-        # the passive outline (mirrored copy, grid sites, wedge, contour) moves with the dragged handle
-        h.companions = lambda _c=cmask: list(_c.artists)
+        # the passive outline (mirrored copy, grid sites, wedge, contour) moves with the dragged handle,
+        # and so do the mask's other handles (a grid's other basis aperture takes the new radius)
+        others = [o for o in hs if o is not h]
+        h.companions = lambda _c=cmask, _o=others: list(_c.artists) + [
+            a for o in _o for a in ((getattr(o, "circ", None) or []) + [getattr(o, "point", None)])]
     if axis is not None:
         hs.append(axis)
     cmask.handles = hs
@@ -963,8 +1048,13 @@ def _drawPassive(self, cmask):
         cs = ax.contour(np.arange(nx), np.arange(ny), (cmask.mask > 0).astype(float), levels=[0.5],
                         colors=[color], linewidths=0.8, linestyles=":")
         cmask.artists.append(cs)
+    # while one of its handles is dragged (blitting), the rebuilt outline is animated too: as an
+    # ordinary artist a full redraw mid-drag baked it into the saved background, and that frozen copy
+    # trailed behind the mask as a phantom until the release
+    dragging = any(getattr(h, "dragging", False) for h in cmask.handles)
     for art in cmask.artists:
         art.set_visible(cmask.enabled and cmask.shown)
+        art.set_animated(dragging)
     # (the axes limits used to be reset to the whole pattern here, undoing the user's zoom on every
     # drag; the image axes no longer autoscale, so the contour cannot change them either)
     ax.set_autoscale_on(False)

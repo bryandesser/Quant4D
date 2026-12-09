@@ -73,7 +73,7 @@ def test_set_nans_to_zero_applies_to_the_preview(app, qapp, tmp_path, monkeypatc
     monkeypatch.setattr(utils, "notifDLG", lambda *a, **k: (asked.append(a[4] if len(a) > 4 else ""), "Set NaNs to 0")[1])
     app.PvFrX.setValue(0)
     app.PvFrY.setValue(0)
-    app.PreviewButton.click()
+    app.PvTL.click()                    # top-left: frame (0, 0)
     qapp.processEvents()
     assert asked, "NaNs in the preview were not reported"
     frame = app.Fig.Preview.Image

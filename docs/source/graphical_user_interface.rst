@@ -9,19 +9,53 @@ explore, and analyse 4D-STEM data.
 Main window
 -----------
 
-The main window contains the primary controls:
+The main window holds the controls of the current detector mode, under a
+toolbar:
 
-- **Detector Mode** selector — switch between analysis modes
-  (:ref:`alignment`, :ref:`annular_round`, :ref:`dpc_com`,
-  :ref:`virtual_apertures`, etc.)
-- **Brightness / Contrast / Gamma** sliders for the active image
-- **Real-space frame** spinboxes (FrameX / FrameY) for point-ROI selection
-- **Import**, **Settings**, and **Save/Export** toolbar buttons
+- **Import Data** (Ctrl+O), **Save Images** (Ctrl+S) and **Auto Save Images**
+  (Ctrl+Shift+S)
+- **Update All Images** (Ctrl+R) and the **calculation policy**: *Active*
+  recalculates on every change, including while dragging; *Reduced* when a
+  change is finished (on releasing a slider or annotation); *Passive* only
+  with Update All Images or a change of detector mode
+- **Brightness and Contrast** and **Preferences** open the Settings window
+- the **detector mode** list, on the right: :ref:`alignment`,
+  :ref:`annular_round`, :ref:`dpc_com`, :ref:`virtual_apertures`,
+  :ref:`custom_apertures` and Import Preview
+
+Below the toolbar are the mode's controls and the **real-space controls**
+on one row (the ROI shape, the Frame X / Y fields for a point ROI, Invert and
+the real-space mask window).  The window
+keeps the same height in every mode; the Custom Detectors page scrolls when
+its mask table grows.  Make the window taller to give the mode page more
+room (the Custom Detectors tables grow); the real-space controls stay at the
+bottom, and the height is kept across modes and imports.  Before a dataset is loaded the window shows **No
+dataset loaded** with an **Import Data…** button.  The status bar at the
+bottom summarises the loaded dataset (file, scan and pattern size, memory and
+whether it is on the CPU or a GPU) and shows the progress of long
+calculations.  Hover over any control for a short description.
+
+**Menus.**  **File** has Import Data, Swap Dataset, Open with py4DSTEM
+Reader, **Dataset Operations** (Swap Byte Order, Swap Diffraction X/Y and Swap
+Real-space X/Y of the loaded data) and the save commands.  **Settings** has
+Preferences, **Dataset Info** (the Settings window's Info tab) and **Theme**.
+**Window** shows any image window; **Show All Windows** shows those of the
+current mode (the CoM/DPC images and colour wheel only in CoM and DPC).
+
+**Theme.**  Settings > Theme > **Match system**, **Light** or **Dark**.
+Match system (the default) follows the operating system's light or dark mode
+when Quant4D starts (Windows, macOS and GNOME).  The choice applies at once
+and is kept for next time.  Image windows keep a black surround in both
+themes, as in exported images.  The ``QUANT4D_THEME`` environment variable
+(``light``, ``dark`` or ``system``) overrides the saved choice.
 
 Import window
 -------------
 
-Opened via the Import button.  Lets you:
+Opened via the Import button.  The preview panel appears once a valid file
+path is chosen; the Preview window and the Settings window (for the preview's
+brightness, contrast and gamma) appear once a frame is shown, with a position
+button or the frame fields.  Lets you:
 
 - Browse for a dataset file (DM4, DM3, raw binary, HDF5, MRC, Medipix), or
   drop one onto any Quant4D window (see below)
@@ -50,7 +84,7 @@ Opened via the Import button.  Lets you:
 
 **Drag and drop.**  Drop a dataset file on any Quant4D window (main,
 Import, Settings, Save/Export or an image window) to open it in the Import
-window, exactly as if it had been picked with **Select**: the file type is
+window, exactly as if it had been picked with **Browse…**: the file type is
 chosen from the extension and the dimensions are read from the file.  Nothing
 is loaded until you press **Import Data**.  ``.h5``, ``.hdf5`` and ``.emd``
 open as HDF5, so a py4DSTEM file selects its 4-D ``DataCube``.  If several
@@ -114,8 +148,8 @@ see :ref:`notebook`.
 Settings window
 ---------------
 
-Contains tabs for display, windows, and miscellaneous options (it does not
-shrink below 600 px tall, so its controls are never squeezed):
+Contains the Display, Windows and Info tabs (it does not shrink below 600 px
+tall, so its controls are never squeezed):
 
 - **Display** — image selection (and lock), colour map, histogram, brightness,
   contrast, gamma and mask opacity.  Each slider's button resets it (the mask
@@ -126,10 +160,13 @@ shrink below 600 px tall, so its controls are never squeezed):
   gamma: drag it up or down.  The sliders and the image follow while you
   drag.  The axis extends a little past the image's range so the default
   limits can be grabbed
-- **Windows** — buttons to show each image window and the vector-field overlay;
-  the iCoM/dCoM bandpass filter; and per space, window size and orientation
+- **Windows** — a button for each image window, grouped by space (it is
+  highlighted while that window is open; clicking it opens the window, and
+  clicking it again closes it), and the vector-field overlay;
+  the iCoM/dCoM bandpass filter (CoM and DPC modes only); and per space, window size and orientation
   (axis directions, reversal, rotation, size), **Scale bar**, **Group into
-  tabs** (see `Image windows`_) and the calibration:
+  tabs** (see `Image windows`_) and the calibration.  The **Diffraction** /
+  **Real-space** switch picks which space these settings apply to:
 
   - **Diffraction**: **Scale**, the same value as the main window's mrad/px,
     shown in mrad/px or 1/Å/px (at the accelerating voltage) — changing either
@@ -141,13 +178,18 @@ shrink below 600 px tall, so its controls are never squeezed):
     import sampling), editable after import; export multiplies it by the
     export sampling; choosing ``px`` returns to uncalibrated
 
-- **Misc** — calculation policy, the **Detector Coordinate Options**
-  (polar/Cartesian, relative/absolute; the units are the Diffraction Scale's)
-  and the byte-order and X/Y swaps of the dataset
 - **Info** — dataset information, including both scan steps (e.g.
-  ``Scan Step: 0.5 nm (file 0.25 nm × sampling 2)``); **Show all variables**
-  adds a **Variables** tab listing the dataset parameters and settings
-- **Math** — formula for custom-detector Math masks (Custom Detectors mode)
+  ``Scan Step: 0.5 nm (file 0.25 nm × sampling 2)``).  Debug > **Show all
+  variables** adds a **Variables** tab listing the dataset parameters and
+  settings
+
+- **Math** — formula for custom-detector Math masks (shown in Custom Detectors
+  mode while a Math mask exists)
+
+The options of the former **Misc** tab moved to where they are used: the
+calculation policy to the main toolbar, the detector coordinate options
+(polar/Cartesian, relative/absolute) to the Custom Detectors page, and the
+byte-order and X/Y swaps to File > Dataset Operations.
 
 Save / Export window
 --------------------
@@ -158,17 +200,21 @@ Image windows
 -------------
 
 Each analysis mode opens a set of image windows (diffraction pattern,
-real-space image, CoM channels, etc.), each with a matplotlib toolbar for pan,
-zoom and restore-view.  After the first import they open at the top of the
+real-space image, CoM channels, etc.).  The image fills the window; a toolbar
+along the bottom holds Home, Back, Forward, Pan and Zoom (after the
+**Pattern** list in the diffraction window) and, on the right, the pixel
+under the cursor.  After the first import they open at the top of the
 screen, right of the Settings window: the diffraction-space windows in one
 column, the real-space windows in the next (overlapping it on a narrow
 screen).  In each column the diffraction pattern or real-space image sits at
 the corner and the other windows are staggered behind it, a title bar's height
-apart, so they can all be seen and picked.  Later imports leave them where you
-put them.  Entering CoM/DPC brings the real-space image up last, on top.
+apart, so they can all be seen and picked.  The mask windows open just below
+their image (the diffraction mask below the diffraction pattern, the
+real-space mask below the real-space image), whenever they are opened.  Later
+imports leave the other windows where you put them.  Entering CoM/DPC brings the real-space image up last, on top.
 
 **Window size** (Settings > Windows, W and H) is the display area: the image
-canvas itself, with the toolbar, status bar and margins added around it.
+canvas itself, with the toolbar added below it.
 Entering the data's size (or a multiple with the same aspect ratio) and
 pressing **Set** makes the image fill the window with no black bars; resizing
 a window by hand shows its display area in the fields.
@@ -183,21 +229,27 @@ a window by hand shows its display area in the fields.
   otherwise.  Turn each on or off in Settings > Windows > Diffraction /
   Real-space.
 - **Group into tabs** (Settings > Windows > Diffraction / Real-space; off at
-  start): collects that space's open windows into one window with a tab each.
-  The Window menu, the Show buttons and mode changes add and remove tabs;
+  start): collects that space's open windows into one window with a tab each:
+  the diffraction pattern or real-space image first, then its mask, then the
+  others.  The image keeps its size (and so its aspect ratio), and the window
+  is kept on screen.  The Window menu, the Show buttons and mode changes add and remove tabs;
   choosing a tab selects its image on the Display tab (unless locked).  Drag
   a tab out of the bar, double-click it, or right-click > Float in its own
   window to tear it off; closing a torn-off window returns it to the tabs.
   Untick to float every window again where it was.
-- **Status bar**: the pixel under the cursor and its raw value (``x=12,
-  y=8  1.23e+04``).  The diffraction window also has the **Pattern** dropdown
-  there (sum, mean, max, std, …: how the patterns of the real-space ROI are
-  combined), so it stays visible at any window width.
+- **Cursor readout** (right of the toolbar): the pixel under the cursor and
+  its raw value (``x=12, y=8  1.23e+04``).  The diffraction window's
+  **Pattern** list (sum, mean, max, std, …: how the patterns of the real-space
+  ROI are combined) comes first in its toolbar, so it stays visible at any
+  window width.  For a point ROI (one frame) mean, max and std are greyed out
+  and sum shows the frame itself; the choice made before comes back with a
+  larger ROI.
 
 - **Pan**: drag the image (anywhere that is not an annotation) when zoomed in.
 - **Zoom**: the mouse wheel zooms about the cursor; ``+`` and ``-`` zoom about
-  the centre of the view; ``Home`` (or the toolbar's Home) shows the whole image
-  again.  Views never extend past the image.
+  the centre of the view; ``Home`` (or the toolbar's Home, or right-click >
+  **Reset view**) shows the whole image again.  Views never extend past the
+  image.
 - **One view per space**: zooming or panning one diffraction-space image applies
   the same view to the other (pattern and mask); likewise for all real-space
   images (image, mask, CoM/DPC images).

@@ -23,6 +23,7 @@ class InteractivePoint(qtc.QObject):
     """
     positionChanged = qtc.pyqtSignal()
     rightClick = qtc.pyqtSignal(MouseEvent)      # a right click on the point (for a context menu)
+    doubleClick = qtc.pyqtSignal(MouseEvent)     # a left double-click on the point
 
     lock = None  # only one can be animated at a time
 
@@ -85,6 +86,9 @@ class InteractivePoint(qtc.QObject):
             return
         if event.button == MouseButton.RIGHT:   # a menu, not a drag
             self.rightClick.emit(event)
+            return
+        if event.button == MouseButton.LEFT and getattr(event, "dblclick", False):
+            self.doubleClick.emit(event)        # an action, not a drag
             return
         # if the point is contained, save point index (i.e. adfInner or adfOuter)
         self.idx = attrd["ind"][0]

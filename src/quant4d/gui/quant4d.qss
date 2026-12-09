@@ -1,0 +1,99 @@
+/* Quant4D stylesheet.  Words after a dollar sign are colour tokens from gui/theme.py (LIGHT / DARK);
+   write a literal dollar sign as two of them.
+   Keep rules few: Fusion and the palette draw most widgets, and any box rule (border, background)
+   switches a widget to stylesheet rendering. */
+
+/* Section titles: left aligned, semibold, upright, one hairline under the page. */
+QGroupBox {
+    font-weight: 600;
+    font-style: normal;
+    border: none;
+    border-top: 1px solid $rule;
+    margin-top: 14px;
+    padding-top: 6px;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 0px;
+    padding: 0px 6px 0px 0px;
+    color: $ink;
+}
+/* Untitled boxes are containers, not sections: no rule, no title space.
+   (Qt's [title=""] does not match a box that has no title property, so they are named.) */
+QGroupBox#DetectorModeGroup, QGroupBox#progressBarPanel {
+    border-top: none;
+    margin-top: 0px;
+    padding-top: 0px;
+}
+/* Controls inside a section keep normal weight. */
+QGroupBox QWidget {
+    font-weight: normal;
+}
+
+/* Roles set in the .ui files */
+QLabel[role="heading"] {
+    font-weight: 600;
+}
+QLabel[role="subheading"] {
+    color: $ink_muted;
+}
+/* Image windows: the cursor position and value beside the navigation buttons. */
+QLabel[role="readout"] {
+    color: $ink_muted;
+    qproperty-alignment: 'AlignRight | AlignVCenter';
+}
+QComboBox[role="mode"] {
+    font-weight: 600;
+    font-size: 10.5pt;
+}
+/* The dialog's main action (Import Data, Save Images). */
+QPushButton[role="primary"] {
+    font-weight: 600;
+    color: $on_highlight;
+    background-color: $phosphor;
+    border: 1px solid $phosphor_ink;
+    border-radius: 3px;
+    padding: 4px 16px;
+}
+QPushButton[role="primary"]:hover    { background-color: $phosphor_hover; }
+QPushButton[role="primary"]:pressed  { background-color: $phosphor_ink; color: $field; }
+QPushButton[role="primary"]:disabled { color: $ink_disabled; background-color: $button; border-color: $rule; }
+
+/* One choice of several (file formats, Diffraction / Real-space) and on/off toggles (image windows):
+   the checked state must read at a glance. */
+QPushButton[role="segment"], QPushButton[role="toggle"] {
+    color: $ink;
+    background-color: $field;
+    border: 1px solid $rule;
+    border-radius: 3px;
+    padding: 3px 8px;
+}
+QPushButton[role="segment"]:hover, QPushButton[role="toggle"]:hover { border-color: $phosphor_ink; }
+QPushButton[role="segment"]:checked, QPushButton[role="toggle"]:checked {
+    color: $on_highlight;                 /* no weight change: a bolder label would no longer fit */
+    background-color: $phosphor;
+    border-color: $phosphor_ink;
+}
+QPushButton[role="segment"]:disabled, QPushButton[role="toggle"]:disabled {
+    color: $ink_disabled;
+    background-color: $window;
+}
+
+/* States set with theme.set_state() */
+*[state="ok"]    { color: $ok; }
+*[state="warn"]  { color: $warn; }
+*[state="error"] { color: $error; }
+QGroupBox[state="attention"] { background-color: $attention_bg; }
+QComboBox[state="locked"]    { background-color: $attention_bg; }
+
+QToolTip {
+    color: $ink;
+    background-color: $field;
+    border: 1px solid $rule;
+    padding: 3px;
+}
+
+/* Custom Detectors: the mask table marks its selected row with an outline (drawn by its delegate) so the
+   Label cell keeps the mask colour; the view paints no selection colour of its own */
+QTableWidget#CDT { selection-background-color: transparent; selection-color: $ink; }

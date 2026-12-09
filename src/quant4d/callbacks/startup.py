@@ -256,7 +256,6 @@ def slotsSignals(self):
     self.PvTL.clicked.connect(lambda: previewCallbacks(self))
     self.PvTC.clicked.connect(lambda: previewCallbacks(self))
     self.PvTR.clicked.connect(lambda: previewCallbacks(self))
-    self.PreviewButton.clicked.connect(lambda: previewCallbacks(self))
     self.PvFrX.valueChanged.connect(lambda: previewCallbacks(self))
     self.PvFrY.valueChanged.connect(lambda: previewCallbacks(self))
 
@@ -570,6 +569,10 @@ def startupFcn(self):
                 2 +
                 self.C.mplDecor.height()])
 
+        # each mask window opens just below its image (not over it)
+        self.Fig.DfrnMask.anchor = self.Fig.Dfrn
+        self.Fig.RealMask.anchor = self.Fig.Real
+
         # AND their Axes/Figure objects, as well as the gray overlay to disable them
         self.G.ImgAx = [self.Fig[ii].ax for ii in self.Fig]
         self.G.ImgFig = [self.Fig[ii] for ii in self.Fig]
@@ -739,13 +742,10 @@ def startupFcn(self):
     self.SettingsWindow = SettingsWindow()
     self.SaveWindow = SaveWindow()
 
-    # get lock and unlock icons for later user
-    # (from the package folder: the relative './gui/icons' depended on the current folder, which
-    # changes when a file is opened, so the scan-direction button went blank)
-    from .. import gui  # noqa: E402
-    icons = os.path.join(os.path.dirname(os.path.abspath(gui.__file__)), "icons")
-    self.unlock = qtg.QIcon(os.path.join(icons, "unlock.png"))
-    self.lock = qtg.QIcon(os.path.join(icons, "lock.png"))
+    # lock and unlock icons for the scanning-direction button (vector icons from gui.icons)
+    from ..gui import icons  # noqa: E402
+    self.unlock = icons.icon(icons.UNLOCK)
+    self.lock = icons.icon(icons.LOCK)
 
     # get current screen size information
     checkMonitors(self)
@@ -775,7 +775,7 @@ def startupFcn(self):
     self.RealSpacePanel.setVisible(False)
     self.progressBarPanel.setVisible(False)
     self.DfrnDetrTabGroup.setVisible(False)
-    self.DetectorModeGroup.setVisible(False)
+    self.DetrModeAction.setVisible(False)
 
     # always keep "Import Preview" hidden from QComboBox
     self.DetrMode.view().setRowHidden(0, True)
@@ -817,7 +817,11 @@ def reinitializeUI(self):
     # make control panels visible again
     self.RealSpacePanel.setVisible(True)
     self.DfrnDetrTabGroup.setVisible(True)
-    self.DetectorModeGroup.setVisible(True)
+    self.DetrModeAction.setVisible(True)
+    from .main_layout import fitWindowHeight, updateStatusSummary, visualTabOrder  # noqa: E402
+    updateStatusSummary(self)
+    fitWindowHeight(self)
+    qtc.QTimer.singleShot(0, lambda: visualTabOrder(self))      # once the pages are laid out
 
     # turn ALL actions back on (but the Center of Mass windows only in CoM/DPC mode)
     for action in self.findChildren(qtw.QAction):

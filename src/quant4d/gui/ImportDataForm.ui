@@ -13,11 +13,6 @@
     <height>623</height>
    </rect>
   </property>
-  <property name="font">
-   <font>
-    <pointsize>10</pointsize>
-   </font>
-  </property>
   <property name="acceptDrops">
    <bool>true</bool>
   </property>
@@ -35,14 +30,14 @@
        <property name="enabled">
         <bool>true</bool>
        </property>
-       <property name="text">
-        <string>Select</string>
-       </property>
        <property name="default">
         <bool>true</bool>
        </property>
        <property name="flat">
         <bool>false</bool>
+       </property>
+       <property name="text">
+        <string>Browse…</string>
        </property>
       </widget>
      </item>
@@ -62,16 +57,6 @@
             <property name="enabled">
              <bool>true</bool>
             </property>
-            <property name="font">
-             <font>
-              <pointsize>10</pointsize>
-              <weight>50</weight>
-              <bold>false</bold>
-             </font>
-            </property>
-            <property name="title">
-             <string>Frames Partial Import</string>
-            </property>
             <property name="flat">
              <bool>false</bool>
             </property>
@@ -80,6 +65,9 @@
             </property>
             <property name="checked">
              <bool>false</bool>
+            </property>
+            <property name="title">
+             <string>Real-space partial import</string>
             </property>
             <layout class="QGridLayout" name="ImportFrRangeGrid" columnstretch="1,1,1,1">
              <property name="leftMargin">
@@ -153,15 +141,8 @@
              </item>
              <item row="1" column="0" colspan="3">
               <widget class="QLabel" name="IFrDLabel">
-               <property name="font">
-                <font>
-                 <pointsize>10</pointsize>
-                 <weight>50</weight>
-                 <bold>false</bold>
-                </font>
-               </property>
                <property name="text">
-                <string>Sampling Interval</string>
+                <string>Sampling interval</string>
                </property>
                <property name="buddy">
                 <cstring>IFrD</cstring>
@@ -263,15 +244,11 @@
               <height>20</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <pointsize>14</pointsize>
-              <weight>75</weight>
-              <bold>true</bold>
-             </font>
+            <property name="role" stdset="0">
+             <string>heading</string>
             </property>
             <property name="text">
-             <string>Import Options</string>
+             <string>Import options</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>
@@ -287,11 +264,11 @@
              <string/>
             </property>
             <property name="html">
-             <string>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
+             <string>&lt;!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd"&gt;
+&lt;html&gt;&lt;head&gt;&lt;meta name="qrichtext" content="1" /&gt;&lt;style type="text/css"&gt;
 p, li { white-space: pre-wrap; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'MS Shell Dlg 2'; font-size:10pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot;-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;br /&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+&lt;/style&gt;&lt;/head&gt;&lt;body style=" font-family:'MS Shell Dlg 2'; font-size:10pt; font-weight:400; font-style:normal;"&gt;
+&lt;p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"&gt;&lt;br /&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
             <property name="placeholderText">
              <string/>
@@ -306,15 +283,11 @@ p, li { white-space: pre-wrap; }
               <height>16</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <pointsize>10</pointsize>
-              <weight>75</weight>
-              <bold>true</bold>
-             </font>
+            <property name="role" stdset="0">
+             <string>heading</string>
             </property>
             <property name="text">
-             <string>Import Summary</string>
+             <string>Import summary</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>
@@ -326,14 +299,6 @@ p, li { white-space: pre-wrap; }
             <property name="enabled">
              <bool>true</bool>
             </property>
-            <property name="font">
-             <font>
-              <pointsize>10</pointsize>
-             </font>
-            </property>
-            <property name="title">
-             <string>Pixels Partial Import</string>
-            </property>
             <property name="flat">
              <bool>false</bool>
             </property>
@@ -342,6 +307,9 @@ p, li { white-space: pre-wrap; }
             </property>
             <property name="checked">
              <bool>false</bool>
+            </property>
+            <property name="title">
+             <string>Diffraction partial import</string>
             </property>
             <layout class="QGridLayout" name="ImportPxRangeGrid" columnstretch="1,1,1,1">
              <property name="leftMargin">
@@ -437,13 +405,8 @@ p, li { white-space: pre-wrap; }
              </item>
              <item row="1" column="0" colspan="3">
               <widget class="QLabel" name="IPxDLabel">
-               <property name="font">
-                <font>
-                 <pointsize>10</pointsize>
-                </font>
-               </property>
                <property name="text">
-                <string>Binning Distance</string>
+                <string>Binning distance</string>
                </property>
                <property name="buddy">
                 <cstring>IPxD</cstring>
@@ -543,6 +506,16 @@ p, li { white-space: pre-wrap; }
               </item>
              </widget>
             </item>
+            <item>
+             <widget class="QCheckBox" name="ImpKeepP">
+              <property name="text">
+               <string>Swap dataset</string>
+              </property>
+              <property name="toolTip">
+               <string>Import another dataset, keeping the current settings (available once a dataset is loaded)</string>
+              </property>
+             </widget>
+            </item>
            </layout>
           </item>
          </layout>
@@ -550,26 +523,23 @@ p, li { white-space: pre-wrap; }
        </item>
        <item row="1" column="1">
         <layout class="QHBoxLayout" name="ImportButtonGrid">
-         <property name="leftMargin">
-          <number>11</number>
-         </property>
-         <property name="topMargin">
-          <number>0</number>
-         </property>
-         <property name="rightMargin">
-          <number>11</number>
-         </property>
-         <property name="bottomMargin">
-          <number>11</number>
-         </property>
+         <item>
+          <spacer name="ImportButtonHSpace">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
          <item>
           <widget class="QPushButton" name="ImportDataButton">
-           <property name="font">
-            <font>
-             <pointsize>10</pointsize>
-             <weight>75</weight>
-             <bold>true</bold>
-            </font>
+           <property name="role" stdset="0">
+            <string>primary</string>
            </property>
            <property name="text">
             <string>Import Data</string>
@@ -577,21 +547,7 @@ p, li { white-space: pre-wrap; }
           </widget>
          </item>
          <item>
-          <widget class="QCheckBox" name="ImpKeepP">
-           <property name="text">
-            <string>Swap Dataset</string>
-           </property>
-          </widget>
-         </item>
-         <item>
           <widget class="QPushButton" name="ImportCancelButton">
-           <property name="font">
-            <font>
-             <pointsize>10</pointsize>
-             <weight>75</weight>
-             <bold>true</bold>
-            </font>
-           </property>
            <property name="text">
             <string>Cancel</string>
            </property>
@@ -619,15 +575,11 @@ p, li { white-space: pre-wrap; }
               <height>20</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <pointsize>14</pointsize>
-              <weight>75</weight>
-              <bold>true</bold>
-             </font>
+            <property name="role" stdset="0">
+             <string>heading</string>
             </property>
             <property name="text">
-             <string>Dataset Info</string>
+             <string>Dataset info</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>
@@ -656,6 +608,9 @@ p, li { white-space: pre-wrap; }
               <property name="autoExclusive">
                <bool>true</bool>
               </property>
+              <property name="role" stdset="0">
+               <string>segment</string>
+              </property>
              </widget>
             </item>
             <item row="0" column="1">
@@ -671,6 +626,9 @@ p, li { white-space: pre-wrap; }
               </property>
               <property name="autoExclusive">
                <bool>true</bool>
+              </property>
+              <property name="role" stdset="0">
+               <string>segment</string>
               </property>
              </widget>
             </item>
@@ -688,6 +646,9 @@ p, li { white-space: pre-wrap; }
               <property name="autoExclusive">
                <bool>true</bool>
               </property>
+              <property name="role" stdset="0">
+               <string>segment</string>
+              </property>
              </widget>
             </item>
             <item row="1" column="0">
@@ -703,6 +664,9 @@ p, li { white-space: pre-wrap; }
               </property>
               <property name="autoExclusive">
                <bool>true</bool>
+              </property>
+              <property name="role" stdset="0">
+               <string>segment</string>
               </property>
              </widget>
             </item>
@@ -720,6 +684,9 @@ p, li { white-space: pre-wrap; }
               <property name="autoExclusive">
                <bool>true</bool>
               </property>
+              <property name="role" stdset="0">
+               <string>segment</string>
+              </property>
              </widget>
             </item>
             <item row="1" column="2">
@@ -735,6 +702,9 @@ p, li { white-space: pre-wrap; }
               </property>
               <property name="autoExclusive">
                <bool>true</bool>
+              </property>
+              <property name="role" stdset="0">
+               <string>segment</string>
               </property>
              </widget>
             </item>
@@ -771,7 +741,7 @@ p, li { white-space: pre-wrap; }
             <item row="1" column="0">
              <widget class="QLabel" name="DataOffsetLabel">
               <property name="text">
-               <string>Data Offset</string>
+               <string>Data offset</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -784,7 +754,7 @@ p, li { white-space: pre-wrap; }
             <item row="2" column="0">
              <widget class="QLabel" name="FrHeadLabel">
               <property name="text">
-               <string>Frame Header</string>
+               <string>Frame header</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -797,7 +767,7 @@ p, li { white-space: pre-wrap; }
             <item row="3" column="0">
              <widget class="QLabel" name="FrFootLabel">
               <property name="text">
-               <string>Frame Footer</string>
+               <string>Frame footer</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -810,7 +780,7 @@ p, li { white-space: pre-wrap; }
             <item row="4" column="0">
              <widget class="QLabel" name="ImpDataTypeLabel">
               <property name="text">
-               <string>Data Type</string>
+               <string>Data type</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -833,7 +803,7 @@ p, li { white-space: pre-wrap; }
             <item row="5" column="0">
              <widget class="QLabel" name="ImpByteOrderLabel">
               <property name="text">
-               <string>Byte Order</string>
+               <string>Byte order</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -869,7 +839,7 @@ p, li { white-space: pre-wrap; }
             <item row="6" column="0">
              <widget class="QLabel" name="ImpAccVoltLabel">
               <property name="text">
-               <string>Accelerating Voltage</string>
+               <string>Accelerating voltage</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -916,7 +886,7 @@ p, li { white-space: pre-wrap; }
             <item row="7" column="0">
              <widget class="QLabel" name="ImpScanStepLabel">
               <property name="text">
-               <string>Scan Step</string>
+               <string>Scan step</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -974,25 +944,6 @@ p, li { white-space: pre-wrap; }
               </item>
              </layout>
             </item>
-            <item row="1" column="1">
-             <widget class="QLargeIntSpinBox" name="DataOffset">
-              <property name="minimumSize">
-               <size>
-                <width>0</width>
-                <height>24</height>
-               </size>
-              </property>
-              <property name="alignment">
-               <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-              </property>
-              <property name="buttonSymbols">
-               <enum>QAbstractSpinBox::NoButtons</enum>
-              </property>
-              <property name="showGroupSeparator" stdset="0">
-               <bool>false</bool>
-              </property>
-             </widget>
-            </item>
             <item row="3" column="1">
              <widget class="QSpinBox" name="FrFoot">
               <property name="minimumSize">
@@ -1042,6 +993,36 @@ p, li { white-space: pre-wrap; }
                <number>2140000001</number>
               </property>
              </widget>
+            </item>
+            <item row="1" column="1">
+             <layout class="QHBoxLayout" name="DataOffsetHGrid">
+              <item>
+               <widget class="QLargeIntSpinBox" name="DataOffset">
+                <property name="minimumSize">
+                 <size>
+                  <width>0</width>
+                  <height>24</height>
+                 </size>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+                </property>
+                <property name="buttonSymbols">
+                 <enum>QAbstractSpinBox::NoButtons</enum>
+                </property>
+                <property name="showGroupSeparator" stdset="0">
+                 <bool>false</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="DataOffsetUnits">
+                <property name="text">
+                 <string>bytes</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
             </item>
            </layout>
           </item>
@@ -1097,13 +1078,6 @@ p, li { white-space: pre-wrap; }
             </item>
             <item row="0" column="0">
              <widget class="QLabel" name="DNPxLabel">
-              <property name="font">
-               <font>
-                <pointsize>10</pointsize>
-                <weight>75</weight>
-                <bold>true</bold>
-               </font>
-              </property>
               <property name="text">
                <string>Pixels</string>
               </property>
@@ -1111,13 +1085,6 @@ p, li { white-space: pre-wrap; }
             </item>
             <item row="1" column="0">
              <widget class="QLabel" name="DNFrLabel">
-              <property name="font">
-               <font>
-                <pointsize>10</pointsize>
-                <weight>75</weight>
-                <bold>true</bold>
-               </font>
-              </property>
               <property name="text">
                <string>Frames</string>
               </property>
@@ -1278,9 +1245,9 @@ p, li { white-space: pre-wrap; }
              </widget>
             </item>
             <item row="1" column="1">
-             <widget class="QLineEdit" name="ImpEstFilesize">
-              <property name="readOnly">
-               <bool>true</bool>
+             <widget class="QLabel" name="ImpEstFilesize">
+              <property name="textInteractionFlags">
+               <set>Qt::TextSelectableByMouse</set>
               </property>
              </widget>
             </item>
@@ -1295,9 +1262,9 @@ p, li { white-space: pre-wrap; }
              </widget>
             </item>
             <item row="0" column="1">
-             <widget class="QLineEdit" name="ImpActualFilesize">
-              <property name="readOnly">
-               <bool>true</bool>
+             <widget class="QLabel" name="ImpActualFilesize">
+              <property name="textInteractionFlags">
+               <set>Qt::TextSelectableByMouse</set>
               </property>
              </widget>
             </item>
@@ -1311,15 +1278,11 @@ p, li { white-space: pre-wrap; }
               <height>16</height>
              </size>
             </property>
-            <property name="font">
-             <font>
-              <pointsize>10</pointsize>
-              <weight>75</weight>
-              <bold>true</bold>
-             </font>
+            <property name="role" stdset="0">
+             <string>heading</string>
             </property>
             <property name="text">
-             <string>Dataset Info from Metadata</string>
+             <string>Dataset info from metadata</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>

@@ -31,30 +31,43 @@ def importCallbacks(self):
             if (self.DetrMode.currentData() == "PrvwMod") and (self.P.DetrMode != ""):
                 self.DetrMode.setCurrentIndex(self.DetrMode.findData(self.P.DetrMode))
 
-        case self.ImportWindow.ImportDataButton | self.PreviewButton:  # When the "Import Data" or "Preview" button is pressed
+        case self.ImportWindow.ImportDataButton:  # Import data
             self.T.Preview = D()
             if not os.path.exists(self.ImportWindow.ImpFilePath.text()):
                 notifDLG(self, self.ImportWindow, 'warn', 'The entered file path is invalid!', 'Invalid File!')
             elif self.ImportWindow.ImpDataType.currentData() == "unknown":
                 notifDLG(self, self.ImportWindow, 'warn', 'Select the correct data type!', 'Select Data Type!')
             else:
-                if self.sender() == self.ImportWindow.ImportDataButton:  # Import data
-                    in_memory = self.ImportWindow.ImpMemType.currentIndex() == 0
-                    if in_memory and (self.T.EstMem or 0) > self.C.MemTot:
-                        sel = notifDLG(self, self.ImportWindow, 'quest',
-                                       f"The dataset needs about {self.T.EstMem / 1024**3:.1f} GiB, more than this "
-                                       f"computer's {self.C.MemTot / 1024**3:.1f} GiB of memory. Consider a partial "
-                                       "(cropped, binned or sampled) import.", 'Size Exceeds System Memory!',
-                                       ["Import anyway", "Cancel"])
-                        if not str(sel or "").startswith("Import"):
-                            return
-                    self.ImportWindow.hide()
-                    unloadData(self, self.ImportWindow.ImpKeepP.isChecked())
-                    self.D = gatherImportOptions(self, False)
-                    self.T.prev_D = self.D  # Backup current `self.D`
-                    importData(self)
-                else:  # Preview
-                    self.T.Preview = gatherImportOptions(self, True)
+                in_memory = self.ImportWindow.ImpMemType.currentIndex() == 0
+                if in_memory and (self.T.EstMem or 0) > self.C.MemTot:
+                    sel = notifDLG(self, self.ImportWindow, 'quest',
+                                   f"The dataset needs about {self.T.EstMem / 1024**3:.1f} GiB, more than this "
+                                   f"computer's {self.C.MemTot / 1024**3:.1f} GiB of memory. Consider a partial "
+                                   "(cropped, binned or sampled) import.", 'Size Exceeds System Memory!',
+                                   ["Import anyway", "Cancel"])
+                    if not str(sel or "").startswith("Import"):
+                        return
+                self.ImportWindow.hide()
+                unloadData(self, self.ImportWindow.ImpKeepP.isChecked())
+                self.D = gatherImportOptions(self, False)
+                self.T.prev_D = self.D  # Backup current `self.D`
+                importData(self)
 
         case self.SettingsWindow.SwapDfrnXY | self.SettingsWindow.SwapRealXY:  # Refresh axes settings etc when dimensions swapped
-            prepareData(self, keep_beam=self.sender() is self.SettingsWindow.SwapRealXY)
+            prepareData(self, keep_beam=self.sender() is self.SettingsWindow.SwapRealXY, keep_mode=True)
+
+
+def previewImportOptions(self, warn: bool = True):
+    """The Import window's options for previewing a frame (stored in ``self.T.Preview``), or None when
+    the file path is invalid or the data type is unknown (with *warn*, a message says which)."""
+    self.T.Preview = D()
+    if not os.path.exists(self.ImportWindow.ImpFilePath.text()):
+        if warn:
+            notifDLG(self, self.ImportWindow, 'warn', 'The entered file path is invalid!', 'Invalid File!')
+        return None
+    if self.ImportWindow.ImpDataType.currentData() == "unknown":
+        if warn:
+            notifDLG(self, self.ImportWindow, 'warn', 'Select the correct data type!', 'Select Data Type!')
+        return None
+    self.T.Preview = gatherImportOptions(self, True)
+    return self.T.Preview

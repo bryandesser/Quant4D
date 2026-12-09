@@ -39,7 +39,7 @@ def test_floating_by_default(app):
 
 def test_group_collects_the_shown_windows_of_one_space(win, qapp):
     group = _group(win, qapp)
-    assert _tabs(group) == ["RealMask", "Real"]                 # the app's image order
+    assert _tabs(group) == ["Real", "RealMask"]                 # the image first, then its mask
     assert group.isVisible() and group.windowTitle() == "Real-space images"
     assert not win.Fig.Real.isWindow() and win.Fig.Real.isVisible()
     assert win.Fig.Dfrn.isWindow() and win.Fig.Dfrn.isVisible()     # the other space keeps floating
@@ -53,7 +53,7 @@ def test_show_hide_and_activate_go_through_the_group(win, qapp):
     assert not win.actionShow_Real_Space_Mask.isChecked()
     win.actionShow_Real_Space_Mask.trigger()                        # the Window menu shows it again
     qapp.processEvents()
-    assert _tabs(group) == ["RealMask", "Real"] and win.actionShow_Real_Space_Mask.isChecked()
+    assert _tabs(group) == ["Real", "RealMask"] and win.actionShow_Real_Space_Mask.isChecked()
     win.Fig.RealMask.activateWindow()
     assert group.tabs.currentWidget() is win.Fig.RealMask
     win.Fig.Real.activateWindow()
@@ -88,7 +88,7 @@ def test_tear_off_and_back(win, qapp):
     qapp.processEvents()
     assert not fig.isVisible() and not fig.isWindow() and "Real" not in group.torn
     fig.show()
-    assert _tabs(group) == ["RealMask", "Real"]
+    assert _tabs(group) == ["Real", "RealMask"]
 
 
 def _press_drag_release(bar, index, to):
@@ -150,7 +150,7 @@ def test_images_still_draw_in_tabs(win, qapp):
     win.Fig.Real.canvas.draw()
     assert win.Fig.Real.scaleBar.label                               # the scale bar draws inside the tab
     win.Fig.Real.toolbar.set_message("x=1, y=2\n3")
-    assert win.Fig.Real.statusBar().currentMessage() == "x=1, y=2  3"
+    assert win.Fig.Real.toolbar.readout.text() == "x=1, y=2  3"
 
 
 def test_group_both_spaces(win, qapp):

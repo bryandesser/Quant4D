@@ -3,6 +3,7 @@ diffraction Pattern dropdown and cursor readout in the status bar, the histogram
 mask-opacity reset button, the rotation icons removed."""
 import numpy as np
 import pytest
+from PyQt5 import QtWidgets as qtw
 from matplotlib.backend_bases import MouseEvent
 from PyQt5 import QtCore as qtc
 
@@ -27,11 +28,12 @@ class TestCalibrationsInWindowsTab:
             assert sw.DfrnWindowTab.isAncestorOf(getattr(sw, name)), name
         for name in ("RsStep", "RsUnits", "ScaleBarReal"):
             assert sw.RealWindowTab.isAncestorOf(getattr(sw, name)), name
-        # detector coordinate options back in Misc (Bryan, 2026-11-20: the two tabs look alike)
+        # detector coordinate options: not in the Windows tabs (Bryan, 2026-11-20: the two tabs look alike);
+        # on the Custom Detectors page, the only mode that uses them (UI modernisation, Phase 3)
         for name in ("DCSys", "DCPos"):
-            assert sw.MiscTab.isAncestorOf(getattr(sw, name)), name
+            assert app.CustomDetectorTab.isAncestorOf(getattr(sw, name)), name
+            assert not sw.WindowsTab.isAncestorOf(getattr(sw, name)), name
         assert not sw.DCUnit.isVisible()            # the units come from the Scale dropdown (2026-11-20c)
-        assert not sw.MiscTab.isAncestorOf(sw.RsStep)
 
     def test_rotation_icons_gone(self, app):
         sw = app.SettingsWindow
@@ -59,18 +61,33 @@ class TestCalibrationsInWindowsTab:
         assert w.Fig.Dfrn.scaleBar.label.endswith(" mrad")
 
 
-class TestStatusBar:
-    def test_pattern_dropdown_in_the_status_bar(self, loaded_app):
+class TestImageWindowChrome:
+    """One row under the image (UI modernisation, Phase 4).  The Pattern dropdown went behind ">>" when it
+    shared the toolbar with the readout (2026-11-20): it now comes first, and the readout only takes the
+    width left over, so navigation buttons overflow before the dropdown does."""
+
+    def test_pattern_dropdown_first_in_the_toolbar(self, loaded_app):
         fig = loaded_app.Fig.Dfrn
         combo = loaded_app.DfrnCombine
-        assert fig.statusBar().isAncestorOf(combo) and not fig.toolbar.isAncestorOf(combo)
-        assert not fig.toolbar.coordinates                  # no coordinate label to widen the toolbar
+        assert fig.toolbar.isAncestorOf(combo)
+        assert fig.toolbar.widgetForAction(fig.toolbar.actions()[0]) is combo
+        assert not fig.toolbar.coordinates                  # matplotlib's own label is not used
+
+    @pytest.mark.parametrize("width", [480, 220])
+    def test_pattern_dropdown_visible_on_narrow_windows(self, loaded_app, qapp, width):
+        fig = loaded_app.Fig.Dfrn
+        fig.show()
+        fig.setImageSize(width, width)
+        fig.toolbar.set_message("x=123, y=456\n1.234567e+03")       # a long readout must not push it out
+        qapp.processEvents()
+        assert loaded_app.DfrnCombine.isVisible()
 
     @pytest.mark.parametrize("id", ["Dfrn", "Real"])
-    def test_readout_goes_to_the_status_bar(self, loaded_app, qapp, id):
+    def test_readout_in_the_toolbar(self, loaded_app, qapp, id):
         fig = loaded_app.Fig[id]
         fig.toolbar.set_message("x=3, y=4\n1.5")
-        assert fig.statusBar().currentMessage() == "x=3, y=4  1.5"
+        assert fig.toolbar.readout.text() == "x=3, y=4  1.5"
+        assert fig.findChild(qtw.QStatusBar) is None, "no second row of chrome"
 
 
 class TestHistogramHandles:

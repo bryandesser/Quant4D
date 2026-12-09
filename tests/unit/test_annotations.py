@@ -294,13 +294,35 @@ class TestRectangleRotation:
     def test_rotation_cursor_shown_just_outside_a_corner(self, monkeypatch):
         import quant4d.annotationsClasses.interactiveRectangle as mod
         shown = []
-        monkeypatch.setattr(mod, "set_rotate_cursor", lambda canvas: shown.append(1))
+        monkeypatch.setattr(mod, "set_rotate_cursor", lambda canvas, *a: shown.append(a))
         corner = self.rect.handles.get_offsets()[2].copy()
         _hover(self.ax, just_outside(self.ax, corner, CENTRE))
         assert shown, "no rotation cursor"
         shown.clear()
         _hover(self.ax, CENTRE)                       # inside: move, not rotate
         assert not shown
+
+    def test_rotation_cursor_faces_the_corner_under_the_mouse(self, monkeypatch):
+        import quant4d.annotationsClasses.interactiveRectangle as mod
+        shown = []
+        monkeypatch.setattr(mod, "set_rotate_cursor", lambda canvas, angle=45.0: shown.append(angle))
+        c = self.ax.transData.transform(CENTRE)
+        for corner in self.rect.handles.get_offsets().copy():
+            shown.clear()
+            _hover(self.ax, just_outside(self.ax, corner, CENTRE))
+            k = self.ax.transData.transform(corner)
+            expected = np.degrees(np.arctan2(k[1] - c[1], k[0] - c[0]))
+            assert shown and abs((shown[-1] - expected + 180) % 360 - 180) < 3, (shown, expected)
+
+    def test_rotation_cursor_follows_the_drag(self, monkeypatch):
+        import quant4d.annotationsClasses.interactiveRectangle as mod
+        shown = []
+        monkeypatch.setattr(mod, "set_rotate_cursor", lambda canvas, angle=45.0: shown.append(angle))
+        corner = self.rect.handles.get_offsets()[2].copy()
+        start = just_outside(self.ax, corner, CENTRE)
+        _mouse(self.ax, start, turned(start, CENTRE, 90.0))
+        turned_by = abs((shown[-1] - shown[0] + 180) % 360 - 180)       # screen degrees (axes not square)
+        assert turned_by > 60, f"the cursor turned with the corner ({turned_by:.0f}°)"
 
     def test_resize_in_the_rotated_frame_keeps_the_opposite_corner(self):
         self.rect.rotation = 30.0
@@ -422,3 +444,72 @@ class TestShiftKeepsTheAspectRatio:
         start = e.handles.get_offsets()[handle].copy()
         _mouse(roi_ax, start, CENTRE + target, modifiers={"shift"})
         np.testing.assert_allclose(e.semiaxes, expected)
+
+
+# ---------------------------------------------------------------------------
+# The rotation cursor itself
+# ---------------------------------------------------------------------------
+class TestRotateCursor:
+    def test_sharp_and_turned(self, qapp):
+        from PyQt5 import QtGui as qtg
+        from quant4d.annotationsClasses import _geometry as g
+        a, b = g._make_rotate_cursor(45.0), g._make_rotate_cursor(-135.0)
+        assert a is not None and b is not None
+        pa, pb = a.pixmap(), b.pixmap()
+        assert pa.devicePixelRatio() >= 2, "drawn for high-DPI displays"
+        assert (a.hotSpot().x(), a.hotSpot().y()) == (16, 16)
+        ia, ib = pa.toImage(), pb.toImage()
+        assert ia != ib, "the cursor turns with the corner"
+
+        def inked_side(image):
+            """Mean position of the drawn (opaque) pixels relative to the centre, y down."""
+            w, h = image.width(), image.height()
+            pts = [(x, y) for y in range(0, h, 2) for x in range(0, w, 2)
+                   if qtg.QColor(image.pixel(x, y)).alpha() > 0 and image.pixelColor(x, y).alpha() > 128]
+            m = np.mean(pts, axis=0) - np.array([w / 2, h / 2])
+            return m
+        # the arc is centred inside the shape, so the drawing sits on the side away from the corner
+        ma, mb = inked_side(ia), inked_side(ib)
+        assert ma[0] < 0 and ma[1] > 0, ma          # corner up-right: drawing lies down-left of the hot spot
+        assert mb[0] > 0 and mb[1] < 0, mb
+
+    def test_cached_per_step(self, qapp):
+        from quant4d.annotationsClasses import _geometry as g
+
+        class Canvas:
+            def setCursor(self, c):
+                self.cursor = c
+        canvas = Canvas()
+        g.set_rotate_cursor(canvas, 44.0)
+        first = canvas.cursor
+        g.set_rotate_cursor(canvas, 46.0)
+        assert canvas.cursor is first, "angles in the same step share a cursor"
+        g.set_rotate_cursor(canvas, 90.0)
+        assert canvas.cursor is not first
+
+
+class TestEllipseRotation:
+    @pytest.fixture(autouse=True)
+    def setup(self, roi_ax):
+        from quant4d.annotationsClasses.interactiveEllipse import InteractiveEllipse
+        self.ax = roi_ax
+        self.e = InteractiveEllipse(self.ax, CENTRE, np.array([8.0, 4.0]))
+        self.e.connect()
+
+    def test_drag_just_outside_a_handle_only_rotates(self):
+        handle = self.e.handles.get_offsets()[0].copy()
+        start = just_outside(self.ax, handle, CENTRE)
+        _mouse(self.ax, start, turned(start, CENTRE, 30.0))
+        np.testing.assert_allclose(self.e.semiaxes, [8.0, 4.0])
+        assert self.e.rotation % 360 == pytest.approx(30.0, abs=1e-6)
+
+    def test_rotation_cursor_just_outside_a_handle(self, monkeypatch):
+        import quant4d.annotationsClasses.interactiveEllipse as mod
+        shown = []
+        monkeypatch.setattr(mod, "set_rotate_cursor", lambda canvas, angle=45.0: shown.append(angle))
+        handle = self.e.handles.get_offsets()[1].copy()
+        _hover(self.ax, just_outside(self.ax, handle, CENTRE))
+        assert shown, "no rotation cursor"
+        shown.clear()
+        _hover(self.ax, handle)                       # on the handle: resize, not the rotation cursor
+        assert not shown

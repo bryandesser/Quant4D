@@ -34,7 +34,7 @@ from matplotlib.patches import Polygon as MplPolygon
 from matplotlib.path import Path
 from PyQt5 import QtCore as qtc
 
-from ._geometry import corner_action, rotation_matrix, set_rotate_cursor, turn
+from ._geometry import corner_action, rotation_matrix, rotate_cursor_angle, set_rotate_cursor, turn
 
 
 class InteractivePolygon(qtc.QObject):
@@ -87,9 +87,10 @@ class InteractivePolygon(qtc.QObject):
                 return 'rotate'
         return 'translate' if inside else None
 
-    def _set_cursor(self, hit):
+    def _set_cursor(self, hit, event=None):
         if hit == 'rotate':
-            set_rotate_cursor(self.canvas)
+            angle = 45.0 if event is None else rotate_cursor_angle(self.axis, self.vertices.mean(axis=0), event)
+            set_rotate_cursor(self.canvas, angle)          # turned to wrap around the corner
         else:
             self.canvas.set_cursor(Cursors.POINTER if hit is None else
                                    Cursors.MOVE if hit == 'translate' else Cursors.HAND)
@@ -170,7 +171,7 @@ class InteractivePolygon(qtc.QObject):
             return
         self._press = (self.vertices.copy(), self.rotation, event.xdata, event.ydata)
         InteractivePolygon.lock = self
-        self._set_cursor(self._transform)
+        self._set_cursor(self._transform, event)
         # the companions (mask outline) are left out of the background too, or their old position
         # would stay painted there until the release
         for a in self._artists() + self._companionArtists():
@@ -186,7 +187,7 @@ class InteractivePolygon(qtc.QObject):
             if event.xdata is None or event.ydata is None or InteractivePolygon.lock is not None \
                     or not self.patch.get_visible():
                 return
-            self._set_cursor(self._hit(event))
+            self._set_cursor(self._hit(event), event)
             return
         if self._press is None or event.xdata is None or event.ydata is None:
             return
@@ -199,6 +200,7 @@ class InteractivePolygon(qtc.QObject):
             angle = turn(c, (xpress, ypress), now)
             self.vertices = c + (verts0 - c) @ rotation_matrix(angle).T
             self.rotation = rotation0 + angle
+            self._set_cursor('rotate', event)          # follows the corner round
         elif self._transform is not None and self._transform.startswith('vertex_'):
             self.vertices = verts0.copy()
             self.vertices[int(self._transform.split('_')[1])] += now - (xpress, ypress)

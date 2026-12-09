@@ -16,6 +16,7 @@ Requirements
 - **Pillow** ≥ 9.5
 - **psutil** ≥ 5.9
 - **superqt** ≥ 0.4
+- **QtAwesome** ≥ 1.3 (icons)
 
 GPU acceleration additionally requires PyTorch ≥ 2.0 with CUDA support
 (see :ref:`gpu-setup` below).

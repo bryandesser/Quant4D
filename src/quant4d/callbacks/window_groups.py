@@ -24,14 +24,32 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
-__all__ = ["GroupWindow", "TearOffTabBar", "spaceIds", "setGrouped", "connectWindowGroups"]
+__all__ = ["GroupWindow", "TearOffTabBar", "spaceIds", "keepOnScreen", "setGrouped", "connectWindowGroups"]
 
 SPACE_NAMES = {"Dfrn": "Diffraction", "Real": "Real-space"}
 
 
 def spaceIds(self, space: str) -> list:
-    """The image windows a group of *space* holds, in the app's image order (not Preview/ColorWheel)."""
-    return [id for id, sp in zip(self.G.ImgID, self.G.ImgSpace) if sp == space and self.Fig[id] is not None]
+    """The image windows a group of *space* holds (not Preview/ColorWheel), in tab order: the space's own
+    image first (the diffraction pattern, the real-space image), then its mask, then the rest in the
+    app's image order."""
+    ids = [id for id, sp in zip(self.G.ImgID, self.G.ImgSpace) if sp == space and self.Fig[id] is not None]
+    first = [id for id in (space, space + "Mask") if id in ids]
+    return first + [id for id in ids if id not in first]
+
+
+def keepOnScreen(window) -> None:
+    """Move *window* so its frame (title bar included) is inside its screen's available area, as far as
+    it fits: a title bar above the top of the screen cannot be grabbed to move the window back."""
+    screen = window.screen()
+    if screen is None:
+        return
+    avail, frame = screen.availableGeometry(), window.frameGeometry()
+    dx = max(0, avail.left() - frame.left()) or min(0, avail.right() - frame.right())
+    dy = min(0, avail.bottom() - frame.bottom())          # up, if it fits below the top
+    dy = max(dy, avail.top() - frame.top())               # never above the top
+    if dx or dy:
+        window.move(window.pos() + qtc.QPoint(dx, dy))
 
 
 class TearOffTabBar(qtw.QTabBar):
@@ -158,7 +176,9 @@ class GroupWindow(qtw.QMainWindow):
             qtw.QMainWindow.show(fig)
         else:
             self._insertTab(fig)
-            qtw.QMainWindow.show(self)
+            if not qtw.QMainWindow.isVisible(self):
+                qtw.QMainWindow.show(self)
+                keepOnScreen(self)
         fig._syncMenuAction(True)
 
     def hideMember(self, fig) -> None:
@@ -199,6 +219,7 @@ class GroupWindow(qtw.QMainWindow):
         else:
             fig.resize(size)
         qtw.QMainWindow.show(fig)
+        keepOnScreen(fig)
         fig._syncMenuAction(True)
         if self.tabs.count() == 0:
             qtw.QMainWindow.hide(self)
@@ -206,26 +227,43 @@ class GroupWindow(qtw.QMainWindow):
     # ------------------------------------------------------------------ whole group
     def adopt(self) -> None:
         """Move this space's windows in: shown ones as tabs, the others parked."""
-        first = None
+        first = None                    # (client geometry, image size) of the first shown image
         for id in self.members:
             fig = self.app.Fig[id]
             shown = qtw.QMainWindow.isVisible(fig)
             self.saved[id] = fig.geometry()
             if shown and first is None:
-                first = fig.frameGeometry()
+                first = (fig.geometry(), fig.imageSize())
             fig.group = self
             if shown:
                 self._insertTab(fig)
             else:
                 self._park(fig)
         if first is not None:
-            bar = self.tabs.tabBar()
-            self.setGeometry(first.adjusted(0, 0, 0, bar.sizeHint().height() if bar is not None else 0))
+            geometry, image = first
+            self.setGeometry(geometry)              # where the first image was (its client area)
             qtw.QMainWindow.show(self)
+            self.fitImage(image)
+            keepOnScreen(self)
         else:
             self.resize(self.app.Fig[self.members[0]].size())
         for id in self.members:
             self.app.Fig[id].windowTitleChanged.connect(self._retitle)
+
+    def fitImage(self, image: qtc.QSize) -> None:
+        """Resize the group so the current tab's image area is *image* (the size it had as a window):
+        the tab bar comes on top, and the image keeps its aspect ratio (no black bars)."""
+        fig = self.tabs.currentWidget()
+        if fig is None:
+            return
+        for _ in range(3):
+            for lay in (self.layout(), fig.layout()):
+                if lay is not None:
+                    lay.activate()
+            have = fig.canvas.size()
+            if have == image:
+                break
+            self.resize(self.width() + image.width() - have.width(), self.height() + image.height() - have.height())
 
     def _retitle(self, title: str) -> None:
         fig = self.sender()

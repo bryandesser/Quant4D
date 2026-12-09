@@ -41,10 +41,10 @@ class TestRawImport:
         qapp.processEvents()
         assert app.T.EstSize == app.T.FileSize == sample_raw_file.stat().st_size
         assert iw.ImpEstFilesize.text(), "estimated size not shown"
-        assert "0, 128, 0" in iw.ImpEstFilesize.styleSheet(), "a matching estimate is shown in green"
+        assert iw.ImpEstFilesize.property("state") == "ok", "a matching estimate is shown in green"
         iw.DNFrY.setValue(SCAN_Y + 1)
         qapp.processEvents()
-        assert app.T.EstSize > app.T.FileSize and "255, 0, 0" in iw.ImpEstFilesize.styleSheet()
+        assert app.T.EstSize > app.T.FileSize and iw.ImpEstFilesize.property("state") == "error"
 
     def test_scan_size_from_file_name(self, app, qapp, sample_raw_file):
         """The fixture file is named ..._x6_y4.raw; the scan size is taken from it."""
@@ -74,7 +74,7 @@ class TestHDF5Import:
         assert iw.ImpDataType.currentData() == "f4"
         qapp.processEvents()
         assert app.T.EstSize == app.T.FileSize == path.stat().st_size
-        assert "0, 128, 0" in iw.ImpEstFilesize.styleSheet(), "a matching estimate is shown in green"
+        assert iw.ImpEstFilesize.property("state") == "ok", "a matching estimate is shown in green"
         for label in (iw.ImpEstFilesize, iw.ImpActualFilesize):         # bytes and GiB, as MATLAB
             assert "bytes" in label.text() and "GiB" in label.text() and " GB" not in label.text()
 
@@ -110,10 +110,16 @@ class TestPreviewDisplayControls:
         assert sw.SettingsTabGroup.currentWidget() is sw.DisplayTab
         assert app.ImportWindow.isVisible()
 
-    def test_first_import(self, app, qapp):
+    def test_first_import(self, app, qapp, sample_raw_file):
+        from conftest import open_for_preview
         assert app.DetrMode.currentData() == "PrvwMod"
         app.SettingsWindow.hide()
+        app.ImportWindow.ImpFilePath.setText("")
         app.ShowImportWdw.trigger()
+        qapp.processEvents()
+        assert not app.SettingsWindow.isVisible(), "no file yet: the display settings wait"
+        open_for_preview(app, qapp, sample_raw_file)
+        app.PvTL.click()                    # a frame in the Preview window brings them up
         qapp.processEvents()
         self._check(app)
 
@@ -214,6 +220,6 @@ class TestDisplayAfterImport:
             getattr(iw, name).setValue(val)
         qapp.processEvents()
         assert app.SettingsWindow.DispImage.currentData() == "Preview"
-        app.PreviewButton.click()
+        app.PvTL.click()                # a position button shows the frame
         qapp.processEvents()
         assert app.A.hist is not None and "avg" in app.SettingsWindow.ImStatsNotes.toPlainText()

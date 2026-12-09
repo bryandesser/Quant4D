@@ -11,6 +11,7 @@ from .appClass import *
 import matplotlib
 from .utils import isDiffToPrev
 from .signals import all_signals_blocked, signals_blocked  # noqa: E402
+from ..gui.theme import tokens  # noqa: E402
 
 
 def displayCallbacks(self, source=None):
@@ -47,11 +48,8 @@ def displayCallbacks(self, source=None):
 
         case self.SettingsWindow.DispLock:  # Lock "current" image
             # Change dropdown color if locked
-            if self.SettingsWindow.DispLock.isChecked():
-                backgroundStyle = "background:rgb(255,204,127.5);"  # orange
-            else:
-                backgroundStyle = ""  # default
-            self.SettingsWindow.DispImage.setStyleSheet(backgroundStyle)
+            from ..gui.theme import set_state
+            set_state(self.SettingsWindow.DispImage, "locked" if self.SettingsWindow.DispLock.isChecked() else None)
 
         case self.SettingsWindow.DispVecField:
             fig.vecField = self.SettingsWindow.DispVecField.currentData()  # Vector field
@@ -180,8 +178,9 @@ def plotImage(self, id):
     im = np.ma.masked_invalid(np.asarray(fig.Image, dtype=np.float64))  # float64: a float32 range can overflow
 
     # get image min and max values and resultant range, ignore NaN and +/- Inf
-    minVal = im.min()
-    maxVal = im.max()
+    # NaN (not numpy's masked constant) when no value is finite, e.g. the wrong byte order
+    minVal = float(im.min()) if im.count() else np.nan
+    maxVal = float(im.max()) if im.count() else np.nan
     intensityRange = maxVal - minVal
 
     # Brightness between -0.5 and 0.5; Contrast between -Inf and 0.5
@@ -236,14 +235,19 @@ def plotImage(self, id):
     # Plot mask opacity on non-mask/non-preview image; maskOpa is in percent (i.e. 50 => 50%)
     if fig.type not in ["Mask", "Preview"]:
         mask = self.Fig[fig.space + "Mask"].Image  # should be a logical mask
-        self.ImageAx[id].set_alpha((1 - fig.maskOpa / 100) * (1 - mask.astype(bool)) + mask.astype(bool))
+        if mask is not None and np.shape(mask) == np.shape(disp)[:2]:     # not a stale one (X/Y just swapped)
+            self.ImageAx[id].set_alpha((1 - fig.maskOpa / 100) * (1 - mask.astype(bool)) + mask.astype(bool))
+        else:       # (an array: matplotlib cannot go from an alpha array back to None)
+            self.ImageAx[id].set_alpha(np.ones(np.shape(disp)[:2]))
 
     # Shade CoM/DPC Phase with Magnitude
-    if id == "CoMPhMag":
+    if id == "CoMPhMag" and self.Fig.CoMMag.Image is not None \
+            and np.shape(self.Fig.CoMMag.Image) == np.shape(fig.Image):   # (a swap of X/Y redraws it next)
         # work on a copy so the stored CoM magnitude image is not rescaled in place
         CoMMagNorm = self.Fig.CoMMag.Image - np.nanmin(self.Fig.CoMMag.Image)
         CoMMagNorm = CoMMagNorm / max(np.nanmax(CoMMagNorm), np.finfo(np.float32).eps)
-        self.ImageAx.CoMPhMag.set_alpha(self.ImageAx.CoMPhMag.get_alpha() * CoMMagNorm)
+        alpha = self.ImageAx.CoMPhMag.get_alpha()
+        self.ImageAx.CoMPhMag.set_alpha(CoMMagNorm if alpha is None else alpha * CoMMagNorm)
 
     plotVectorField(self, id)  # Plot vector field, if selected #TODO
 
@@ -281,13 +285,18 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
     # Update histogram skip if image unchanged
     image_changed = isDiffToPrev(self, 'im', im)
     if image_changed:
-        if im.mask.any():
+        finite = im.compressed().astype(np.float64)      # float64: a float32 sum can overflow
+        if finite.size == 0:
+            nanwarn = "All NaN/Inf"                       # e.g. data read with the wrong byte order
+        elif im.mask.any():
             nanwarn = "Contains NaN/Inf"
         else:
             nanwarn = ""
+        # from the finite values: nanmean/nanstd of a fully masked array fail (read-only result)
+        avg, std, total = (finite.mean(), finite.std(), finite.sum()) if finite.size else (np.nan,) * 3
         self.SettingsWindow.ImStatsNotes.setPlainText(
             "min:{:< 14.7g}\tavg:{:< 14.7g}\nmax:{:< 14.7g}\tstd:{:< 14.7g}\nsum:{:< 14.7g}\t{:s}".format(
-                minVal, np.nanmean(im), maxVal, np.nanstd(im), np.nansum(im), nanwarn))
+                minVal, avg, maxVal, std, total, nanwarn))
 
         # clear the histogram (and its box: cla() removes the box's artists, so it is recreated)
         hax = self.SettingsWindow.HistAxes.axes
@@ -308,6 +317,7 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
             values = np.zeros(1)
         binCounts, binEdges = np.histogram(values, bins=128)
         self.A.hist = hax.stairs(binCounts, binEdges, fill=True, facecolor="C0", edgecolor="k", linewidth=0.5)
+        styleHistogram(self)
 
         # Set histogram limits, with a margin so the edges of the default display window (the data
         # range) sit inside the axes, where they can be grabbed
@@ -408,14 +418,16 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
         span = limitHigh - limitLow
         ramp = (x - limitLow) / span if span > 0 else np.zeros_like(x)   # a flat image has no ramp
         y0, y1 = self.SettingsWindow.HistAxes.axes.get_ylim()
-        self.A.histGamma, = self.SettingsWindow.HistAxes.axes.plot(x, ramp**fig.gamma * (y1 - y0) + y0, color='k')
+        self.A.histGamma, = self.SettingsWindow.HistAxes.axes.plot(x, ramp**fig.gamma * (y1 - y0) + y0,
+                                                                     color=tokens()["ink"])
         self.A.histBox.set_gamma(fig.gamma, y0, y1)        # its handle sits on the curve
 
         # Print display limits on the histogram
         textstr = "High:{:< 9.2e}\nLow:{:< 9.2e}".format(limitHigh, limitLow)
 
         # these are matplotlib.patch.Patch properties
-        props = dict(boxstyle='round', facecolor='wheat', alpha=0.5)
+        t = tokens()
+        props = dict(boxstyle='round', facecolor=t["field"], edgecolor=t["rule"], alpha=0.85)
 
         # place a text box in upper left in axes coords
         self.A.histNote = self.SettingsWindow.HistAxes.axes.text(
@@ -424,6 +436,7 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
             textstr,
             transform=self.SettingsWindow.HistAxes.axes.transAxes,     # was the image axes' transform
             fontsize=10,
+            color=t["ink"],
             verticalalignment='top',
             bbox=props)  # , font="Courier")
 
@@ -567,3 +580,26 @@ def updateImagesCallbacks(self):
             # Trigger real-space ROI callbacks
             if self.DetrMode.currentData() != "PrvwMod":
                 realSpaceROICallbacks(self)
+
+
+def styleHistogram(self) -> None:
+    """The histogram's background, frame, outline, gamma curve and note in the theme's colours; called
+    when it is drawn and when the theme changes."""
+    t = tokens()
+    canvas = self.SettingsWindow.HistAxes
+    ax = canvas.axes
+    canvas.figure.set_facecolor(t["field"])
+    ax.set_facecolor(t["field"])
+    for spine in ax.spines.values():
+        spine.set_edgecolor(t["rule"])
+    if self.A.hist is not None:
+        self.A.hist.set_edgecolor(t["ink"])
+    if self.A.histGamma is not None:
+        self.A.histGamma.set_color(t["ink"])
+    if self.A.histNote is not None:
+        self.A.histNote.set_color(t["ink"])
+        box = self.A.histNote.get_bbox_patch()
+        if box is not None:
+            box.set_facecolor(t["field"])
+            box.set_edgecolor(t["rule"])
+    canvas.figure.canvas.draw_idle()

@@ -144,7 +144,7 @@ class TestComEntry:
         assert not fresh.P.ScanDirInit
         set_mode(fresh, qapp, mode)
         assert calls and fresh.P.ScanDirInit                        # aligned: no orange highlight
-        assert fresh.C.WarnC.name() not in fresh.comControls.styleSheet()
+        assert fresh.comControls.property("state") != "attention"
         set_mode(fresh, qapp, "AnnMod")
         set_mode(fresh, qapp, mode)
         assert len(calls) == 1                                       # only the first visit
@@ -184,7 +184,7 @@ class TestROIMenu:
         w = ellipse
         roi = w.A.RealROI["Real"]
         menu = roiMenu(w, roi)
-        aspect, circle = menu.actions()
+        aspect, circle = menu.actions()[:2]
         assert (aspect.text(), circle.text()) == ("Fix aspect ratio", "Fix circle")
         aspect.setChecked(True)
         assert all(r.keep_aspect for r in w.A.RealROI.values())

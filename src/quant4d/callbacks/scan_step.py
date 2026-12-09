@@ -113,8 +113,8 @@ def scanStepChanged(self) -> None:
     sw.RsStep.setEnabled(units != "pixels")
     self.D.ScanStep, self.D.ScanUnits = step, units
     self.D.ScanStepFile = step / max(1, self.D.FrD)
-    from .import_io import getImportInfo  # noqa: E402
-    sw.DataInfo.setPlainText(getImportInfo(self))
+    from .datasetOptCallbacks import showDatasetInfo  # noqa: E402
+    showDatasetInfo(self)
     from .save_export import refreshExportNotes  # noqa: E402
     refreshExportNotes(self)
     from .scale_bar import refreshScaleBars  # noqa: E402

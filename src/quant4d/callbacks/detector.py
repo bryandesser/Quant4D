@@ -4,7 +4,7 @@ import sys
 import traceback
 import numpy as np
 import re
-from .menus import showPreviewDisplayControls
+from .menus import hasImportFile, showPreviewDisplayControls
 from .window_manager import setPreviewTabs
 from PyQt5 import QtWidgets as qtw
 from PyQt5 import QtCore as qtc
@@ -82,10 +82,7 @@ def detectorModeCallbacks(self):
                 # self.Fig[ii].ax.cla()
                 self.Fig[ii].canvas.draw_idle()
 
-    # Enable/Disable CoM/DPC related buttons/images (and the Window menu's Center of Mass items)
-    for btn in self.G.CoM_btns:
-        btn.setEnabled(dmod in ["CoMMod", "DPCMod"])
-    syncCoMActions(self)
+    syncModeControls(self)          # CoM/DPC buttons, Window menu items, bandpass, vector field
 
     # a locked display selection survives the mode change (if the image is still listed)
     locked_id = self.SettingsWindow.DispImage.currentData() if self.SettingsWindow.DispLock.isChecked() else None
@@ -131,7 +128,8 @@ def detectorModeCallbacks(self):
             # Hide other UIs
             setPreviewTabs(self, True)
 
-            self.Fig.Preview.show()
+            if hasImportFile(self):             # nothing to preview until a file is chosen
+                self.Fig.Preview.show()
             showPreviewDisplayControls(self)    # brightness/contrast/gamma pop up with the importer
         else:
             self.P.DetrMode = self.DetrMode.currentData()  # Note current mode
@@ -165,16 +163,12 @@ def detectorModeCallbacks(self):
         with signals_blocked(self.SettingsWindow.DispImage):
             self.SettingsWindow.DispImage.setCurrentIndex(self.SettingsWindow.DispImage.findData(locked_id))
 
-    from .plotting import updateVecFieldUI  # noqa: E402
-    updateVecFieldUI(self)          # vector fields only in CoM/DPC modes
+    syncModeControls(self)          # again: the display selection changed above (vector field)
 
     # hide custom mask maths tab
     self.SettingsWindow.SettingsTabGroup.setTabVisible(
         self.SettingsWindow.SettingsTabGroup.indexOf(
             self.SettingsWindow.MathTab), False)
-
-    from .annularDetectorCallbacks import placeAnnStep  # noqa: E402
-    placeAnnStep(self, dmod)        # Annular Integration Step: Alignment tab, or the annular tab
 
     match dmod:
         case "PrvwMod":
@@ -241,10 +235,9 @@ def detectorModeCallbacks(self):
             virtualApertureCallbacks(self)
         case "CustMod":
             self.DfrnDetrTabGroup.setCurrentIndex(4)
-            self.SettingsWindow.SettingsTabGroup.setTabVisible(
-                self.SettingsWindow.SettingsTabGroup.indexOf(
-                    self.SettingsWindow.MathTab), True)
             customDetectorCallbacks(self, source=self.DetrMode)
+            from .customDetectorCallbacks import syncMathTab  # noqa: E402
+            syncMathTab(self)                   # the Math tab, if there is a Math mask
             self.Fig.DfrnMask.activateWindow()
 
     enableWindows(self, True)
@@ -304,3 +297,22 @@ def customDetectorCallbacks(self, source=None):
     """Custom detector mode; implemented in :mod:`callbacks.customDetectorCallbacks`."""
     from .customDetectorCallbacks import customDetectorCallbacks as _custom  # noqa: E402
     _custom(self, source=source if source is not None else self.sender())
+
+
+def syncModeControls(self) -> None:
+    """Controls that apply only in CoM/DPC modes (the CoM/DPC image buttons and Window menu items, the
+    iCoM/dCoM bandpass filter, the vector-field overlay) enabled for the current mode.  Run on every
+    mode change and once at startup (the app opens in Import Preview without a mode change)."""
+    dmod = self.DetrMode.currentData()
+    com = dmod in ("CoMMod", "DPCMod")
+    for btn in self.G.CoM_btns:
+        btn.setEnabled(com)
+    if com:                         # the Settings window names the images as the mode does (like its buttons)
+        sw = self.SettingsWindow
+        dpc = dmod == "DPCMod"
+        sw.ShowWdwCoMLabel.setText("DPC" if dpc else "Center of Mass")
+        sw.BandpassFilterBox.setTitle("iDPC / dDPC bandpass filter" if dpc else "iCoM / dCoM bandpass filter")
+    syncCoMActions(self)
+    self.SettingsWindow.BandpassFilterBox.setEnabled(com)
+    from .plotting import updateVecFieldUI  # noqa: E402
+    updateVecFieldUI(self)          # vector fields only on real-space images in CoM/DPC modes

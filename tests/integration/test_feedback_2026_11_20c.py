@@ -30,12 +30,12 @@ def test_image_windows_start_beside_settings_at_the_top(app, qapp, sample_raw_fi
     assert F.Dfrn.frameGeometry().top() <= top + 5 and F.Real.frameGeometry().top() <= top + 5
     # the others staggered behind the primary image of their column, each one step further out
     from quant4d.callbacks.window_manager import STAGGER
-    for space in ("Dfrn", "Real"):
-        corners = [(F[id].x(), F[id].y()) for id in STAGGER[space]]
-        assert len(set(corners)) == len(corners), space                             # none hidden exactly
-        steps = np.diff(np.array(corners), axis=0)
-        assert (np.abs(steps[:, 0]) > 0).all(), space
-        assert (steps[:, 1] >= 0).all() and steps[0, 1] > 0, space
+    corners = [(F[id].x(), F[id].y()) for id in STAGGER["Real"]]
+    assert len(set(corners)) == len(corners)                                        # none hidden exactly
+    steps = np.diff(np.array(corners), axis=0)
+    assert (np.abs(steps[:, 0]) > 0).all()
+    assert (steps[:, 1] >= 0).all() and steps[0, 1] > 0
+    assert STAGGER["Dfrn"] == ("Dfrn",), "the masks open below their images instead"
     assert F.Dfrn.width() == F.Real.width() and sw.WdwWDfrn.value() == sw.WdwWReal.value()
     moved = F.Real.geometry().translated(40, 40)
     F.Real.setGeometry(moved)
@@ -193,7 +193,7 @@ def test_polygon_outline_moves_with_the_drag(cust, qapp):
 class TestCentreAxis:
     def test_button(self, cust, qapp):
         assert cust.CDAxis.isCheckable() and cust.CDAxis.toolTip() and cust.CDAxis.isVisible()
-        assert cust.CDAxis.geometry().bottom() <= cust.CDMirror.geometry().top()     # just above Mirror
+        assert cust.CDAxis.geometry().right() <= cust.CDMirror.geometry().left()     # just before Mirror
         cmask = _new(cust, qapp, "CDNewCircle")
         assert cust.CDAxis.isEnabled() and not cust.CDAxis.isChecked() and cmask.axis is None
 
@@ -377,7 +377,7 @@ def test_set_size_is_the_display_area(loaded_app, qapp):
     qapp.processEvents()
     canvas = w.Fig.Real.canvas
     assert (canvas.width(), canvas.height()) == (150, 120)          # the image area itself
-    assert w.Fig.Real.width() > 150 and w.Fig.Real.height() > 120  # decorations on top
+    assert w.Fig.Real.width() == 150 and w.Fig.Real.height() > 120  # the toolbar under it (no side margins)
     sw.WdwWReal.setValue(140)
     sw.WdwHReal.setValue(140)
     sw.WdwSetAllReal.click()

@@ -5,7 +5,7 @@ from conftest import DET_X, DET_Y, SCAN_X, SCAN_Y, import_raw, set_mode
 
 
 class TestSettingsBesideMain:
-    def test_preview_opens_settings_beside_the_main_window(self, app, qapp, monkeypatch):
+    def test_preview_opens_settings_beside_the_main_window(self, app, qapp, monkeypatch, sample_raw_file):
         from PyQt5.QtCore import QRect
 
         class WideScreen:               # the headless screen is too narrow for two windows side by side
@@ -16,7 +16,9 @@ class TestSettingsBesideMain:
         sw = app.SettingsWindow
         sw.hide()
         sw.move(0, 0)                               # wherever Qt would put it (centred, under the importer)
-        app.ShowImportWdw.trigger()
+        from conftest import open_for_preview
+        open_for_preview(app, qapp, sample_raw_file)                    # Settings wait for a previewed frame
+        app.PvTL.click()
         qapp.processEvents()
         main, s = app.frameGeometry(), sw.frameGeometry()
         assert sw.isVisible()
@@ -122,6 +124,8 @@ class TestCoMWindowsWhenShown:
             w.ImageAx[id] = None
             for art in list(w.Fig[id].ax.images):
                 art.remove()
+            w.Fig[id].hide()                         # some come up with the mode; the button toggles
+            qapp.processEvents()
             getattr(w.SettingsWindow, f"Show{id}Wdw").click()
             qapp.processEvents()
             assert w.Fig[id].Image is not None, "not computed when asked for"
@@ -172,33 +176,40 @@ class TestVectorField:
 
 
 class TestPreviewTabs:
-    """Import Preview shows no Math (nor Misc/Info) settings tab and no Export tab; the app starts
+    """Import Preview shows no Math (nor Info) settings tab and no Export tab; the app starts
     in Preview mode without a mode change, which used to leave them all shown."""
 
     @staticmethod
     def _visible(app):
         sw, tabs = app.SettingsWindow, app.SettingsWindow.SettingsTabGroup
-        names = {"Math": sw.MathTab, "Misc": sw.MiscTab, "Info": sw.InfoTab}
+        names = {"Math": sw.MathTab, "Info": sw.InfoTab}
         out = {k: tabs.isTabVisible(tabs.indexOf(t)) for k, t in names.items()}
         out["Export"] = app.SaveWindow.SaveTabGroup.isTabVisible(app.SaveWindow.SaveTabGroup.indexOf(app.SaveWindow.ExportTab))
         return out
 
     def test_at_startup(self, app):
         assert app.DetrMode.currentData() == "PrvwMod"
-        assert self._visible(app) == {"Math": False, "Misc": False, "Info": False, "Export": False}
+        assert self._visible(app) == {"Math": False, "Info": False, "Export": False}
 
     def test_back_to_preview_from_custom_detectors(self, loaded_app, qapp):
         w = loaded_app
         set_mode(w, qapp, "CustMod")
+        w.CDNewMath.click()                     # the Math tab shows only with a Math mask
+        qapp.processEvents()
         assert self._visible(w)["Math"]
         w.ShowImportWdw.trigger()
         qapp.processEvents()
         try:
-            assert self._visible(w) == {"Math": False, "Misc": False, "Info": False, "Export": False}
+            assert self._visible(w) == {"Math": False, "Info": False, "Export": False}
         finally:
             w.ImportWindow.ImportCancelButton.click()
             qapp.processEvents()
         assert w.DetrMode.currentData() == "CustMod"
-        assert self._visible(w) == {"Math": True, "Misc": True, "Info": True, "Export": True}
+        assert self._visible(w) == {"Math": True, "Info": True, "Export": True}
         set_mode(w, qapp, "AnnMod")
         assert not self._visible(w)["Math"]
+        set_mode(w, qapp, "CustMod")
+        while w.A.Custom:                       # leave the shared window without masks
+            w.CDT.selectRow(0)
+            w.CDDelMask.click()
+        set_mode(w, qapp, "AnnMod")

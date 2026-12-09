@@ -16,77 +16,10 @@
     <verstretch>0</verstretch>
    </sizepolicy>
   </property>
-  <property name="font">
-   <font>
-    <pointsize>11</pointsize>
-   </font>
-  </property>
   <property name="windowTitle">
    <string>Form</string>
   </property>
   <layout class="QGridLayout" name="gridLayout">
-   <item row="2" column="1">
-    <spacer name="SavePanelHSpacer">
-     <property name="orientation">
-      <enum>Qt::Horizontal</enum>
-     </property>
-     <property name="sizeHint" stdset="0">
-      <size>
-       <width>40</width>
-       <height>20</height>
-      </size>
-     </property>
-    </spacer>
-   </item>
-   <item row="2" column="0">
-    <widget class="QPushButton" name="SaveExport">
-     <property name="font">
-      <font>
-       <pointsize>11</pointsize>
-       <weight>75</weight>
-       <bold>true</bold>
-      </font>
-     </property>
-     <property name="text">
-      <string>Save Images</string>
-     </property>
-    </widget>
-   </item>
-   <item row="0" column="0">
-    <widget class="QPushButton" name="SaveDirButton">
-     <property name="font">
-      <font>
-       <pointsize>11</pointsize>
-       <weight>75</weight>
-       <bold>true</bold>
-      </font>
-     </property>
-     <property name="text">
-      <string>Directory</string>
-     </property>
-    </widget>
-   </item>
-   <item row="0" column="1" colspan="2">
-    <widget class="QLineEdit" name="SaveDir">
-     <property name="text">
-      <string>/path/to/dataset</string>
-     </property>
-    </widget>
-   </item>
-   <item row="2" column="2">
-    <widget class="QPushButton" name="SaveCloseButton">
-     <property name="font">
-      <font>
-       <pointsize>11</pointsize>
-       <weight>75</weight>
-       <bold>true</bold>
-      </font>
-     </property>
-     <property name="text">
-      <string>Cancel</string>
-     </property>
-    </widget>
-   </item>
    <item row="1" column="0" colspan="3">
     <widget class="QTabWidget" name="SaveTabGroup">
      <property name="currentIndex">
@@ -140,21 +73,17 @@
        <item row="2" column="0" colspan="3">
         <widget class="QLabel" name="PrefixLabel">
          <property name="text">
-          <string>Include Annular Detector Angles in Filename</string>
+          <string>Include annular detector angles in file name</string>
          </property>
         </widget>
        </item>
        <item row="3" column="0" colspan="4">
         <widget class="QLabel" name="SaveImgListLabel">
-         <property name="font">
-          <font>
-           <pointsize>11</pointsize>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
+         <property name="role" stdset="0">
+          <string>heading</string>
          </property>
          <property name="text">
-          <string>Image(s) to be Saved</string>
+          <string>Images to save</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignCenter</set>
@@ -184,14 +113,14 @@
        <item row="3" column="4" colspan="2">
         <widget class="QCheckBox" name="SaveImgSelectAll">
          <property name="text">
-          <string>Select All</string>
+          <string>Select all</string>
          </property>
         </widget>
        </item>
        <item row="7" column="1" colspan="3">
         <widget class="QCheckBox" name="SaveImgPNGAnnot">
          <property name="text">
-          <string>w/ annotations, e.g. ROIs</string>
+          <string>with annotations (e.g. ROIs)</string>
          </property>
          <property name="checked">
           <bool>true</bool>
@@ -210,7 +139,7 @@
          <item>
           <widget class="QLabel" name="SaveImgPrefixLabel">
            <property name="text">
-            <string>Filename Prefix</string>
+            <string>File name prefix</string>
            </property>
           </widget>
          </item>
@@ -235,15 +164,11 @@
        </item>
        <item row="4" column="0" colspan="4">
         <widget class="QLabel" name="ExpNotesLabel">
-         <property name="font">
-          <font>
-           <pointsize>11</pointsize>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
+         <property name="role" stdset="0">
+          <string>heading</string>
          </property>
          <property name="text">
-          <string>Export Summary</string>
+          <string>Export summary</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignCenter</set>
@@ -316,7 +241,7 @@
          <item>
           <widget class="QGroupBox" name="ExpPxPart">
            <property name="title">
-            <string>Diffraction Partial  Export</string>
+            <string>Diffraction partial export</string>
            </property>
            <property name="checkable">
             <bool>true</bool>
@@ -399,13 +324,8 @@
             </item>
             <item row="0" column="0" colspan="3">
              <widget class="QLabel" name="EPxDLabel">
-              <property name="font">
-               <font>
-                <pointsize>11</pointsize>
-               </font>
-              </property>
               <property name="text">
-               <string>Binning Distance</string>
+               <string>Binning distance</string>
               </property>
              </widget>
             </item>
@@ -455,7 +375,7 @@
          <item>
           <widget class="QGroupBox" name="ExpFrPart">
            <property name="title">
-            <string>Real-space Partial Export</string>
+            <string>Real-space partial export</string>
            </property>
            <property name="checkable">
             <bool>true</bool>
@@ -505,13 +425,8 @@
             </item>
             <item row="0" column="0" colspan="3">
              <widget class="QLabel" name="EFrDLabel">
-              <property name="font">
-               <font>
-                <pointsize>11</pointsize>
-               </font>
-              </property>
               <property name="text">
-               <string>Sampling Interval</string>
+               <string>Sampling interval</string>
               </property>
              </widget>
             </item>
@@ -582,6 +497,61 @@
        </item>
       </layout>
      </widget>
+    </widget>
+   </item>
+   <item row="0" column="0" colspan="3">
+    <layout class="QHBoxLayout" name="SaveDirHGrid">
+     <item>
+      <widget class="QLabel" name="SaveDirLabel">
+       <property name="text">
+        <string>Folder</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLineEdit" name="SaveDir">
+       <property name="text">
+        <string>/path/to/dataset</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="SaveDirButton">
+       <property name="text">
+        <string>Browse…</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item row="2" column="0">
+    <spacer name="SavePanelHSpacer">
+     <property name="orientation">
+      <enum>Qt::Horizontal</enum>
+     </property>
+     <property name="sizeHint" stdset="0">
+      <size>
+       <width>40</width>
+       <height>20</height>
+      </size>
+     </property>
+    </spacer>
+   </item>
+   <item row="2" column="1">
+    <widget class="QPushButton" name="SaveExport">
+     <property name="role" stdset="0">
+      <string>primary</string>
+     </property>
+     <property name="text">
+      <string>Save Images</string>
+     </property>
+    </widget>
+   </item>
+   <item row="2" column="2">
+    <widget class="QPushButton" name="SaveCloseButton">
+     <property name="text">
+      <string>Cancel</string>
+     </property>
     </widget>
    </item>
   </layout>
