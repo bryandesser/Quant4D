@@ -190,6 +190,7 @@ def realSpaceROICallbacks(self):
                     roi.updatePoly.connect(
                         lambda *, _roi=roi: moveRealROI(roi_src=_roi)
                     )
+                    roi.rightClick.connect(lambda event, _roi=roi: showROIMenu(self, _roi, event))
                     self.A.RealROI[img_id] = roi
 
                 moveRealROI()
@@ -287,7 +288,7 @@ def realSpaceROICallbacks(self):
             if signal is not None:
                 signal.connect(lambda *, _roi=roi: moveRealROI(roi_src=_roi))
 
-            if typ in ('ellipse', 'rectangle'):
+            if typ in ('point', 'ellipse', 'rectangle'):
                 roi.rightClick.connect(lambda event, _roi=roi: showROIMenu(self, _roi, event))
 
             self.A.RealROI[img_id] = roi
@@ -492,43 +493,64 @@ def connectPatternCombine(self) -> None:
 
 
 def roiMenu(self, roi):
-    """The right-click menu of an ellipse or rectangle real-space ROI.
-
-    **Fix aspect ratio** keeps the current width:height (as holding Shift);
-    **Fix circle** / **Fix square** makes the sides equal and keeps them so.
-    Both apply to the ROI on every real-space window.
+    """The right-click menu of a real-space ROI: **Delete ROI** (back to Full Image) for every shape and,
+    for an ellipse or rectangle, **Fix aspect ratio** (keeps the current width:height, as holding Shift)
+    and **Fix circle** / **Fix square** (makes the sides equal and keeps them so).  Both apply to the ROI
+    on every real-space window.
     """
     from ..annotationsClasses.interactiveEllipse import InteractiveEllipse
-    rois = [r for r in self.A.RealROI.values() if type(r) is type(roi)]
-    equal_name = "Fix circle" if isinstance(roi, InteractiveEllipse) else "Fix square"
-    sides = roi.semiaxes if isinstance(roi, InteractiveEllipse) else roi.size
-    is_equal = bool(np.isclose(sides[0], sides[1]))
+    from ..annotationsClasses.interactiveRectangle import InteractiveRectangle
     menu = qtw.QMenu()
-    aspect = menu.addAction("Fix aspect ratio")
-    equal = menu.addAction(equal_name)
-    assert aspect is not None and equal is not None
-    aspect.setCheckable(True)
-    aspect.setChecked(roi.keep_aspect and not is_equal)
-    equal.setCheckable(True)
-    equal.setChecked(roi.keep_aspect and is_equal)
+    if isinstance(roi, (InteractiveEllipse, InteractiveRectangle)):
+        rois = [r for r in self.A.RealROI.values() if type(r) is type(roi)]
+        equal_name = "Fix circle" if isinstance(roi, InteractiveEllipse) else "Fix square"
+        sides = roi.semiaxes if isinstance(roi, InteractiveEllipse) else roi.size
+        is_equal = bool(np.isclose(sides[0], sides[1]))
+        aspect = menu.addAction("Fix aspect ratio")
+        equal = menu.addAction(equal_name)
+        assert aspect is not None and equal is not None
+        aspect.setCheckable(True)
+        aspect.setChecked(roi.keep_aspect and not is_equal)
+        equal.setCheckable(True)
+        equal.setChecked(roi.keep_aspect and is_equal)
 
-    def set_aspect(on):
-        for r in rois:
-            r.keep_aspect = bool(on)
+        def set_aspect(on):
+            for r in rois:
+                r.keep_aspect = bool(on)
 
-    def set_equal(on):
-        set_aspect(on)
-        if on:
-            roi.equalise()               # its update signal moves the copies on the other windows
+        def set_equal(on):
+            set_aspect(on)
+            if on:
+                roi.equalise()               # its update signal moves the copies on the other windows
 
-    aspect.toggled.connect(set_aspect)
-    equal.toggled.connect(set_equal)
+        aspect.toggled.connect(set_aspect)
+        equal.toggled.connect(set_equal)
+        menu.addSeparator()
+    delete = menu.addAction("Delete ROI")
+    assert delete is not None
+    delete.setToolTip("Remove this ROI from every real-space window (ROI shape: Full Image)")
+    delete.triggered.connect(lambda *_: deleteRealROI(self))
     return menu
 
 
+def deleteRealROI(self) -> None:
+    """Remove the real-space ROI: the ROI shape returns to Full Image (which redraws every window)."""
+    combo = self.RealROIShape
+    combo.setCurrentIndex(combo.findData("full"))
+
+
+def _onROI(roi, event) -> bool:
+    """Whether *event* is on *roi*: inside its outline or on one of its handles (a point ROI has already
+    checked this itself)."""
+    for artist in (getattr(roi, "patch", None), getattr(roi, "handles", None)):
+        if artist is not None and artist.get_visible() and artist.contains(event)[0]:
+            return True
+    return not hasattr(roi, "patch")
+
+
 def showROIMenu(self, roi, event) -> None:
-    """Pop up :func:`roiMenu` at the cursor for a right click on the ROI's image."""
-    if getattr(event, "inaxes", None) is not roi.axis:
+    """Pop up :func:`roiMenu` at the cursor for a right click on the ROI."""
+    if getattr(event, "inaxes", None) is not getattr(roi, "axis", event.inaxes) or not _onROI(roi, event):
         return
     self._roiMenu = roiMenu(self, roi)          # keep a reference while it is shown
     self._roiMenu.popup(qtg.QCursor.pos())

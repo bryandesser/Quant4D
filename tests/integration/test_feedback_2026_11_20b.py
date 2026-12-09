@@ -184,7 +184,7 @@ class TestROIMenu:
         w = ellipse
         roi = w.A.RealROI["Real"]
         menu = roiMenu(w, roi)
-        aspect, circle = menu.actions()
+        aspect, circle = menu.actions()[:2]
         assert (aspect.text(), circle.text()) == ("Fix aspect ratio", "Fix circle")
         aspect.setChecked(True)
         assert all(r.keep_aspect for r in w.A.RealROI.values())

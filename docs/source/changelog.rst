@@ -34,7 +34,13 @@ theme.  Every function is still there; some moved (listed below).
   buttons are toggles grouped by space (highlighted while their window is
   open), and a Diffraction / Real-space switch replaces the window-size tabs.
 - **Custom Detectors**: the details table uses the theme's colours (its text
-  was white until a cell was clicked); **Duplicate** sits beside Delete.
+  was white until a cell was clicked) and its cells are never highlighted; the
+  selected mask's row is outlined instead of filled, so its Label keeps the
+  mask colour; new masks get well-separated hues (random RGB could give two
+  masks the same-looking colour); **Duplicate** sits beside Delete.
+- **Real-space ROIs**: right-click a point, rectangle, ellipse or polygon ROI
+  for **Delete ROI** (back to Full Image).  The right-click menu now opens only
+  on the ROI itself.
 - **Image windows**: the image runs to the window edges; one toolbar along the
   bottom has Home, Back, Forward, Pan and Zoom (subplot, axis-editing and
   save buttons removed: the Save window saves images), the Pattern list

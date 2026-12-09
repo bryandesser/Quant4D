@@ -156,6 +156,7 @@ def connectCustomDetector(self):
     t.horizontalHeader().setSectionResizeMode(qtw.QHeaderView.ResizeToContents)
     t.horizontalHeader().setSectionResizeMode(_LABEL, qtw.QHeaderView.Stretch)
     t.setRowCount(0)
+    t.setItemDelegate(_SelectedRowDelegate(t))     # the label keeps its mask colour when selected
     t.itemSelectionChanged.connect(cb)
     t.itemChanged.connect(cb)
 
@@ -163,9 +164,43 @@ def connectCustomDetector(self):
     d.setColumnCount(3)
     d.verticalHeader().setVisible(False)
     d.horizontalHeader().setSectionResizeMode(qtw.QHeaderView.Stretch)
+    d.setSelectionMode(qtw.QAbstractItemView.NoSelection)     # numbers to edit, never highlighted
     d.setRowCount(0)
     d.itemChanged.connect(cb)
     _updateDetailsUI(self)
+
+
+class _SelectedRowDelegate(qtw.QStyledItemDelegate):
+    """Draws the selected mask's row with an outline and a faint tint instead of the selection colour,
+    so the Label cell still shows the mask's own colour."""
+
+    def paint(self, painter, option, index):
+        from ..gui.theme import tokens
+        opt = qtw.QStyleOptionViewItem(option)
+        selected = bool(opt.state & qtw.QStyle.StateFlag.State_Selected)
+        opt.state &= ~qtw.QStyle.StateFlag.State_Selected
+        opt.state &= ~qtw.QStyle.StateFlag.State_HasFocus
+        ink = qtg.QColor(tokens()["ink"])
+        if painter is None:
+            return
+        if selected and index.column() != _LABEL:
+            tint = qtg.QColor(ink)
+            tint.setAlpha(28)
+            painter.fillRect(opt.rect, tint)
+        super().paint(painter, opt, index)
+        if not selected:
+            return
+        painter.save()
+        painter.setPen(qtg.QPen(ink, 2))
+        r = opt.rect.adjusted(1, 1, -1, -1)
+        painter.drawLine(r.topLeft(), r.topRight())
+        painter.drawLine(r.bottomLeft(), r.bottomRight())
+        if index.column() == 0:
+            painter.drawLine(r.topLeft(), r.bottomLeft())
+        model = index.model()
+        if model is not None and index.column() == model.columnCount() - 1:
+            painter.drawLine(r.topRight(), r.bottomRight())
+        painter.restore()
 
 
 def _addDuplicateButton(self):
@@ -418,12 +453,29 @@ def _nextId(self) -> str:
     return out
 
 
+def _distinctColor(self, rng=None):
+    """A bright colour for a new mask whose hue is as far as possible from the other masks' hues (the
+    first is random), so no two masks look alike until there are many."""
+    import colorsys
+    used = []
+    for m in self.A.Custom.values():
+        h, sat, _ = colorsys.rgb_to_hsv(*m.color)
+        if sat > 0.2:                               # greys have no hue to keep away from
+            used.append(h)
+    if not used:
+        hue = float((rng or np.random.default_rng()).random())
+    else:
+        hues = np.arange(360) / 360.0
+        d = np.abs(hues[:, None] - np.asarray(used)[None, :])
+        hue = float(hues[np.argmax(np.minimum(d, 1.0 - d).min(axis=1))])
+    return colorsys.hsv_to_rgb(hue, 0.8, 0.95)
+
+
 def _newMask(self, typ):
     if len(self.A.Custom) and list(self.A.Custom)[-1] == "ZZ":
         _tell(self, "warn", "Mask ID can not go beyond 'ZZ'!", "Maximum Custom Detectors Reached")
         return
-    rng = np.random.default_rng()
-    cmask = CustomMask(_nextId(self), typ, rng.random(3))
+    cmask = CustomMask(_nextId(self), typ, _distinctColor(self))
     b0 = np.asarray(self.B0, float)
     r0 = float(self.TBR.value())
     ny, nx = dfrn_shape(self.D)

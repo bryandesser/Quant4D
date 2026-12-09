@@ -93,3 +93,7 @@ QToolTip {
     border: 1px solid $rule;
     padding: 3px;
 }
+
+/* Custom Detectors: the mask table marks its selected row with an outline (drawn by its delegate) so the
+   Label cell keeps the mask colour; the view paints no selection colour of its own */
+QTableWidget#CDT { selection-background-color: transparent; selection-color: $ink; }

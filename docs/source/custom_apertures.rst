@@ -16,7 +16,9 @@ Mask types
 
 Each button in the top row of the tab adds a new mask (hover over a button
 for its name).  Masks are named ``A``, ``B``, … ``Z``,
-``AA``, … up to ``ZZ``, and each gets a random colour.
+``AA``, … up to ``ZZ``.  Each new mask gets a bright colour whose hue is as
+far as possible from the other masks' (the first is random), so masks are easy
+to tell apart; change it with **Colour**.
 
 .. list-table::
    :header-rows: 1
@@ -71,7 +73,8 @@ Every mask has a row in the table, with these columns:
 - **👁** — show the mask's outline on the diffraction pattern.
 - **μ** — the mask's weight in the detector (``0`` leaves it out).
 
-Selecting a row selects that mask for the controls below the table.  Unticking **✓** or **👁** hides
+Selecting a row selects that mask for the controls below the table; the
+selected row is outlined, and its Label cell keeps the mask's colour.  Unticking **✓** or **👁** hides
 the mask's annotations; hidden annotations do not react to the mouse.
 
 Editing the selected mask
