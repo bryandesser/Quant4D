@@ -54,6 +54,7 @@ dependencies = [
     "scipy>=1.10",
     "scikit-image>=0.21",
     "pandas>=1.5",
+    "qtawesome>=1.3",        # vector icons (Phosphor, Material Design Icons), tinted from the theme
 ]
 
 # ---------------------------------------------------------------------------

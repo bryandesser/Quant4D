@@ -267,3 +267,25 @@ def test_image_runs_to_the_window_edges(loaded_app, qapp):
     qapp.processEvents()
     assert fig.canvas.width() == fig.width(), "no margins beside the image"
     assert fig.height() - fig.canvas.height() == fig.toolbar.height(), "only the toolbar under the image"
+
+
+# ---------------------------------------------------------------------------
+# Phase 6: icons
+# ---------------------------------------------------------------------------
+def test_forms_load_no_png_icons():
+    from pathlib import Path
+    import quant4d.gui as gui
+    for ui in Path(gui.__file__).parent.glob("*.ui"):
+        text = ui.read_text(encoding="utf-8")
+        assert 'name="icon"' not in text and "icons/" not in text, f"{ui.name} still references image files"
+
+
+def test_icon_map_covers_live_controls(app):
+    from quant4d.gui import icons
+    tops = (app, app.SettingsWindow)
+    found = {n for top in tops for n in icons.ICONS if top.findChild(qtc.QObject, n) is not None}
+    missing = set(icons.ICONS) - found
+    assert not missing, f"icon map names unknown controls: {sorted(missing)}"
+    for name in ("ShowImportWdw", "UpdateImages", "CDNewCircle", "CDDelMask"):
+        widget = app.findChild(qtc.QObject, name)
+        assert not widget.icon().isNull(), name

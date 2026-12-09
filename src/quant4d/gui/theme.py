@@ -120,15 +120,14 @@ def apply(app: qtw.QApplication | None = None, theme: dict | None = None) -> Non
     inst = app if app is not None else qtw.QApplication.instance()
     if not isinstance(inst, qtw.QApplication):
         return
-    app = inst
     t = dict(theme or LIGHT)
-    if _current == t and app.property("quant4dTheme"):
+    if _current == t and inst.property("quant4dTheme"):
         return
-    app.setStyle("Fusion")
-    app.setPalette(_palette(t))
-    app.setStyleSheet(stylesheet(t))
-    _matplotlibFont(app)
-    app.setProperty("quant4dTheme", True)
+    inst.setStyle("Fusion")
+    inst.setPalette(_palette(t))
+    inst.setStyleSheet(stylesheet(t))
+    _matplotlibFont(inst)
+    inst.setProperty("quant4dTheme", True)
     _current.clear()
     _current.update(t)
 

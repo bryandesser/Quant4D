@@ -123,7 +123,10 @@ def finishLayout(self) -> None:
     _settingsLayout(self)
     _fixPageHeight(self)
     _toolbarTips(self)
-    accessibleNames(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # after every tooltip is set
+    from ..gui import icons  # noqa: E402
+    icons.apply(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
+    self.toolBar.setIconSize(qtc.QSize(icons.TOOLBAR_ICON, icons.TOOLBAR_ICON))
+    accessibleNames(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # after every tooltip and icon
     # empty state and Tab order follow the mode pages
     self._pageWatcher = _PageWatcher(self)
     self.DfrnDetrTabGroup.installEventFilter(self._pageWatcher)

@@ -739,13 +739,10 @@ def startupFcn(self):
     self.SettingsWindow = SettingsWindow()
     self.SaveWindow = SaveWindow()
 
-    # get lock and unlock icons for later user
-    # (from the package folder: the relative './gui/icons' depended on the current folder, which
-    # changes when a file is opened, so the scan-direction button went blank)
-    from .. import gui  # noqa: E402
-    icons = os.path.join(os.path.dirname(os.path.abspath(gui.__file__)), "icons")
-    self.unlock = qtg.QIcon(os.path.join(icons, "unlock.png"))
-    self.lock = qtg.QIcon(os.path.join(icons, "lock.png"))
+    # lock and unlock icons for the scanning-direction button (vector icons from gui.icons)
+    from ..gui import icons  # noqa: E402
+    self.unlock = icons.icon(icons.UNLOCK)
+    self.lock = icons.icon(icons.LOCK)
 
     # get current screen size information
     checkMonitors(self)

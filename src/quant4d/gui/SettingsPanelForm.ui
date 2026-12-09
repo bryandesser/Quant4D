@@ -89,10 +89,6 @@
          <property name="text">
           <string>...</string>
          </property>
-         <property name="icon">
-          <iconset>
-           <normaloff>icons/Aperture.png</normaloff>icons/Aperture.png</iconset>
-         </property>
         </widget>
        </item>
        <item row="6" column="1" colspan="4">
@@ -137,10 +133,6 @@
          </property>
          <property name="text">
           <string>...</string>
-         </property>
-         <property name="icon">
-          <iconset>
-           <normaloff>icons/brightness.png</normaloff>icons/brightness.png</iconset>
          </property>
          <property name="toolTip">
           <string>Reset the brightness to 50 %</string>
@@ -204,10 +196,6 @@
          <property name="text">
           <string>...</string>
          </property>
-         <property name="icon">
-          <iconset>
-           <normaloff>icons/frontWindow.png</normaloff>icons/frontWindow.png</iconset>
-         </property>
         </widget>
        </item>
        <item row="7" column="1" colspan="4">
@@ -249,10 +237,6 @@
          <property name="text">
           <string>...</string>
          </property>
-         <property name="icon">
-          <iconset>
-           <normaloff>icons/contrast.png</normaloff>icons/contrast.png</iconset>
-         </property>
          <property name="toolTip">
           <string>Reset the contrast to 50 %</string>
          </property>
@@ -274,10 +258,6 @@
          </property>
          <property name="text">
           <string>...</string>
-         </property>
-         <property name="icon">
-          <iconset>
-           <normaloff>icons/gamma.png</normaloff>icons/gamma.png</iconset>
          </property>
          <property name="toolTip">
           <string>Reset gamma to 1</string>
@@ -387,10 +367,6 @@
          <property name="text">
           <string/>
          </property>
-         <property name="icon">
-          <iconset>
-           <normaloff>icons/link.png</normaloff>icons/link.png</iconset>
-         </property>
          <property name="checkable">
           <bool>true</bool>
          </property>
@@ -409,10 +385,6 @@
          </property>
          <property name="text">
           <string/>
-         </property>
-         <property name="icon">
-          <iconset>
-           <normaloff>icons/invertColors.png</normaloff>icons/invertColors.png</iconset>
          </property>
          <property name="checkable">
           <bool>true</bool>
@@ -602,10 +574,6 @@
             <property name="accessibleName">
              <string>DfrnMask</string>
             </property>
-            <property name="icon">
-             <iconset>
-              <normaloff>icons/Aperture.png</normaloff>icons/Aperture.png</iconset>
-            </property>
             <property name="text">
              <string>Mask</string>
             </property>
@@ -643,10 +611,6 @@
            <widget class="QPushButton" name="ShowRealMaskWdw_2">
             <property name="accessibleName">
              <string>RealMask</string>
-            </property>
-            <property name="icon">
-             <iconset>
-              <normaloff>icons/Aperture.png</normaloff>icons/Aperture.png</iconset>
             </property>
             <property name="text">
              <string>Mask</string>
@@ -733,10 +697,6 @@
            <widget class="QPushButton" name="ShowColorWheelWdw_2">
             <property name="accessibleName">
              <string>ColorWheel</string>
-            </property>
-            <property name="icon">
-             <iconset>
-              <normaloff>icons/colorwheel.png</normaloff>icons/colorwheel.png</iconset>
             </property>
             <property name="text">
              <string>Wheel</string>
@@ -899,10 +859,6 @@
               </property>
               <property name="text">
                <string/>
-              </property>
-              <property name="icon">
-               <iconset>
-                <normaloff>icons/colorPicker.png</normaloff>icons/colorPicker.png</iconset>
               </property>
               <property name="toolTip">
                <string>Colour of the vector-field arrows</string>
@@ -1072,10 +1028,6 @@
                 <property name="text">
                  <string>...</string>
                 </property>
-                <property name="icon">
-                 <iconset>
-                  <normaloff>icons/axes.png</normaloff>icons/axes.png</iconset>
-                </property>
                 <property name="checkable">
                  <bool>true</bool>
                 </property>
@@ -1089,10 +1041,6 @@
                 <property name="text">
                  <string>...</string>
                 </property>
-                <property name="icon">
-                 <iconset>
-                  <normaloff>icons/axis-x.png</normaloff>icons/axis-x.png</iconset>
-                </property>
                 <property name="checkable">
                  <bool>true</bool>
                 </property>
@@ -1102,10 +1050,6 @@
                <widget class="QToolButton" name="RvsYDfrn">
                 <property name="text">
                  <string>...</string>
-                </property>
-                <property name="icon">
-                 <iconset>
-                  <normaloff>icons/axis-y.png</normaloff>icons/axis-y.png</iconset>
                 </property>
                 <property name="checkable">
                  <bool>true</bool>
@@ -1322,10 +1266,6 @@
                 <property name="text">
                  <string>...</string>
                 </property>
-                <property name="icon">
-                 <iconset>
-                  <normaloff>icons/axes.png</normaloff>icons/axes.png</iconset>
-                </property>
                 <property name="checkable">
                  <bool>true</bool>
                 </property>
@@ -1339,10 +1279,6 @@
                 <property name="text">
                  <string>...</string>
                 </property>
-                <property name="icon">
-                 <iconset>
-                  <normaloff>icons/axis-x.png</normaloff>icons/axis-x.png</iconset>
-                </property>
                 <property name="checkable">
                  <bool>true</bool>
                 </property>
@@ -1355,10 +1291,6 @@
                <widget class="QToolButton" name="RvsYReal">
                 <property name="text">
                  <string>...</string>
-                </property>
-                <property name="icon">
-                 <iconset>
-                  <normaloff>icons/axis-y.png</normaloff>icons/axis-y.png</iconset>
                 </property>
                 <property name="checkable">
                  <bool>true</bool>
@@ -1682,10 +1614,6 @@
          <property name="text">
           <string>...</string>
          </property>
-         <property name="icon">
-          <iconset>
-           <normaloff>icons/refresh.png</normaloff>icons/refresh.png</iconset>
-         </property>
         </widget>
        </item>
        <item row="3" column="0" colspan="8">
@@ -1789,10 +1717,6 @@
         <widget class="QToolButton" name="MathHelpIcon">
          <property name="text">
           <string>...</string>
-         </property>
-         <property name="icon">
-          <iconset>
-           <normaloff>icons/help.png</normaloff>icons/help.png</iconset>
          </property>
          <property name="autoRaise">
           <bool>true</bool>
