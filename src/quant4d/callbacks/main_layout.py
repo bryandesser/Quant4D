@@ -64,8 +64,7 @@ def buildChrome(self) -> None:
     self.EmptyState = _emptyState(self)
     if isinstance(central, qtw.QBoxLayout):
         central.insertWidget(0, self.EmptyState, 1)
-        # spare height goes below the controls, not between them
-        central.addStretch(1)
+        # spare height: the empty state's before a dataset, the mode pages' after (see _shareHeight)
 
 
 def _emptyState(self) -> qtw.QWidget:
@@ -112,6 +111,7 @@ class _PageWatcher(qtc.QObject):
         if a1 is not None and a1.type() in (qtc.QEvent.Type.Show, qtc.QEvent.Type.Hide):
             try:
                 self.win.EmptyState.setVisible(not self.win.DfrnDetrTabGroup.isVisibleTo(self.win))
+                _shareHeight(self.win)
             except RuntimeError:            # the window is being destroyed (its pages hide as it goes)
                 pass
         return False
@@ -132,6 +132,7 @@ def finishLayout(self) -> None:
     self._pageWatcher = _PageWatcher(self)
     self.DfrnDetrTabGroup.installEventFilter(self._pageWatcher)
     self.EmptyState.setVisible(not self.DfrnDetrTabGroup.isVisibleTo(self))
+    _shareHeight(self)
     self.DfrnDetrTabGroup.currentChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
     self.DetrMode.currentIndexChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
 
@@ -421,13 +422,34 @@ def _fixPageHeight(self) -> None:
             m = lay.contentsMargins()
             lay.setContentsMargins(m.left(), 0, m.right(), 0)
     pages = [getattr(self, name) for name in COMMON_PAGES]
-    stack.setFixedHeight(max(_naturalHeight(p) for p in pages))
+    # at least the tallest common page, so the window has one height in every mode; when the user makes
+    # the window taller the pages take the extra height (the Custom Detectors list grows, the other
+    # pages keep their controls at the top) and the real-space controls stay at the bottom
+    stack.setMinimumHeight(max(_naturalHeight(p) for p in pages))
+    stack.setSizePolicy(stack.sizePolicy().horizontalPolicy(), qtw.QSizePolicy.Policy.Expanding)
+    grid = self.Quant4D_FigGrid
+    grid.setRowStretch(grid.getItemPosition(grid.indexOf(stack))[0], 1)
+
+
+def _shareHeight(self) -> None:
+    """Spare height goes to the empty state before a dataset is loaded and to the mode pages after."""
+    central = self.centralWidget().layout()
+    if isinstance(central, qtw.QBoxLayout):
+        central.setStretchFactor(self.Quant4D_FigGrid, 1 if self.DfrnDetrTabGroup.isVisibleTo(self) else 0)
 
 
 def fitWindowHeight(self) -> None:
-    """Shrink or grow the main window to its contents' height, keeping its width."""
+    """After the first import, shrink or grow the main window to its contents' height; later imports only
+    grow it if needed, so a height the user chose is kept.  The width is kept."""
+    stack = self.DfrnDetrTabGroup
+    stack.setMaximumHeight(stack.minimumHeight())     # the compact height: pages at their minimum
     self.centralWidget().layout().activate()
-    self.resize(self.width(), self.sizeHint().height())
+    hint = self.sizeHint().height()
+    stack.setMaximumHeight(16777215)                  # QWIDGETSIZE_MAX: free to grow again
+    if getattr(self, "_heightFitted", False):
+        hint = max(hint, self.height())
+    self._heightFitted = True
+    self.resize(self.width(), hint)
 
 
 def _device(self) -> str:

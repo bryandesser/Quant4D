@@ -118,6 +118,31 @@ def test_custom_detectors_page_scrolls(loaded_app, qapp):
         "the Custom Detectors page is not inside a scroll area"
 
 
+def _bottom_gap(win):
+    """Distance from the bottom of the Real-space controls to the bottom of the central area."""
+    panel, central = win.RealSpacePanel, win.centralWidget()
+    return central.mapTo(win, qtc.QPoint(0, central.height())).y() \
+        - panel.mapTo(win, qtc.QPoint(0, panel.height())).y()
+
+
+def test_taller_window_grows_the_pages_and_keeps_real_space_at_the_bottom(loaded_app, qapp):
+    win = loaded_app
+    set_mode(win, qapp, "CustMod")
+    height, gap = win.height(), _bottom_gap(win)
+    scroll = win.CDScrollArea.height()
+    try:
+        win.resize(win.width(), height + 150)
+        qapp.processEvents()
+        assert win.CDScrollArea.height() == scroll + 150, "the Custom Detectors page takes the extra height"
+        assert _bottom_gap(win) == gap, "the Real-space controls stay at the bottom"
+        set_mode(win, qapp, "AnnMod")
+        assert win.height() == height + 150 and _bottom_gap(win) == gap, "every mode keeps the user's height"
+    finally:
+        win.resize(win.width(), height)
+        qapp.processEvents()
+    assert win.height() == height, "the compact height is still the minimum"
+
+
 # ---------------------------------------------------------------------------
 # Tab order
 # ---------------------------------------------------------------------------

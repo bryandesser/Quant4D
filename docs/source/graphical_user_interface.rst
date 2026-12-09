@@ -26,7 +26,9 @@ toolbar:
 Below the toolbar are the mode's controls and the **real-space controls**
 (ROI shape and the FrameX / FrameY spinboxes for a point ROI).  The window
 keeps the same height in every mode; the Custom Detectors page scrolls when
-its mask table grows.  Before a dataset is loaded the window shows **No
+its mask table grows.  Make the window taller to give the mode page more
+room (the Custom Detectors tables grow); the real-space controls stay at the
+bottom, and the height is kept across modes and imports.  Before a dataset is loaded the window shows **No
 dataset loaded** with an **Import Data…** button.  The status bar at the
 bottom summarises the loaded dataset (file, scan and pattern size, memory and
 whether it is on the CPU or a GPU) and shows the progress of long
