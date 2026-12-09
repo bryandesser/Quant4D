@@ -683,10 +683,6 @@ def _updateDetailsUI(self):
                 w.setEnabled(False)
     if sel.type == "Math":
         self.SettingsWindow.MathFormula.setPlainText(sel.formula)
-    pal = self.CDDTable.palette()
-    pal.setColor(qtg.QPalette.Base, qtg.QColor.fromRgbF(*sel.color))
-    pal.setColor(qtg.QPalette.Text, _fontColor(sel.color))
-    self.CDDTable.setPalette(pal)
 
 
 # ---------------------------------------------------------------------------

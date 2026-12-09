@@ -65,7 +65,45 @@ def buildChrome(self) -> None:
 
 def finishLayout(self) -> None:
     _placeCalcPolicy(self)
+    _previewPickerIcons(self)
     _fixPageHeight(self)
+
+
+# Import Preview picker: button name -> (row, column) of the frame it previews in the scan
+PREVIEW_PICKER = {"PvTL": (0, 0), "PvTC": (0, 1), "PvTR": (0, 2),
+                  "PvCL": (1, 0), "PvCC": (1, 1), "PvCR": (1, 2),
+                  "PvBL": (2, 0), "PvBC": (2, 1), "PvBR": (2, 2)}
+
+
+def pickerIcon(row: int, col: int, size: int = 22):
+    """A scan outline with a dot where the previewed frame sits (top-left, centre, ...)."""
+    from PyQt5 import QtCore as qtc
+    from PyQt5 import QtGui as qtg
+    from ..gui.theme import tokens
+    t = tokens()
+    ratio = 2.0                                     # drawn at 2x so it stays sharp with high-DPI scaling
+    pm = qtg.QPixmap(int(size * ratio), int(size * ratio))
+    pm.setDevicePixelRatio(ratio)
+    pm.fill(qtc.Qt.GlobalColor.transparent)
+    p = qtg.QPainter(pm)
+    p.setRenderHint(qtg.QPainter.RenderHint.Antialiasing)
+    p.setPen(qtg.QPen(qtg.QColor(t["ink_muted"]), 1.2))
+    p.setBrush(qtc.Qt.BrushStyle.NoBrush)
+    inset = 2.5
+    p.drawRoundedRect(qtc.QRectF(inset, inset, size - 2 * inset, size - 2 * inset), 2.5, 2.5)
+    step = (size - 2 * inset - 9) / 2               # three evenly spaced positions inside the outline
+    cx = inset + 4.5 + col * step
+    cy = inset + 4.5 + row * step
+    p.setPen(qtc.Qt.PenStyle.NoPen)
+    p.setBrush(qtg.QColor(t["ink"]))
+    p.drawEllipse(qtc.QPointF(cx, cy), 2.6, 2.6)
+    p.end()
+    return qtg.QIcon(pm)
+
+
+def _previewPickerIcons(self) -> None:
+    for name, (row, col) in PREVIEW_PICKER.items():
+        getattr(self, name).setIcon(pickerIcon(row, col))
 
 
 def _placeCalcPolicy(self) -> None:
