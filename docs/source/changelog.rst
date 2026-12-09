@@ -1,6 +1,49 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+A redesigned interface: more compact, consistent and readable, with a dark
+theme.  Every function is still there; some moved (listed below).
+
+- **Look**: one style on every platform (Qt Fusion) with a single colour
+  scheme; the accent is the yellow-green of a TEM phosphor screen.  Checked
+  buttons, primary buttons (Import Data, Save Images) and section headings are
+  styled consistently, and status colours (green / amber / red) meet WCAG AA
+  contrast.  High-DPI displays are scaled.
+- **Dark theme**: Settings > Theme > Match system, Light or Dark, kept for next
+  time; Match system follows Windows, macOS or GNOME.  ``QUANT4D_THEME``
+  (``light``, ``dark``, ``system``) overrides it.  Image windows keep a black
+  surround in both themes.
+- **Icons**: a vector icon set (Phosphor and Material Design Icons, through
+  QtAwesome) replaces the PNG icons and follows the theme.  New dependency:
+  ``qtawesome>=1.3``.
+- **Main window**: the detector mode list and the calculation policy are in
+  the toolbar; the window keeps one height in every mode (the Custom
+  Detectors page scrolls); a status bar summarises the loaded dataset and
+  holds the progress bar; before a dataset is loaded the window offers
+  **Import Data…** (or a dropped file).  The annular step moved next to the
+  other calibration controls on the Alignment page.  The Import Preview
+  position buttons show where in the scan each previewed frame is.
+- **Settings window**: the **Misc** tab is gone.  The calculation policy is in
+  the main toolbar, the detector coordinate options are on the Custom
+  Detectors page (above the details table), and the byte-order and X/Y swaps
+  are in File > Dataset.  Settings > Miscellaneous is now Settings > **Dataset
+  Info**, and **Show all variables** is in the Debug menu.  The image-window
+  buttons are toggles grouped by space (highlighted while their window is
+  open), and a Diffraction / Real-space switch replaces the window-size tabs.
+- **Custom Detectors**: the details table uses the theme's colours (its text
+  was white until a cell was clicked); **Duplicate** sits beside Delete.
+- **Image windows**: the image runs to the window edges; one toolbar along the
+  bottom has Home, Back, Forward, Pan and Zoom (subplot, axis-editing and
+  save buttons removed: the Save window saves images), the Pattern list
+  first in the diffraction window, and the cursor readout on the right (the
+  separate status bar is gone).
+- **Clearer wording**: a tooltip on every control, sentence-case labels,
+  ``Browse…`` buttons, the Import window's sizes as plain labels, and Tab
+  moving through controls in reading order.
+
 0.5.0 (2026)
 ------------
 

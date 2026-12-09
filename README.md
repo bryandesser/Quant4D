@@ -36,6 +36,7 @@ A Python GUI application for quantitative 4D-STEM data visualisation and analysi
 | Pillow      | 9.5             |
 | psutil      | 5.9             |
 | superqt     | 0.4             |
+| QtAwesome   | 1.3             |
 
 GPU acceleration additionally requires [PyTorch](https://pytorch.org/get-started/locally/) (≥ 2.0) with CUDA support.
 

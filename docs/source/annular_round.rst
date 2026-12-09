@@ -15,7 +15,7 @@ Depending on the inner and outer radii chosen, this produces:
 Detector setup
 --------------
 
-Select **Annular / Round** from the Detector Mode dropdown.  An interactive
+Select **Annular / Round** from the detector mode list in the toolbar.  An interactive
 annular annotation (two concentric draggable rings) appears on the
 diffraction-pattern window.
 
