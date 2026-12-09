@@ -303,9 +303,15 @@ def syncModeControls(self) -> None:
     """Controls that apply only in CoM/DPC modes (the CoM/DPC image buttons and Window menu items, the
     iCoM/dCoM bandpass filter, the vector-field overlay) enabled for the current mode.  Run on every
     mode change and once at startup (the app opens in Import Preview without a mode change)."""
-    com = self.DetrMode.currentData() in ("CoMMod", "DPCMod")
+    dmod = self.DetrMode.currentData()
+    com = dmod in ("CoMMod", "DPCMod")
     for btn in self.G.CoM_btns:
         btn.setEnabled(com)
+    if com:                         # the Settings window names the images as the mode does (like its buttons)
+        sw = self.SettingsWindow
+        dpc = dmod == "DPCMod"
+        sw.ShowWdwCoMLabel.setText("DPC" if dpc else "Center of Mass")
+        sw.BandpassFilterBox.setTitle("iDPC / dDPC bandpass filter" if dpc else "iCoM / dCoM bandpass filter")
     syncCoMActions(self)
     self.SettingsWindow.BandpassFilterBox.setEnabled(com)
     from .plotting import updateVecFieldUI  # noqa: E402

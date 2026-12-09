@@ -594,3 +594,40 @@ def test_main_window_as_tall_as_settings_from_the_start(app, qapp):
     """Before any import (Import Preview) too, not only after the first import."""
     assert app.DetrMode.currentData() == "PrvwMod"
     assert app.height() == app.SettingsWindow.height()
+
+
+# ====================================================================== sixth round, 2026-12-10
+@pytest.mark.parametrize("name", ["sample_rotated_14.7_24x16x6x4.raw", "sample_24x16x6x4.raw"])
+def test_raw_name_dims_are_read_for_non_empad_files(app, qapp, tmp_path, synthetic_data, name):
+    """A .raw file that cannot be EMPAD (size, or another detector size in its name) is a custom import
+    with the name's dimensions; it used to be taken for EMPAD and left at 128 x 128 x 1 x 1."""
+    path = tmp_path / name
+    synthetic_data.astype("<f4").tofile(path)
+    iw = app.ImportWindow
+    app.ShowImportWdw.trigger()
+    iw.ImpFilePath.setText(str(path))
+    iw.ImpFilePath.editingFinished.emit()
+    qapp.processEvents()
+    assert iw.CustomButton.isChecked()
+    assert (iw.DNPxX.value(), iw.DNPxY.value(), iw.DNFrX.value(), iw.DNFrY.value()) == (DET_X, DET_Y, SCAN_X, SCAN_Y)
+
+
+def test_empad_raw_still_recognised(app, qapp, tmp_path):
+    path = tmp_path / "scan_x4_y2.raw"
+    np.zeros((8, 128 * 128), "<f4").tofile(path)                     # EMPAD v2: 128 x 128 float32 frames
+    iw = app.ImportWindow
+    app.ShowImportWdw.trigger()
+    iw.ImpFilePath.setText(str(path))
+    iw.ImpFilePath.editingFinished.emit()
+    qapp.processEvents()
+    assert iw.EMPADButton.isChecked()
+    assert (iw.DNPxX.value(), iw.DNPxY.value(), iw.DNFrX.value(), iw.DNFrY.value()) == (128, 128, 4, 2)
+
+
+def test_settings_labels_follow_com_or_dpc(loaded_app, qapp):
+    sw = loaded_app.SettingsWindow
+    set_mode(loaded_app, qapp, "DPCMod")
+    assert sw.ShowWdwCoMLabel.text() == "DPC" and sw.BandpassFilterBox.title().startswith("iDPC / dDPC")
+    set_mode(loaded_app, qapp, "CoMMod")
+    assert sw.ShowWdwCoMLabel.text() == "Center of Mass" and sw.BandpassFilterBox.title().startswith("iCoM / dCoM")
+    set_mode(loaded_app, qapp, "AnnMod")

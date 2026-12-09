@@ -234,8 +234,11 @@ def importSelectFile(self, path=None, source=None):
 
         # activate preset buttons if file extension matches a known filetype, else custom
         match self.fileExt.casefold():
-            case ".raw":
-                self.ImportWindow.EMPADButton.setChecked(True)
+            case ".raw":                # EMPAD only if it can be one; any other .raw is a custom import
+                if _looksLikeEmpad(self.ImportWindow.ImpFilePath.text(), self.T.FileSize):
+                    self.ImportWindow.EMPADButton.setChecked(True)
+                else:
+                    self.ImportWindow.CustomButton.setChecked(True)
             case ".mib":
                 self.ImportWindow.MedipixButton.setChecked(True)
             case ".mrc":
@@ -255,6 +258,21 @@ def importSelectFile(self, path=None, source=None):
         self.PreviewTab.setEnabled(False)
 
     importFileType(self, source, new_file=new_file)
+
+
+def _looksLikeEmpad(path, size) -> bool:
+    """A .raw file is taken for EMPAD only when its size fits an EMPAD layout (128 x 128 float32 frames,
+    with or without the v1 footer) and its name does not give another detector size
+    (``..._AxBxCxD...``: A x B pixels).  A file such as ``sto_801x801x80x80.raw`` is a custom import with
+    its dimensions read from the name (it was taken for EMPAD and left at 128 x 128 x 1 x 1)."""
+    from .io.empad import EMPAD_PIXELS, detect_empad  # noqa: E402
+    m = re.search(r'(\d+)x(\d+)x(\d+)x(\d+)', os.path.basename(path))
+    if m and (int(m.group(1)), int(m.group(2))) != (EMPAD_PIXELS, EMPAD_PIXELS):
+        return False
+    try:
+        return detect_empad(path, size) is not None
+    except OSError:
+        return False
 
 
 def _chooseFile(self):

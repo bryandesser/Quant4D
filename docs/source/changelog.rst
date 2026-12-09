@@ -83,9 +83,15 @@ theme.  Every function is still there; some moved (listed below).
   change).
 - For a point ROI the Pattern list offers sum (the frame itself), not mean or
   max; Window > Show All Windows shows only the current mode's windows.
-- After the first import the main window is as tall as the Settings window
-  beside it.  The Custom Detectors details start just tall enough for two rows
-  of their table, the mask list taking the rest (and any extra height).
+- **Fixed**: a ``.raw`` file was always taken for EMPAD (128 x 128 frames), so a
+  file such as ``sto_801x801x80x80.raw`` came in as 128 x 128 x 1 x 1.  It is
+  EMPAD only when its size fits EMPAD and its name gives no other detector
+  size; otherwise a custom import with the dimensions from its name.
+- The Settings window's "Center of Mass" heading and the bandpass filter's
+  title read DPC (iDPC / dDPC) in DPC mode, as the image buttons do.
+- The main window is as tall as the Settings window from the start.  The
+  Custom Detectors details start just tall enough for two rows of their
+  table, the mask list taking the rest (and any extra height).
 - **Image windows**: the image runs to the window edges; one toolbar along the
   bottom has Home, Back, Forward, Pan and Zoom (subplot, axis-editing and
   save buttons removed: the Save window saves images), the Pattern list
