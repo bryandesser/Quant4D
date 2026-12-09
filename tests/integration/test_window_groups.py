@@ -150,7 +150,7 @@ def test_images_still_draw_in_tabs(win, qapp):
     win.Fig.Real.canvas.draw()
     assert win.Fig.Real.scaleBar.label                               # the scale bar draws inside the tab
     win.Fig.Real.toolbar.set_message("x=1, y=2\n3")
-    assert win.Fig.Real.statusBar().currentMessage() == "x=1, y=2  3"
+    assert win.Fig.Real.toolbar.readout.text() == "x=1, y=2  3"
 
 
 def test_group_both_spaces(win, qapp):

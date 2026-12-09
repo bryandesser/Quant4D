@@ -484,9 +484,9 @@ def connectPatternCombine(self) -> None:
     combo.setToolTip("Pattern: how the diffraction patterns of the real-space ROI are combined "
                      "(sum, mean, max, std). NOTE: max() and std() can be significantly slower when "
                      "interacting with a real-space ROI!")
-    # on the right of the diffraction window's status bar: always visible, whatever the window width
-    # and the cursor readout on its left (in the toolbar it went behind ">>")
-    self.Fig.Dfrn.statusBar().addPermanentWidget(combo)
+    # first in the diffraction window's toolbar: navigation buttons overflow before it does, and the
+    # readout only takes the width left over, so the dropdown stays visible (it once went behind ">>")
+    self.Fig.Dfrn.toolbar.addControl(combo)
     self.DfrnCombine = combo
     combo.currentIndexChanged.connect(lambda *_: realSpaceROICallbacks(self))
 

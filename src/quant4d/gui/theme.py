@@ -127,9 +127,26 @@ def apply(app: qtw.QApplication | None = None, theme: dict | None = None) -> Non
     app.setStyle("Fusion")
     app.setPalette(_palette(t))
     app.setStyleSheet(stylesheet(t))
+    _matplotlibFont(app)
     app.setProperty("quant4dTheme", True)
     _current.clear()
     _current.update(t)
+
+
+def _matplotlibFont(app: qtw.QApplication) -> None:
+    """Text drawn by matplotlib on the images (scale bar, axis arrows) in the interface's font, when
+    matplotlib has that font; otherwise its default stays (no 'font not found' warnings)."""
+    try:
+        import matplotlib
+        from matplotlib import font_manager
+    except ImportError:
+        return
+    family = app.font().family()
+    known = {f.name for f in font_manager.fontManager.ttflist}
+    sans = list(matplotlib.rcParams["font.sans-serif"])
+    if family in known and (not sans or sans[0] != family):
+        matplotlib.rcParams["font.sans-serif"] = [family] + [f for f in sans if f != family]
+        matplotlib.rcParams["font.family"] = "sans-serif"
 
 
 def polish_roles(*tops: qtw.QWidget) -> None:

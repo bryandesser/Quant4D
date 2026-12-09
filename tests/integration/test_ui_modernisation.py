@@ -253,3 +253,21 @@ def test_import_dialog_labels(app):
     assert isinstance(iw.ImpEstFilesize, qtw.QLabel) and isinstance(iw.ImpActualFilesize, qtw.QLabel)
     assert iw.ImpPxPart.title() == "Diffraction Partial Import" and iw.ImpFrPart.title() == "Real-space Partial Import"
     assert iw.DataOffsetUnits.text() == "bytes"
+
+
+# ---------------------------------------------------------------------------
+# Phase 4: image windows
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("id", ["Dfrn", "Real"])
+def test_image_toolbar_has_navigation_only(loaded_app, id):
+    texts = [a.text() for a in loaded_app.Fig[id].toolbar.actions() if a.text()]
+    assert texts == ["Home", "Back", "Forward", "Pan", "Zoom"]
+
+
+def test_image_runs_to_the_window_edges(loaded_app, qapp):
+    fig = loaded_app.Fig.Dfrn
+    fig.show()
+    fig.setImageSize(300, 300)
+    qapp.processEvents()
+    assert fig.canvas.width() == fig.width(), "no margins beside the image"
+    assert fig.height() - fig.canvas.height() == fig.toolbar.height(), "only the toolbar under the image"

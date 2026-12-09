@@ -377,7 +377,7 @@ def test_set_size_is_the_display_area(loaded_app, qapp):
     qapp.processEvents()
     canvas = w.Fig.Real.canvas
     assert (canvas.width(), canvas.height()) == (150, 120)          # the image area itself
-    assert w.Fig.Real.width() > 150 and w.Fig.Real.height() > 120  # decorations on top
+    assert w.Fig.Real.width() == 150 and w.Fig.Real.height() > 120  # the toolbar under it (no side margins)
     sw.WdwWReal.setValue(140)
     sw.WdwHReal.setValue(140)
     sw.WdwSetAllReal.click()

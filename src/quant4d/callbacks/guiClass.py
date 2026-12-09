@@ -194,11 +194,14 @@ class ImageWindow(qtw.QMainWindow):
         self.imageWidget = qtw.QWidget(self)
         self.setCentralWidget(self.imageWidget)
         layout = qtw.QVBoxLayout(self.imageWidget)
+        layout.setContentsMargins(0, 0, 0, 0)       # the image runs to the window's edges
+        layout.setSpacing(0)
 
         px = 1 / plt.rcParams['figure.dpi']
         self.fig = Figure(figsize=(pos[2] * px, pos[3] * px))
         self.ax = self.fig.add_subplot(111)
         self.fig.subplots_adjust(bottom=0, right=1, top=1, left=0)
+        self.fig.set_facecolor('black')             # around the image when its aspect leaves room (as exported)
         self.canvas = FigureCanvas(self.fig)
         self.canvas.setFocusPolicy(qtc.Qt.FocusPolicy.StrongFocus)
         self.ax.axis('off')
@@ -237,11 +240,9 @@ class ImageWindow(qtw.QMainWindow):
 
         self.toolbar = NavigationToolbar(self.canvas, self)
         layout.addWidget(self.toolbar)
-        # the cursor position and intensity go to a status bar under the toolbar, so the toolbar keeps
-        # its width (the readout used to push the diffraction "Pattern" dropdown behind ">>")
-        status = self.statusBar()
-        assert status is not None
-        status.setSizeGripEnabled(False)
+        # one row of chrome: window controls (the diffraction "Pattern" dropdown), navigation, then the
+        # cursor readout, which takes only the width left over; a narrow window hides navigation
+        # buttons behind ">>" before the controls
 
         # only use self.move() for dummy window test, it triggers a moveEvent
         # which draws the decoration so they can be measured
@@ -377,17 +378,77 @@ class ImageWindow(qtw.QMainWindow):
 # event-based data picking has been modified:
 # data = a.get_cursor_data(event)
 class NavigationToolbar(NavigationToolbar2QT):
-    """Matplotlib's toolbar without its coordinate label: the readout goes to the window's status bar."""
+    """Matplotlib's toolbar for an image window: window controls first (:meth:`addControl`), then
+    Home, Back, Forward, Pan and Zoom (subplot layout, axis editing and saving are not Quant4D's: the
+    Save window saves images) as small icons in the theme's muted ink, then the cursor readout."""
+
+    UNUSED = ("Subplots", "Customize", "Save")
+    ICON = 18
 
     def __init__(self, canvas, frame, name=None):
         NavigationToolbar2QT.__init__(self, canvas, frame, coordinates=False)
         self._frame = frame
+        for action in list(self.actions()):
+            if action.text() in self.UNUSED:
+                self.removeAction(action)
+        self._tidySeparators()
+        self.setIconSize(qtc.QSize(self.ICON, self.ICON))
+        self._tintIcons()
+        self.readout = qtw.QLabel()
+        self.readout.setObjectName("readout")
+        self.readout.setProperty("role", "readout")
+        # takes the width left over and nothing more: expanding into spare width, but with no minimum
+        # beyond a pixel, so a long readout is clipped and never pushes the controls behind ">>"
+        self.readout.setSizePolicy(qtw.QSizePolicy.Expanding, qtw.QSizePolicy.Preferred)
+        self.readout.setMinimumWidth(1)
+        # right-aligned by the stylesheet (QLabel[role="readout"])
+        self.readout.setContentsMargins(6, 0, 6, 0)
+        self.readoutAction = self.addWidget(self.readout)
+
+    def _tidySeparators(self) -> None:
+        """No separator at either end or next to another, once actions are removed."""
+        previous_was_separator = True
+        actions = self.actions()
+        for action in actions:
+            if action.isSeparator() and previous_was_separator:
+                self.removeAction(action)
+                continue
+            previous_was_separator = action.isSeparator()
+        rest = self.actions()
+        if rest and rest[-1].isSeparator():
+            self.removeAction(rest[-1])
+
+    def _tintIcons(self) -> None:
+        from ..gui.theme import tokens
+        colour = qtg.QColor(tokens()["ink_muted"])
+        for action in self.actions():
+            icon = action.icon()
+            if icon.isNull():
+                continue
+            pm = icon.pixmap(qtc.QSize(2 * self.ICON, 2 * self.ICON))
+            tinted = qtg.QPixmap(pm.size())
+            tinted.fill(qtc.Qt.GlobalColor.transparent)
+            p = qtg.QPainter(tinted)
+            p.drawPixmap(0, 0, pm)
+            p.setCompositionMode(qtg.QPainter.CompositionMode.CompositionMode_SourceIn)
+            p.fillRect(tinted.rect(), colour)
+            p.end()
+            tinted.setDevicePixelRatio(2.0)
+            action.setIcon(qtg.QIcon(tinted))
+
+    def addControl(self, widget: qtw.QWidget):
+        """Put *widget* first, before the navigation buttons: on a narrow window the toolbar overflows
+        from its end, so the navigation buttons (which have keys and the mouse wheel too) go behind
+        ">>" before a window control does."""
+        first = self.actions()[0]
+        action = self.insertWidget(first, widget)
+        self.insertSeparator(first)
+        return action
 
     def set_message(self, s):
-        frame = getattr(self, "_frame", None)          # set after matplotlib's __init__
-        bar = frame.statusBar() if isinstance(frame, qtw.QMainWindow) else None
-        if bar is not None:
-            bar.showMessage("  ".join(part.strip() for part in str(s).splitlines() if part.strip()))
+        label = getattr(self, "readout", None)         # matplotlib reports before __init__ has made it
+        if label is not None:
+            label.setText("  ".join(part.strip() for part in str(s).splitlines() if part.strip()))
 
     @staticmethod
     def _mouse_event_to_message(event):
