@@ -1,10 +1,10 @@
 Changelog
 =========
 
-Unreleased
-----------
+1.0.0 (2026-12-10)
+------------------
 
-A redesigned interface: more compact, consistent and readable, with a dark
+The first stable release.  A redesigned interface: more compact, consistent and readable, with a dark
 theme.  Every function is still there; some moved (listed below).
 
 - **Look**: one style on every platform (Qt Fusion) with a single colour
@@ -58,6 +58,11 @@ theme.  Every function is still there; some moved (listed below).
   **Dataset Operations...**.
 - **Fixed**: Swap Byte Order crashed when the swapped data had no finite
   value (the image statistics); the overflow warnings it printed are gone.
+- **Line-scan view**: a real-space image one probe position wide (a series or
+  a 1-D scan) is shown as a line plot instead of a one-pixel strip.
+- **Fixed**: the CoM/DPC image buttons read DPC in DPC mode; entering
+  Annular, CoM or DPC after Virtual Aperture recomputes the real-space image
+  (it stayed blank).
 - **Export**: the partial-export regions show as yellow boxes on the image
   windows of their space while the Export tab is open; drag or resize a box
   to set the region (as in MATLAB).

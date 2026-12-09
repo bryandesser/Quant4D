@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 # ---------------------------------------------------------------------------
 [project]
 name            = "quant4d"
-version         = "0.5.0"
+version         = "1.0.0"
 description     = "Python GUI for quantitative 4D-STEM data visualisation and analysis"
 readme          = "README.md"
 license         = "GPL-3.0-or-later"
@@ -31,7 +31,7 @@ keywords = [
 ]
 
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Physics",
     "Topic :: Scientific/Engineering :: Visualization",
