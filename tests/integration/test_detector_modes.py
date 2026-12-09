@@ -186,3 +186,47 @@ class TestCustomMode:
         set_mode(loaded_app, qapp, "CustMod")
         assert all(c.handles for c in loaded_app.A.Custom.values() if c.type == "Circle")
         set_mode(loaded_app, qapp, "AnnMod")
+
+
+class TestCoMDPCLabels:
+    """In DPC mode the CoM image buttons, window titles and display list read "DPC" (iDPC, DPC X, ...);
+    back in CoM mode they read "CoM" again, as in MATLAB. The button texts used to stay "CoM" because
+    the substituted text was computed but never set."""
+
+    @staticmethod
+    def _texts(app):
+        return [b.text() for b in app.G.CoM_btns]
+
+    def test_buttons_follow_the_mode(self, loaded_app, qapp):
+        set_mode(loaded_app, qapp, "DPCMod")
+        dpc = self._texts(loaded_app)
+        assert not any("CoM" in t for t in dpc)
+        assert any("DPC" in t for t in dpc)
+        set_mode(loaded_app, qapp, "CoMMod")
+        com = self._texts(loaded_app)
+        assert not any("DPC" in t for t in com)
+        assert any("CoM" in t for t in com)
+        # only the CoM/DPC word changes; every other character of each label is unchanged
+        assert [t.replace("DPC", "CoM") for t in dpc] == com
+
+    def test_window_titles_follow_the_mode(self, loaded_app, qapp):
+        set_mode(loaded_app, qapp, "DPCMod")
+        assert "DPC" in loaded_app.Fig.iCoM.windowTitle()
+        set_mode(loaded_app, qapp, "CoMMod")
+        assert "CoM" in loaded_app.Fig.iCoM.windowTitle()
+
+
+class TestAnnularAfterOtherModes:
+    """Annular -> Virtual (which blanks the real-space image until an aperture is drawn) -> Annular,
+    with unchanged radii, used to leave the real-space image all zeros: the "radii unchanged"
+    shortcut skipped recomputing it."""
+
+    def test_real_image_recomputed_on_return(self, loaded_app, qapp):
+        set_mode(loaded_app, qapp, "AnnMod")
+        first = np.array(loaded_app.Fig.Real.Image, float)
+        assert first.max() > 0
+        set_mode(loaded_app, qapp, "VrApMod")
+        set_mode(loaded_app, qapp, "AnnMod")
+        again = np.array(loaded_app.Fig.Real.Image, float)
+        assert again.max() > 0
+        assert np.allclose(again, first)

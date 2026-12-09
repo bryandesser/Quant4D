@@ -595,6 +595,9 @@ def annularDetectorCallbacks(self, source=_SENDER):
             self.ScanDirUnlock.setChecked(False)
             enableAnnUI()
             integrateAnnular()
+            # the previous mode (Virtual/Custom/...) may have replaced the real-space image, so the
+            # "radii unchanged" shortcut must not skip recomputing it on entering this mode
+            self.Prev.AnnR = None
             if dmod in ("CoMMod", "DPCMod") and not self.P.CoMRadiusInit:
                 # first CoM/DPC visit with this dataset: the detector starts at the centre (inner radius 0)
                 self.P.CoMRadiusInit = True

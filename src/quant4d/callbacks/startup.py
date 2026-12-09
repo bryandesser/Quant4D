@@ -152,6 +152,8 @@ def slotsSignals(self):
     matchWindowTabs(self)         # Settings > Windows: identical Diffraction / Real-space columns (after the dropdowns fill)
     from .py4dstem_bridge import connectPy4DSTEM  # noqa: E402
     connectPy4DSTEM(self)         # File > Open with py4DSTEM Reader... (only with py4DSTEM installed)
+    from .line_scan import connectLineScan  # noqa: E402
+    connectLineScan(self)         # one-position-wide real-space images as line plots (series, 1-D scans)
     from .file_drop import installFileDrop  # noqa: E402
     installFileDrop(self)         # drop a dataset file on any window to open it in the Import window
     connectAxisDirection(self)    # Settings: reverse X/Y, rotate view, axis-direction arrows

@@ -104,7 +104,7 @@ def detectorModeCallbacks(self):
 
             # Subsitute "CoM"/"DPC" in button text
             for btn in self.G.CoM_btns:
-                re.sub('DPC|CoM', dmod[:3], btn.text())
+                btn.setText(re.sub('DPC|CoM', dmod[:3], btn.text()))
 
         else:
             self.SettingsWindow.DispImage.clear()

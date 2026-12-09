@@ -170,6 +170,13 @@ def plotImage(self, id):
         if id == self.SettingsWindow.DispImage.currentData():
             self.SettingsWindow.ImStatsNotes.setPlainText(fig.name)
         return
+    # one probe position wide (series, 1-D scan): a line plot instead of a 1-pixel strip
+    from .line_scan import hideLineScan, isLineScan, showLineScan  # noqa: E402
+    if fig.space == "Real" and fig.type != "Mask" and isLineScan(fig.Image):
+        showLineScan(self, id)
+        return
+    hideLineScan(fig)
+
     im = np.ma.masked_invalid(np.asarray(fig.Image, dtype=np.float64))  # float64: a float32 range can overflow
 
     # get image min and max values and resultant range, ignore NaN and +/- Inf
