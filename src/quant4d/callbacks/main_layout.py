@@ -14,6 +14,8 @@ shown and hidden through its action: ``DetrModeAction`` and ``CalcPolicyAction``
 """
 from __future__ import annotations
 
+from PyQt5 import QtCore as qtc
+from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
 __all__ = ["buildChrome", "finishLayout", "fitWindowHeight", "updateStatusSummary", "COMMON_PAGES"]
@@ -41,7 +43,7 @@ def buildChrome(self) -> None:
     status = self.statusBar if isinstance(self.statusBar, qtw.QStatusBar) else self.statusBar()
     self.StatusSummary = qtw.QLabel()
     self.StatusSummary.setObjectName("StatusSummary")
-    self.StatusSummary.setText("No dataset loaded")
+    self.StatusSummary.setText("")                 # the empty state says it until a dataset loads
     # a long file name must not set the window's minimum width: the label is clipped instead
     self.StatusSummary.setSizePolicy(qtw.QSizePolicy.Ignored, qtw.QSizePolicy.Preferred)
     status.addWidget(self.StatusSummary, 1)
@@ -57,10 +59,62 @@ def buildChrome(self) -> None:
     lay.addWidget(self.progressBar)
     status.addPermanentWidget(self.progressBarPanel)
 
-    # spare height goes below the controls, not between them
+    # before a dataset: one clear next step instead of an empty window
     central = self.centralWidget().layout()
+    self.EmptyState = _emptyState(self)
     if isinstance(central, qtw.QBoxLayout):
+        central.insertWidget(0, self.EmptyState, 1)
+        # spare height goes below the controls, not between them
         central.addStretch(1)
+
+
+def _emptyState(self) -> qtw.QWidget:
+    """"No dataset loaded" with an Import Data button; hidden as soon as the mode pages show
+    (a file chosen in the Import window, or a dataset loaded)."""
+    box = qtw.QWidget()
+    box.setObjectName("EmptyState")
+    lay = qtw.QVBoxLayout(box)
+    lay.addStretch(2)
+    title = qtw.QLabel("No dataset loaded")
+    title.setObjectName("EmptyStateTitle")
+    title.setProperty("role", "heading")
+    hint = qtw.QLabel("Import a 4D-STEM dataset to start, or drop its file on this window.")
+    hint.setObjectName("EmptyStateHint")
+    hint.setProperty("role", "subheading")
+    hint.setWordWrap(True)
+    button = qtw.QPushButton("Import Data…")
+    button.setObjectName("EmptyStateImport")
+    button.setProperty("role", "primary")
+    button.setToolTip("Open the Import window (Ctrl+O)")
+    button.clicked.connect(lambda *_: self.ShowImportWdw.trigger())
+    for w in (title, hint):
+        w.setAlignment(qtc.Qt.AlignmentFlag.AlignHCenter)
+        lay.addWidget(w)
+    row = qtw.QHBoxLayout()
+    row.addStretch(1)
+    row.addWidget(button)
+    row.addStretch(1)
+    lay.addSpacing(8)
+    lay.addLayout(row)
+    lay.addStretch(3)
+    self.EmptyStateImport = button
+    return box
+
+
+class _PageWatcher(qtc.QObject):
+    """Hides the empty state while the mode pages are shown, and keeps Tab in visual order on each page."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.win = win
+
+    def eventFilter(self, a0, a1):
+        if a1 is not None and a1.type() in (qtc.QEvent.Type.Show, qtc.QEvent.Type.Hide):
+            try:
+                self.win.EmptyState.setVisible(not self.win.DfrnDetrTabGroup.isVisibleTo(self.win))
+            except RuntimeError:            # the window is being destroyed (its pages hide as it goes)
+                pass
+        return False
 
 
 def finishLayout(self) -> None:
@@ -68,6 +122,72 @@ def finishLayout(self) -> None:
     _previewPickerIcons(self)
     _settingsLayout(self)
     _fixPageHeight(self)
+    _toolbarTips(self)
+    accessibleNames(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # after every tooltip is set
+    # empty state and Tab order follow the mode pages
+    self._pageWatcher = _PageWatcher(self)
+    self.DfrnDetrTabGroup.installEventFilter(self._pageWatcher)
+    self.EmptyState.setVisible(not self.DfrnDetrTabGroup.isVisibleTo(self))
+    self.DfrnDetrTabGroup.currentChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
+    self.DetrMode.currentIndexChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
+
+
+def _toolbarTips(self) -> None:
+    """Toolbar buttons name their action and its shortcut, e.g. "Import Data (Ctrl+O)"."""
+    for action in self.toolBar.actions():
+        if action.isSeparator() or not action.text():
+            continue
+        keys = action.shortcut().toString(qtg.QKeySequence.SequenceFormat.NativeText)
+        text = action.text().replace("&", "").rstrip(".… ")
+        action.setToolTip(f"{text} ({keys})" if keys else text)
+
+
+def accessibleNames(*tops: qtw.QWidget) -> None:
+    """Icon-only buttons get an accessible name (what a screen reader says) from their tooltip's first
+    line.  Names already set are kept: the image-window buttons use theirs as the window's id."""
+    for top in tops:
+        for b in top.findChildren(qtw.QAbstractButton):
+            icon_only = not b.icon().isNull() and (
+                not b.text().strip()
+                or (isinstance(b, qtw.QToolButton) and b.toolButtonStyle() == qtc.Qt.ToolButtonStyle.ToolButtonIconOnly))
+            if b.accessibleName() or not icon_only:
+                continue
+            tip = b.toolTip().strip()
+            if not tip and isinstance(b, qtw.QToolButton) and b.defaultAction() is not None:
+                tip = b.defaultAction().toolTip().strip()
+            if tip:
+                b.setAccessibleName(tip.splitlines()[0][:80])
+
+
+def _tabStops(scope: qtw.QWidget, win: qtw.QWidget) -> list:
+    return [w for w in scope.findChildren(qtw.QWidget)
+            if (w.focusPolicy() & qtc.Qt.FocusPolicy.TabFocus) and w.isVisibleTo(win) and w.focusProxy() is None
+            and not isinstance(w.parent(), (qtw.QAbstractSpinBox, qtw.QComboBox))]
+
+
+def visualOrder(widgets: list, row_tolerance: int = 10) -> list:
+    """Top-to-bottom rows (centres within *row_tolerance* px share a row), left to right within a row."""
+    def centre(w):
+        p = w.mapTo(w.window(), qtc.QPoint(w.width() // 2, w.height() // 2))
+        return p.y(), p.x()
+    rows: list = []
+    for w in sorted(widgets, key=centre):
+        y, _ = centre(w)
+        if rows and abs(rows[-1][0] - y) <= row_tolerance:
+            rows[-1][1].append(w)
+        else:
+            rows.append([y, [w]])
+    return [w for _, row in rows for w in sorted(row, key=lambda v: centre(v)[1])]
+
+
+def visualTabOrder(self) -> None:
+    """Tab moves through the current mode page, then the real-space controls, in reading order."""
+    page = self.DfrnDetrTabGroup.currentWidget()
+    if page is None or not self.DfrnDetrTabGroup.isVisibleTo(self):
+        return
+    stops = visualOrder(_tabStops(page, self) + _tabStops(self.RealSpacePanel, self))
+    for a, b in zip(stops, stops[1:]):
+        qtw.QWidget.setTabOrder(a, b)
 
 
 def _settingsLayout(self) -> None:
@@ -243,7 +363,7 @@ def _device(self) -> str:
 def updateStatusSummary(self) -> None:
     d = self.D
     if self.Data is None:
-        self.StatusSummary.setText("No dataset loaded")
+        self.StatusSummary.setText("")
         self.StatusSummary.setToolTip("")
         return
     parts = [f"{int(d.NFrX)} × {int(d.NFrY)} scan", f"{int(d.NPxX)} × {int(d.NPxY)} px"]

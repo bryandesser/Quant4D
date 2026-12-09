@@ -142,6 +142,9 @@
           <iconset>
            <normaloff>icons/brightness.png</normaloff>icons/brightness.png</iconset>
          </property>
+         <property name="toolTip">
+          <string>Reset the brightness to 50 %</string>
+         </property>
         </widget>
        </item>
        <item row="8" column="1" colspan="4">
@@ -250,6 +253,9 @@
           <iconset>
            <normaloff>icons/contrast.png</normaloff>icons/contrast.png</iconset>
          </property>
+         <property name="toolTip">
+          <string>Reset the contrast to 50 %</string>
+         </property>
         </widget>
        </item>
        <item row="7" column="0">
@@ -272,6 +278,9 @@
          <property name="icon">
           <iconset>
            <normaloff>icons/gamma.png</normaloff>icons/gamma.png</iconset>
+         </property>
+         <property name="toolTip">
+          <string>Reset gamma to 1</string>
          </property>
         </widget>
        </item>
@@ -540,7 +549,7 @@
           <string>QGroupBox { font-weight: bold; }</string>
          </property>
          <property name="title">
-          <string>Show Image Windows</string>
+          <string>Image windows</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignCenter</set>
@@ -565,7 +574,7 @@
              <string>subheading</string>
             </property>
             <property name="text">
-             <string>Real Space</string>
+             <string>Real space</string>
             </property>
            </widget>
           </item>
@@ -824,7 +833,7 @@
             <item>
              <widget class="QLabel" name="DispVecFieldLabel">
               <property name="text">
-               <string>Vector Field</string>
+               <string>Vector field</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -895,6 +904,9 @@
                <iconset>
                 <normaloff>icons/colorPicker.png</normaloff>icons/colorPicker.png</iconset>
               </property>
+              <property name="toolTip">
+               <string>Colour of the vector-field arrows</string>
+              </property>
              </widget>
             </item>
            </layout>
@@ -911,7 +923,7 @@
           <string>Bandpass, lowpass or highpass filter for iCoM/dCoM (iDPC/dDPC): spatial frequencies kept, in pixels of the scan's Fourier transform, 1/Å or mrad.</string>
          </property>
          <property name="title">
-          <string>iCoM / dCoM Bandpass Filter</string>
+          <string>iCoM / dCoM bandpass filter</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignCenter</set>
@@ -990,7 +1002,7 @@
           <string>QGroupBox { font-weight: bold; }</string>
          </property>
          <property name="title">
-          <string>Window Size and Orientation</string>
+          <string>Window size and orientation</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignCenter</set>
@@ -1226,7 +1238,7 @@
               <item row="2" column="2" colspan="4">
                <widget class="QPushButton" name="WdwSetAllDfrn">
                 <property name="text">
-                 <string>Set All Diffraction</string>
+                 <string>Set all diffraction</string>
                 </property>
                </widget>
               </item>
@@ -1485,7 +1497,7 @@
               <item row="2" column="2" colspan="4">
                <widget class="QPushButton" name="WdwSetAllReal">
                 <property name="text">
-                 <string>Set All Real</string>
+                 <string>Set all real-space</string>
                 </property>
                </widget>
               </item>
@@ -1521,7 +1533,7 @@
                  </size>
                 </property>
                 <property name="text">
-                 <string>Scan Step</string>
+                 <string>Scan step</string>
                 </property>
                 <property name="alignment">
                  <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -1595,7 +1607,7 @@
           <string>heading</string>
          </property>
          <property name="text">
-          <string>Calculation Policy</string>
+          <string>Calculation policy</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignCenter</set>
@@ -1611,7 +1623,7 @@
           <string>heading</string>
          </property>
          <property name="text">
-          <string>Detector Coordinate Options</string>
+          <string>Detector coordinate options</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignBottom|Qt::AlignHCenter</set>
@@ -1682,7 +1694,7 @@
           <string>heading</string>
          </property>
          <property name="text">
-          <string>Dataset Options</string>
+          <string>Dataset options</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignCenter</set>
@@ -1743,7 +1755,7 @@
           <string>heading</string>
          </property>
          <property name="text">
-          <string>Dataset Info</string>
+          <string>Dataset info</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignCenter</set>

@@ -818,9 +818,10 @@ def reinitializeUI(self):
     self.RealSpacePanel.setVisible(True)
     self.DfrnDetrTabGroup.setVisible(True)
     self.DetrModeAction.setVisible(True)
-    from .main_layout import fitWindowHeight, updateStatusSummary  # noqa: E402
+    from .main_layout import fitWindowHeight, updateStatusSummary, visualTabOrder  # noqa: E402
     updateStatusSummary(self)
     fitWindowHeight(self)
+    qtc.QTimer.singleShot(0, lambda: visualTabOrder(self))      # once the pages are laid out
 
     # turn ALL actions back on (but the Center of Mass windows only in CoM/DPC mode)
     for action in self.findChildren(qtw.QAction):

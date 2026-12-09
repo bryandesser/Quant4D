@@ -67,7 +67,7 @@
              <bool>false</bool>
             </property>
             <property name="title">
-             <string>Real-space Partial Import</string>
+             <string>Real-space partial import</string>
             </property>
             <layout class="QGridLayout" name="ImportFrRangeGrid" columnstretch="1,1,1,1">
              <property name="leftMargin">
@@ -142,7 +142,7 @@
              <item row="1" column="0" colspan="3">
               <widget class="QLabel" name="IFrDLabel">
                <property name="text">
-                <string>Sampling Interval</string>
+                <string>Sampling interval</string>
                </property>
                <property name="buddy">
                 <cstring>IFrD</cstring>
@@ -248,7 +248,7 @@
              <string>heading</string>
             </property>
             <property name="text">
-             <string>Import Options</string>
+             <string>Import options</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>
@@ -287,7 +287,7 @@ p, li { white-space: pre-wrap; }
              <string>heading</string>
             </property>
             <property name="text">
-             <string>Import Summary</string>
+             <string>Import summary</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>
@@ -309,7 +309,7 @@ p, li { white-space: pre-wrap; }
              <bool>false</bool>
             </property>
             <property name="title">
-             <string>Diffraction Partial Import</string>
+             <string>Diffraction partial import</string>
             </property>
             <layout class="QGridLayout" name="ImportPxRangeGrid" columnstretch="1,1,1,1">
              <property name="leftMargin">
@@ -406,7 +406,7 @@ p, li { white-space: pre-wrap; }
              <item row="1" column="0" colspan="3">
               <widget class="QLabel" name="IPxDLabel">
                <property name="text">
-                <string>Binning Distance</string>
+                <string>Binning distance</string>
                </property>
                <property name="buddy">
                 <cstring>IPxD</cstring>
@@ -509,7 +509,10 @@ p, li { white-space: pre-wrap; }
             <item>
              <widget class="QCheckBox" name="ImpKeepP">
               <property name="text">
-               <string>Swap Dataset</string>
+               <string>Swap dataset</string>
+              </property>
+              <property name="toolTip">
+               <string>Import another dataset, keeping the current settings (available once a dataset is loaded)</string>
               </property>
              </widget>
             </item>
@@ -576,7 +579,7 @@ p, li { white-space: pre-wrap; }
              <string>heading</string>
             </property>
             <property name="text">
-             <string>Dataset Info</string>
+             <string>Dataset info</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>
@@ -738,7 +741,7 @@ p, li { white-space: pre-wrap; }
             <item row="1" column="0">
              <widget class="QLabel" name="DataOffsetLabel">
               <property name="text">
-               <string>Data Offset</string>
+               <string>Data offset</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -751,7 +754,7 @@ p, li { white-space: pre-wrap; }
             <item row="2" column="0">
              <widget class="QLabel" name="FrHeadLabel">
               <property name="text">
-               <string>Frame Header</string>
+               <string>Frame header</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -764,7 +767,7 @@ p, li { white-space: pre-wrap; }
             <item row="3" column="0">
              <widget class="QLabel" name="FrFootLabel">
               <property name="text">
-               <string>Frame Footer</string>
+               <string>Frame footer</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -777,7 +780,7 @@ p, li { white-space: pre-wrap; }
             <item row="4" column="0">
              <widget class="QLabel" name="ImpDataTypeLabel">
               <property name="text">
-               <string>Data Type</string>
+               <string>Data type</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -800,7 +803,7 @@ p, li { white-space: pre-wrap; }
             <item row="5" column="0">
              <widget class="QLabel" name="ImpByteOrderLabel">
               <property name="text">
-               <string>Byte Order</string>
+               <string>Byte order</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -836,7 +839,7 @@ p, li { white-space: pre-wrap; }
             <item row="6" column="0">
              <widget class="QLabel" name="ImpAccVoltLabel">
               <property name="text">
-               <string>Accelerating Voltage</string>
+               <string>Accelerating voltage</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -883,7 +886,7 @@ p, li { white-space: pre-wrap; }
             <item row="7" column="0">
              <widget class="QLabel" name="ImpScanStepLabel">
               <property name="text">
-               <string>Scan Step</string>
+               <string>Scan step</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -1279,7 +1282,7 @@ p, li { white-space: pre-wrap; }
              <string>heading</string>
             </property>
             <property name="text">
-             <string>Dataset Info from Metadata</string>
+             <string>Dataset info from metadata</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>

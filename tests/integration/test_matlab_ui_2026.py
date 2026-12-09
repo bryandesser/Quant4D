@@ -50,7 +50,7 @@ class TestLayout:
     def test_main_window(self, app):
         assert not hasattr(app, "DispVecField") and not hasattr(app, "ShowColorWheelWdw")
         assert app.AlignmentTab.isAncestorOf(app.AlignmentHelpIcon)
-        assert "Convergence Angle" in app.AlignmentHelpIcon.toolTip()
+        assert "Convergence angle" in app.AlignmentHelpIcon.toolTip()
         modes = [app.DetrMode.itemData(i) for i in range(app.DetrMode.count())]
         assert modes.index("CoMMod") < modes.index("DPCMod")
 

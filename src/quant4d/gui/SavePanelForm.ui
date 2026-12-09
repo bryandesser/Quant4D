@@ -73,7 +73,7 @@
        <item row="2" column="0" colspan="3">
         <widget class="QLabel" name="PrefixLabel">
          <property name="text">
-          <string>Include Annular Detector Angles in Filename</string>
+          <string>Include annular detector angles in file name</string>
          </property>
         </widget>
        </item>
@@ -83,7 +83,7 @@
           <string>heading</string>
          </property>
          <property name="text">
-          <string>Image(s) to be Saved</string>
+          <string>Images to save</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignCenter</set>
@@ -113,14 +113,14 @@
        <item row="3" column="4" colspan="2">
         <widget class="QCheckBox" name="SaveImgSelectAll">
          <property name="text">
-          <string>Select All</string>
+          <string>Select all</string>
          </property>
         </widget>
        </item>
        <item row="7" column="1" colspan="3">
         <widget class="QCheckBox" name="SaveImgPNGAnnot">
          <property name="text">
-          <string>w/ annotations, e.g. ROIs</string>
+          <string>with annotations (e.g. ROIs)</string>
          </property>
          <property name="checked">
           <bool>true</bool>
@@ -139,7 +139,7 @@
          <item>
           <widget class="QLabel" name="SaveImgPrefixLabel">
            <property name="text">
-            <string>Filename Prefix</string>
+            <string>File name prefix</string>
            </property>
           </widget>
          </item>
@@ -168,7 +168,7 @@
           <string>heading</string>
          </property>
          <property name="text">
-          <string>Export Summary</string>
+          <string>Export summary</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignCenter</set>
@@ -241,7 +241,7 @@
          <item>
           <widget class="QGroupBox" name="ExpPxPart">
            <property name="title">
-            <string>Diffraction Partial  Export</string>
+            <string>Diffraction partial export</string>
            </property>
            <property name="checkable">
             <bool>true</bool>
@@ -325,7 +325,7 @@
             <item row="0" column="0" colspan="3">
              <widget class="QLabel" name="EPxDLabel">
               <property name="text">
-               <string>Binning Distance</string>
+               <string>Binning distance</string>
               </property>
              </widget>
             </item>
@@ -375,7 +375,7 @@
          <item>
           <widget class="QGroupBox" name="ExpFrPart">
            <property name="title">
-            <string>Real-space Partial Export</string>
+            <string>Real-space partial export</string>
            </property>
            <property name="checkable">
             <bool>true</bool>
@@ -426,7 +426,7 @@
             <item row="0" column="0" colspan="3">
              <widget class="QLabel" name="EFrDLabel">
               <property name="text">
-               <string>Sampling Interval</string>
+               <string>Sampling interval</string>
               </property>
              </widget>
             </item>

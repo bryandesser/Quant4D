@@ -1,10 +1,8 @@
 """
 Integration tests for the UI modernisation (see the "pyQuant4D UI review" plan).
 
-Phase 0 adds these as the acceptance tests for later phases.  The ones that describe
-behaviour still to be built are marked ``xfail(strict=True)``: they must fail today, and
-the phase that delivers the behaviour removes the marker (a strict xfail that starts
-passing fails the run, so a marker cannot be forgotten).
+Phase 0 added these as the acceptance tests for later phases (marked ``xfail(strict=True)``
+until the phase that delivered each removed its marker); later phases added their own.
 
 * Tooltips          -- every icon-only button says what it does        (Phase 5)
 * Page height       -- the tallest *common* mode sets the page height and
@@ -61,7 +59,6 @@ def _qt_internal(button):
         or button.objectName().startswith("qt_")
 
 
-@pytest.mark.xfail(strict=True, reason="Phase 5: tooltips on every icon-only button")
 def test_icon_only_buttons_have_tooltips(app):
     missing = sorted(_describe(b) for top in _top_windows(app)
                      for b in top.findChildren(qtw.QAbstractButton)
@@ -165,7 +162,6 @@ def _chain_order(widgets):
     return order
 
 
-@pytest.mark.xfail(strict=True, reason="Phase 5: Tab order follows the visual order")
 def test_tab_order_follows_visual_order(loaded_app, qapp):
     wrong = {}
     for mode in ALL_MODES:
@@ -251,7 +247,7 @@ def test_import_dialog_labels(app):
     iw = app.ImportWindow
     assert iw.ImpFileSelect.text() == "Browse…"
     assert isinstance(iw.ImpEstFilesize, qtw.QLabel) and isinstance(iw.ImpActualFilesize, qtw.QLabel)
-    assert iw.ImpPxPart.title() == "Diffraction Partial Import" and iw.ImpFrPart.title() == "Real-space Partial Import"
+    assert iw.ImpPxPart.title() == "Diffraction partial import" and iw.ImpFrPart.title() == "Real-space partial import"
     assert iw.DataOffsetUnits.text() == "bytes"
 
 

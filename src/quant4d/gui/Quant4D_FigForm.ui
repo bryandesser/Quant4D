@@ -20,7 +20,7 @@
       <item row="4" column="1">
        <widget class="QGroupBox" name="RealSpacePanel">
         <property name="title">
-         <string>Real Space Controls</string>
+         <string>Real-space controls</string>
         </property>
         <property name="alignment">
          <set>Qt::AlignCenter</set>
@@ -32,7 +32,7 @@
          <item row="0" column="0">
           <widget class="QLabel" name="RealROIShapeLabel">
            <property name="text">
-            <string>ROI Shape</string>
+            <string>ROI shape</string>
            </property>
            <property name="alignment">
             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -769,7 +769,7 @@
           <item>
            <widget class="QGroupBox" name="DfrnCalibPanel">
             <property name="title">
-             <string>Diffraction Calibration</string>
+             <string>Diffraction calibration</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>
@@ -784,7 +784,7 @@
              <item row="0" column="0">
               <widget class="QLabel" name="AlphaLabel">
                <property name="text">
-                <string>Convergence Angle</string>
+                <string>Convergence angle</string>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -819,7 +819,7 @@
              <item row="1" column="0">
               <widget class="QLabel" name="mradPxLabel">
                <property name="text">
-                <string>Diffraction Scale</string>
+                <string>Diffraction scale</string>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -863,7 +863,7 @@
                 <string>Step size of the annular integration (mrad). Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.</string>
                </property>
                <property name="text">
-                <string>Annular Integration Step</string>
+                <string>Annular integration step</string>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -907,7 +907,7 @@
           <item>
            <widget class="QGroupBox" name="TransBeamAlignPanel">
             <property name="title">
-             <string>Transmitted Beam Position Alignment</string>
+             <string>Transmitted beam alignment</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>
@@ -939,14 +939,14 @@
                   </size>
                  </property>
                  <property name="text">
-                  <string>Auto Align</string>
+                  <string>Auto align</string>
                  </property>
                 </widget>
                </item>
                <item>
                 <widget class="QPushButton" name="TBCrossAlign">
                  <property name="text">
-                  <string>Cross Align</string>
+                  <string>Cross align</string>
                  </property>
                  <property name="toolTip">
                   <string>Align the transmitted beam with two crossed lines</string>
@@ -981,7 +981,7 @@
                   </size>
                  </property>
                  <property name="toolTip">
-                  <string>1. Set "Convergence Angle"
+                  <string>1. Set "Convergence angle"
 2. Align the transmitted beam's X/Y location
 3. Switch from "Alignment" to another mode</string>
                  </property>
@@ -1184,7 +1184,7 @@
              </sizepolicy>
             </property>
             <property name="title">
-             <string>Annular Detector</string>
+             <string>Annular detector</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>
@@ -1214,7 +1214,7 @@
                 </size>
                </property>
                <property name="text">
-                <string>Inner Radius</string>
+                <string>Inner radius</string>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -1270,7 +1270,7 @@
                 </size>
                </property>
                <property name="text">
-                <string>Outer Radius</string>
+                <string>Outer radius</string>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -1343,7 +1343,7 @@
              </sizepolicy>
             </property>
             <property name="title">
-             <string>Scanning Direction</string>
+             <string>Scanning direction</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>
@@ -1382,6 +1382,9 @@
                <property name="checked">
                 <bool>false</bool>
                </property>
+               <property name="toolTip">
+                <string>Unlock to set the scanning direction by hand (Auto finds it from the data)</string>
+               </property>
               </widget>
              </item>
              <item row="0" column="1">
@@ -1417,6 +1420,9 @@
                <property name="orientation">
                 <enum>Qt::Horizontal</enum>
                </property>
+               <property name="toolTip">
+                <string>Scanning direction (unlock to change it by hand)</string>
+               </property>
               </widget>
              </item>
              <item row="0" column="3">
@@ -1435,6 +1441,9 @@
                </property>
                <property name="maximum">
                 <double>360.000000000000000</double>
+               </property>
+               <property name="toolTip">
+                <string>Scanning direction (unlock to change it by hand)</string>
                </property>
               </widget>
              </item>
@@ -1490,6 +1499,9 @@
                <property name="checkable">
                 <bool>true</bool>
                </property>
+               <property name="toolTip">
+                <string>Flip the scan's Y direction relative to the detector</string>
+               </property>
               </widget>
              </item>
             </layout>
@@ -1504,7 +1516,7 @@
              </sizepolicy>
             </property>
             <property name="title">
-             <string>Segmented Detector Controls</string>
+             <string>Segmented detector</string>
             </property>
             <property name="alignment">
              <set>Qt::AlignCenter</set>
@@ -1654,7 +1666,7 @@
           <item>
            <widget class="QGroupBox" name="VrApCoordGroup">
             <property name="title">
-             <string>Aperture Coordinates</string>
+             <string>Aperture coordinates</string>
             </property>
             <property name="flat">
              <bool>true</bool>
@@ -1827,6 +1839,9 @@
                   <iconset>
                    <normaloff>icons/home.png</normaloff>icons/home.png</iconset>
                  </property>
+                 <property name="toolTip">
+                  <string>Put the aperture back on the transmitted beam, with its radius</string>
+                 </property>
                 </widget>
                </item>
                <item>
@@ -1850,6 +1865,9 @@
                  <property name="icon">
                   <iconset>
                    <normaloff>icons/left_rotate.png</normaloff>icons/left_rotate.png</iconset>
+                 </property>
+                 <property name="toolTip">
+                  <string>Rotate the aperture anticlockwise by the step</string>
                  </property>
                 </widget>
                </item>
@@ -1924,6 +1942,9 @@
                   <iconset>
                    <normaloff>icons/right_rotate.png</normaloff>icons/right_rotate.png</iconset>
                  </property>
+                 <property name="toolTip">
+                  <string>Rotate the aperture clockwise by the step</string>
+                 </property>
                 </widget>
                </item>
                <item>
@@ -1948,6 +1969,9 @@
                   <iconset>
                    <normaloff>icons/invertColors.png</normaloff>icons/invertColors.png</iconset>
                  </property>
+                 <property name="toolTip">
+                  <string>Invert the aperture: use everything outside it (virtual dark field)</string>
+                 </property>
                 </widget>
                </item>
               </layout>
@@ -1958,7 +1982,7 @@
           <item>
            <widget class="QGroupBox" name="VrApSymmGroup">
             <property name="title">
-             <string>Symmetry Operations</string>
+             <string>Symmetry operations</string>
             </property>
             <property name="flat">
              <bool>true</bool>
@@ -1967,7 +1991,7 @@
              <item row="0" column="0">
               <widget class="QLabel" name="VrApSymmLabel">
                <property name="text">
-                <string>Rotational Symmetry</string>
+                <string>Rotational symmetry</string>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -2029,12 +2053,15 @@
                   <iconset>
                    <normaloff>icons/mirrored.png</normaloff>icons/mirrored.png</iconset>
                  </property>
+                 <property name="toolTip">
+                  <string>Add a mirror image of the apertures, reflected through the mirror line</string>
+                 </property>
                 </widget>
                </item>
                <item>
                 <widget class="QLabel" name="VrApMirrRotLabel">
                  <property name="text">
-                  <string>Mirror Rotation</string>
+                  <string>Mirror rotation</string>
                  </property>
                  <property name="alignment">
                   <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -2054,6 +2081,9 @@
                <property name="orientation">
                 <enum>Qt::Horizontal</enum>
                </property>
+               <property name="toolTip">
+                <string>Angle of the mirror line through the beam centre (available when Mirror is on)</string>
+               </property>
               </widget>
              </item>
              <item row="1" column="2">
@@ -2066,6 +2096,9 @@
                </property>
                <property name="maximum">
                 <double>360.000000000000000</double>
+               </property>
+               <property name="toolTip">
+                <string>Angle of the mirror line through the beam centre (available when Mirror is on)</string>
                </property>
               </widget>
              </item>
