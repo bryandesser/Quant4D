@@ -87,6 +87,7 @@ For an older driver, pick another CUDA version at https://pytorch.org/get-starte
 With [uv](https://docs.astral.sh/uv/), a checkout gets the CUDA build by itself (`pyproject.toml` points uv at PyTorch's CUDA index on Windows and Linux):
 
 ```bash
+# you may need to install uv first: pip install uv
 uv pip install -e ".[gpu]"     # or ".[dev]"
 ```
 

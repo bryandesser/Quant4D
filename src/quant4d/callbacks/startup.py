@@ -39,7 +39,7 @@ from multiprocessing.pool import ThreadPool
 from .plotting import displayCallbacks, sliderReleased, updateImagesCallbacks  # noqa: E402
 from .detector import detectorModeCallbacks, detrCoordCallbacks  # noqa: E402
 from .annularDetectorCallbacks import annularDetectorCallbacks  # noqa: E402
-from .importCallbacks import importCallbacks  # noqa: E402
+from .importCallbacks import cancelImport, importCallbacks  # noqa: E402
 from .import_io import importSelectFile, importBoxInput, importFileType, importVoltageChanged  # noqa: E402
 from .window_manager import (  # noqa: E402
     resizeWindowCallbacks, showAllWindows, hideAllWindows, showWindowCallbacks,
@@ -97,8 +97,7 @@ def slotsSignals(self):
     # Import window slots/signals
     self.ShowImportWdw.triggered.connect(lambda: importCallbacks(self))
     self.ImportWindow.ImportCancelButton.clicked.connect(lambda: importCallbacks(self))
-    self.ImportWindow.xEvent.connect(lambda: self.ShowImportWdw.setChecked(False)
-                                     )  # ImportWindow.ImportCancelButton.click())
+    self.ImportWindow.xEvent.connect(lambda: (self.ShowImportWdw.setChecked(False), cancelImport(self)))  # X / Esc = Cancel
     self.ImportWindow.ImpFileSelect.clicked.connect(
         lambda: importSelectFile(self, source=self.ImportWindow.ImpFileSelect))
     # a path typed or pasted into the field is read when editing finishes (Enter or focus change)
@@ -669,6 +668,13 @@ def startupFcn(self):
         # import window, memory loading selection
         self.ImportWindow.ImpMemType.clear()
         self.ImportWindow.ImpMemType.addItems(['Physical Memory', 'Virtual Mapping'])
+
+        # no file chosen yet, so no file type either (the .ui checks EMPAD): choosing a file selects its type
+        iw = self.ImportWindow
+        for button in (iw.EMPADButton, iw.MedipixButton, iw.MRCButton, iw.DM34Button, iw.HDF5Button, iw.CustomButton):
+            button.setAutoExclusive(False)      # an exclusive group cannot be left with nothing checked
+            button.setChecked(False)
+            button.setAutoExclusive(True)
 
         # settings window, colormap options
         self.SettingsWindow.DispCMap.clear()

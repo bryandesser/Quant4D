@@ -88,6 +88,7 @@ If a CPU-only PyTorch is already installed, replace it::
 points uv at PyTorch's CUDA 13.0 index on Windows and Linux (and at PyPI on
 macOS)::
 
+    # you may need to install uv first: pip install uv
     uv pip install -e ".[gpu]"      # or ".[dev]", or: uv sync --extra gpu
 
 **Reminder at startup**: when Quant4D finds an NVIDIA GPU but PyTorch is missing

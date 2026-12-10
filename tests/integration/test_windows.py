@@ -213,3 +213,53 @@ class TestPreviewTabs:
             w.CDT.selectRow(0)
             w.CDDelMask.click()
         set_mode(w, qapp, "AnnMod")
+
+
+class TestCloseImportWithoutDataset:
+    """Closing the importer at startup, with nothing imported, leaves the image windows hidden."""
+
+    @pytest.mark.parametrize("how", ["cancel", "x"])
+    def test_image_windows_stay_hidden(self, app, qapp, how):
+        app.ShowImportWdw.trigger()
+        qapp.processEvents()
+        assert app.ImportWindow.isVisible()
+        if how == "cancel":
+            app.ImportWindow.ImportCancelButton.click()
+        else:
+            app.ImportWindow.close()                    # the window's X (and Esc)
+        qapp.processEvents()
+        assert not app.ImportWindow.isVisible()
+        assert app.Data is None
+        assert app.DetrMode.currentData() == "PrvwMod"
+        assert not app.Fig.Dfrn.isVisible()
+        assert not app.Fig.Real.isVisible()
+
+
+class TestEscapeKeyBinding:
+    """Two Esc shortcuts in one window are ambiguous, and Qt then fires neither: exactly one may exist."""
+
+    @pytest.mark.parametrize("name", ["ImportWindow", "SaveWindow"])
+    def test_a_single_esc_binding(self, app, name):
+        from PyQt5.QtGui import QKeySequence
+        from PyQt5.QtWidgets import QAbstractButton, QAction, QShortcut
+        esc = QKeySequence("Esc")
+        w = getattr(app, name)
+        bindings = [s for s in w.findChildren(QShortcut) if s.key() == esc]
+        bindings += [b for b in w.findChildren(QAbstractButton) if b.shortcut() == esc]
+        bindings += [a for a in w.findChildren(QAction) if a.shortcut() == esc]
+        assert len(bindings) == 1, f"{len(bindings)} Esc bindings in {name}: {bindings}"
+
+
+class TestImportFileTypeAtStartup:
+    TYPES = ("EMPADButton", "MedipixButton", "MRCButton", "DM34Button", "HDF5Button", "CustomButton")
+
+    def test_none_selected_before_a_file_is_chosen(self, app):
+        iw = app.ImportWindow
+        assert [n for n in self.TYPES if getattr(iw, n).isChecked()] == []
+
+    def test_choosing_a_file_selects_its_type_and_the_group_stays_exclusive(self, app, qapp, sample_raw_file):
+        from conftest import open_for_preview
+        iw = open_for_preview(app, qapp, sample_raw_file)
+        assert [n for n in self.TYPES if getattr(iw, n).isChecked()] == ["CustomButton"]
+        iw.EMPADButton.click()
+        assert [n for n in self.TYPES if getattr(iw, n).isChecked()] == ["EMPADButton"]
