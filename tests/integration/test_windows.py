@@ -233,3 +233,18 @@ class TestCloseImportWithoutDataset:
         assert app.DetrMode.currentData() == "PrvwMod"
         assert not app.Fig.Dfrn.isVisible()
         assert not app.Fig.Real.isVisible()
+
+
+class TestEscapeKeyBinding:
+    """Two Esc shortcuts in one window are ambiguous, and Qt then fires neither: exactly one may exist."""
+
+    @pytest.mark.parametrize("name", ["ImportWindow", "SaveWindow"])
+    def test_a_single_esc_binding(self, app, name):
+        from PyQt5.QtGui import QKeySequence
+        from PyQt5.QtWidgets import QAbstractButton, QAction, QShortcut
+        esc = QKeySequence("Esc")
+        w = getattr(app, name)
+        bindings = [s for s in w.findChildren(QShortcut) if s.key() == esc]
+        bindings += [b for b in w.findChildren(QAbstractButton) if b.shortcut() == esc]
+        bindings += [a for a in w.findChildren(QAction) if a.shortcut() == esc]
+        assert len(bindings) == 1, f"{len(bindings)} Esc bindings in {name}: {bindings}"
