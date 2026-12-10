@@ -22,6 +22,7 @@ matplotlib.use("Agg")
 # ---------------------------------------------------------------------------
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QUANT4D_THEME", "light")      # the same look whatever the machine's theme setting
+os.environ.setdefault("QUANT4D_NO_GPU_HINT", "1")    # no GPU notice over the tests on a machine with CPU-only torch
 
 from PyQt5.QtWidgets import QApplication  # noqa: E402  (must come after env set)
 from PyQt5 import QtCore as _qtc  # noqa: E402

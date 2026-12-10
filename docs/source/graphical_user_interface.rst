@@ -191,10 +191,61 @@ calculation policy to the main toolbar, the detector coordinate options
 (polar/Cartesian, relative/absolute) to the Custom Detectors page, and the
 byte-order and X/Y swaps to File > Dataset Operations.
 
-Save / Export window
---------------------
+Export Data window
+------------------
 
-See :ref:`export` for full details.
+Opened by **Save Images** (Ctrl+S); Esc closes it, as it does the Import Data
+window.  See :ref:`export` for full details.
+
+Window icons
+------------
+
+Each window's title bar and taskbar entry show what it holds, so its entry can
+be found among many open image windows.  The app icon (the main window and
+Quant4D's taskbar button) is a Q drawn as a diffraction disc, with "4D" in the
+disc; at title-bar size it is the plain disc.
+
+.. |app| image:: ../../src/quant4d/gui/appicons/app.svg
+   :width: 32px
+.. |appsmall| image:: ../../src/quant4d/gui/appicons/app-small.svg
+   :width: 32px
+.. |diffraction| image:: ../../src/quant4d/gui/appicons/diffraction.svg
+   :width: 32px
+.. |realspace| image:: ../../src/quant4d/gui/appicons/realspace.svg
+   :width: 32px
+.. |mask| image:: ../../src/quant4d/gui/appicons/mask.svg
+   :width: 32px
+.. |com| image:: ../../src/quant4d/gui/appicons/com.svg
+   :width: 32px
+.. |settings| image:: ../../src/quant4d/gui/appicons/settings.svg
+   :width: 32px
+.. |import| image:: ../../src/quant4d/gui/appicons/import.svg
+   :width: 32px
+.. |export| image:: ../../src/quant4d/gui/appicons/export.svg
+   :width: 32px
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 88
+
+   * - Icon
+     - Windows
+   * - |app| |appsmall|
+     - Quant4D (the main window); the plain disc at 24 px and smaller
+   * - |diffraction|
+     - Diffraction pattern, Preview, and the diffraction window group
+   * - |realspace|
+     - Real-space image and the real-space window group
+   * - |mask|
+     - Diffraction mask and real-space mask
+   * - |com|
+     - CoM and DPC images (iCoM, dCoM, CoM X/Y, magnitude, phase) and the colour wheel
+   * - |settings|
+     - Settings
+   * - |import|
+     - Import Data
+   * - |export|
+     - Export Data (save images, export datasets)
 
 Image windows
 -------------

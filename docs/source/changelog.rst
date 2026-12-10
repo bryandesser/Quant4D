@@ -1,6 +1,32 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+- **App icon**: a Q drawn as a diffraction disc, with "4D" in the disc; at
+  24 px and smaller (title bars, small taskbar buttons) the plain disc, where
+  the letters would be unreadable.  On Windows, Quant4D gets its own taskbar
+  button with this icon instead of Python's.
+- **Window icons**: each window's title bar and taskbar entry show what it
+  holds: diffraction (the diffraction pattern, the preview and their window
+  group), real space, mask, CoM/DPC (all CoM and DPC images and the colour
+  wheel), Settings, Import, and Save and Export.
+- A Windows ``quant4d.ico`` ships in the package
+  (``quant4d/gui/appicons``); ``tools/build_icons.py`` rebuilds it from the
+  SVG masters.
+- The Save / Export window is titled **Export Data** (it read "Form"), to
+  match Import Data, and Esc closes it as it does Import Data.
+- The docs use the app icon as their logo and browser-tab icon, and list the
+  window icons (Graphical User Interface > Window icons); the README shows the
+  app icon.
+- **GPU setup**: when Quant4D finds an NVIDIA GPU but PyTorch is missing or
+  is a CPU-only build (what pip installs on Windows), it shows the commands
+  that install PyTorch's CUDA build, once per PyTorch version
+  (``QUANT4D_NO_GPU_HINT=1`` turns it off).  ``uv pip install -e .[gpu]``
+  installs the CUDA build by itself (``[tool.uv.sources]`` in
+  ``pyproject.toml``).  The install docs give the CUDA 13.0 commands.
+
 1.0.0 (2026-12-10)
 ------------------
 

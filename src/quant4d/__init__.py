@@ -75,6 +75,9 @@ def show(data, calibration=None, *, name: str = "py4DSTEM DataCube", kV: float |
     if qtw.QApplication.instance() is None:
         theme.enable_high_dpi()
     app = qtw.QApplication.instance() or qtw.QApplication(sys.argv[:1] or ["quant4d"])
+    if qtw.QApplication.windowIcon().isNull():      # dialogs fall back to the app's icon
+        from .gui import window_icons
+        qtw.QApplication.setWindowIcon(window_icons.icon())
     from .callbacks.guiClass import MainWindow
     from .callbacks.py4dstem_bridge import loadDataCube
 

@@ -24,6 +24,8 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
+from ..gui import window_icons
+
 __all__ = ["GroupWindow", "TearOffTabBar", "spaceIds", "keepOnScreen", "setGrouped", "connectWindowGroups"]
 
 SPACE_NAMES = {"Dfrn": "Diffraction", "Real": "Real-space"}
@@ -108,6 +110,7 @@ class GroupWindow(qtw.QMainWindow):
         super().__init__()
         self.app, self.space = app, space
         self.setWindowTitle(f"{SPACE_NAMES[space]} images")
+        self.setWindowIcon(window_icons.imageIcon(space))
         self.setObjectName(f"{space}Group")
         self.tabs = qtw.QTabWidget(self)
         self.bar = TearOffTabBar(self.tabs)
