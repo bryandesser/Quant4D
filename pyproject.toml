@@ -70,6 +70,8 @@ py4dstem = ["py4DSTEM>=0.14"]
 dev  = [
     "torch>=2.0",
     "pytest>=7",
+    "pytest-qt",
+    "pytest-cov",
     "flake8>=6",
     "sphinx>=7",
     "furo",

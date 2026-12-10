@@ -213,3 +213,23 @@ class TestPreviewTabs:
             w.CDT.selectRow(0)
             w.CDDelMask.click()
         set_mode(w, qapp, "AnnMod")
+
+
+class TestCloseImportWithoutDataset:
+    """Closing the importer at startup, with nothing imported, leaves the image windows hidden."""
+
+    @pytest.mark.parametrize("how", ["cancel", "x"])
+    def test_image_windows_stay_hidden(self, app, qapp, how):
+        app.ShowImportWdw.trigger()
+        qapp.processEvents()
+        assert app.ImportWindow.isVisible()
+        if how == "cancel":
+            app.ImportWindow.ImportCancelButton.click()
+        else:
+            app.ImportWindow.close()                    # the window's X (and Esc)
+        qapp.processEvents()
+        assert not app.ImportWindow.isVisible()
+        assert app.Data is None
+        assert app.DetrMode.currentData() == "PrvwMod"
+        assert not app.Fig.Dfrn.isVisible()
+        assert not app.Fig.Real.isVisible()

@@ -25,11 +25,7 @@ def importCallbacks(self):
                 showPreviewDisplayControls(self)
 
         case self.ImportWindow.ImportCancelButton:  # Hide window when closing
-            self.ImportWindow.hide()
-            self.ImportWindow.ImpKeepP.setChecked(False)      # a cancelled swap is not remembered
-            # return to previous detector mode from Import Preview Mode
-            if (self.DetrMode.currentData() == "PrvwMod") and (self.P.DetrMode != ""):
-                self.DetrMode.setCurrentIndex(self.DetrMode.findData(self.P.DetrMode))
+            cancelImport(self)
 
         case self.ImportWindow.ImportDataButton:  # Import data
             self.T.Preview = D()
@@ -55,6 +51,21 @@ def importCallbacks(self):
 
         case self.SettingsWindow.SwapDfrnXY | self.SettingsWindow.SwapRealXY:  # Refresh axes settings etc when dimensions swapped
             prepareData(self, keep_beam=self.sender() is self.SettingsWindow.SwapRealXY, keep_mode=True)
+
+
+def cancelImport(self):
+    """Hide the Import window without importing (Cancel button, the window's X, Esc).
+
+    Returns to the detector mode held before the preview, but only if there was one: with no dataset
+    loaded (e.g. at startup) there is no previous mode, and the app must stay in Import Preview with
+    the real and diffraction space images hidden."""
+    self.ImportWindow.hide()
+    self.ImportWindow.ImpKeepP.setChecked(False)      # a cancelled swap is not remembered
+    previous = self.P.DetrMode
+    if self.DetrMode.currentData() == "PrvwMod" and previous and self.Data is not None:
+        index = self.DetrMode.findData(previous)
+        if index >= 0:
+            self.DetrMode.setCurrentIndex(index)
 
 
 def previewImportOptions(self, warn: bool = True):

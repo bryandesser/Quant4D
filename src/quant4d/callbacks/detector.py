@@ -112,7 +112,7 @@ def detectorModeCallbacks(self):
                     self.Fig[itemID].hide()  # Image windows
 
         # Show primary diffraction/real-space image when mode changes unless in Preview mode
-        if dmod != "PrvwMod":
+        if dmod and dmod != "PrvwMod":      # (no mode at all, index -1: nothing to show)
             self.Fig.Dfrn.show()
             self.Fig.Real.show()
         else:
