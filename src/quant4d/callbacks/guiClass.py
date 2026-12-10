@@ -33,6 +33,18 @@ SW_Ui, SW_Base = uic.loadUiType(_os.path.join(_GUI_DIR, "SettingsPanelForm.ui"))
 EW_Ui, EW_Base = uic.loadUiType(_os.path.join(_GUI_DIR, "SavePanelForm.ui"))
 
 
+def closeOnEscape(window: qtw.QWidget) -> None:
+    """Esc closes *window* (hides it, through its closeEvent) while it is the active window."""
+    shortcut = qtw.QShortcut(qtg.QKeySequence(qtc.Qt.Key.Key_Escape), window)
+    shortcut.setContext(qtc.Qt.ShortcutContext.WindowShortcut)
+
+    def close() -> None:
+        window.close()
+
+    shortcut.activated.connect(close)
+    window.escShortcut = shortcut       # type: ignore[attr-defined]
+
+
 class MainWindow(MW_Base, MW_Ui):
     pointPickerRadius = qtc.pyqtSignal(float)
 
@@ -127,6 +139,7 @@ class ImportWindow(IW_Base, IW_Ui):
         super().__init__()
         self.setupUi(self)
         self.setWindowIcon(window_icons.icon("import"))
+        closeOnEscape(self)
 
     def closeEvent(self, a0: qtg.QCloseEvent) -> None:
         self.hide()
@@ -154,6 +167,7 @@ class SaveWindow(EW_Base, EW_Ui):
         super().__init__()
         self.setupUi(self)
         self.setWindowIcon(window_icons.icon("export"))
+        closeOnEscape(self)
 
     def closeEvent(self, a0: qtg.QCloseEvent) -> None:
         self.hide()

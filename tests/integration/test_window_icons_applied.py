@@ -36,3 +36,17 @@ def test_every_image_window_has_a_kind(loaded_app):
     from quant4d.callbacks.guiClass import ImageWindow
     ids = [i for i in loaded_app.Fig.keys() if isinstance(loaded_app.Fig[i], ImageWindow)]
     assert set(ids) <= set(wi.IMAGE_KINDS)
+
+
+def test_export_window_title_and_escape(loaded_app, qapp, qtbot):
+    from PyQt5 import QtCore as qtc
+    for window, title in ((loaded_app.SaveWindow, "Export Data"), (loaded_app.ImportWindow, "Import Data")):
+        assert window.windowTitle() == title
+        window.show()
+        window.activateWindow()
+        qapp.processEvents()
+        assert window.escShortcut.key().toString() == "Esc"
+        assert window.escShortcut.context() == qtc.Qt.ShortcutContext.WindowShortcut
+        window.escShortcut.activated.emit()
+        qapp.processEvents()
+        assert not window.isVisible()

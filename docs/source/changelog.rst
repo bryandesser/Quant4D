@@ -15,6 +15,11 @@ Unreleased
 - A Windows ``quant4d.ico`` ships in the package
   (``quant4d/gui/appicons``); ``tools/build_icons.py`` rebuilds it from the
   SVG masters.
+- The Save / Export window is titled **Export Data** (it read "Form"), to
+  match Import Data, and Esc closes it as it does Import Data.
+- The docs use the app icon as their logo and browser-tab icon, and list the
+  window icons (Graphical User Interface > Window icons); the README shows the
+  app icon.
 
 1.0.0 (2026-12-10)
 ------------------

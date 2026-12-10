@@ -1,4 +1,6 @@
 # Quant4D
+<img src="https://raw.githubusercontent.com/bryandesser/Quant4D/main/src/quant4d/gui/appicons/app.svg" alt="Quant4D app icon: a Q drawn as a diffraction disc, with 4D inside" width="112" align="right">
+
 [![DOI](https://zenodo.org/badge/611474936.svg)](https://doi.org/10.5281/zenodo.24416072)
 [![CI](https://github.com/bryandesser/Quant4D/actions/workflows/ci.yml/badge.svg)](https://github.com/bryandesser/Quant4D/actions/workflows/ci.yml)
 

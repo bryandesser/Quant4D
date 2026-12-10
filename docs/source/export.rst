@@ -3,7 +3,8 @@
 Saving and Exporting
 ====================
 
-Open the **Save / Export** panel from the toolbar.
+Open the **Export Data** window with **Save Images** on the toolbar (Ctrl+S); Esc
+closes it.
 
 Launching the application
 -------------------------
