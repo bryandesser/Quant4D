@@ -61,8 +61,8 @@ dependencies = [
 # Optional dependencies
 # ---------------------------------------------------------------------------
 [project.optional-dependencies]
-# GPU acceleration via PyTorch — install CUDA-enabled torch separately if needed.
-# See https://pytorch.org/get-started/locally/ for the right wheel for your CUDA version.
+# GPU acceleration via PyTorch.  pip installs PyPI's torch: CUDA on Linux, CPU-only on Windows and
+# macOS (install the CUDA build first, see docs/installation).  uv uses [tool.uv.sources] below.
 gpu  = ["torch>=2.0"]
 # py4DSTEM reader (legacy files) and quant4d.show(datacube); EMD files need only h5py
 py4dstem = ["py4DSTEM>=0.14"]
@@ -103,8 +103,22 @@ where   = ["src"]
 include = ["quant4d*"]
 
 # Include .ui files and icon assets shipped inside the gui/ package.
+# ---------------------------------------------------------------------------
+# uv (``uv pip install -e .[gpu]``, ``uv sync``): torch from PyTorch's CUDA 13.0 index on Windows and
+# Linux, so the GPU build is installed; PyPI's (CPU, Apple GPU) on macOS.  pip ignores this table.
+# ---------------------------------------------------------------------------
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu130", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
 [tool.setuptools.package-data]
-"quant4d.gui" = ["*.ui", "*.qss"]
+"quant4d.gui" = ["*.ui", "*.qss", "appicons/*.svg", "appicons/*.ico"]
 
 # ---------------------------------------------------------------------------
 # Type checking (pyright, run in CI).  "basic" mode, zero errors required.

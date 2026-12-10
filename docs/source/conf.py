@@ -81,6 +81,11 @@ html_theme = "sphinx_rtd_theme"
 this_dir = os.path.dirname(__file__)
 html_static_path = [os.path.abspath(os.path.join(this_dir, "..", "_static"))]
 
+# the app icon (the package's own SVG master and Windows icon, so there is one copy of each)
+_icons = os.path.join("..", "..", "src", "quant4d", "gui", "appicons")
+html_logo = os.path.join(_icons, "app.svg")
+html_favicon = os.path.join(_icons, "quant4d.ico")
+
 html_baseurl = "https://quant4d.readthedocs.io/en/latest"
 
 html_context = {

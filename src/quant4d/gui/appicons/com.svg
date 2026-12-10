@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Centre of mass / DPC</title>
+<rect x="2" y="2" width="60" height="60" rx="14" fill="#0C447C"/>
+<g fill="none" stroke="#E6F1FB" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 48 L26 34 M19 34 H26 V41"/>
+<path d="M34 52 L48 44 M42 42 L48 44 L46 50"/>
+<path d="M36 26 L50 12 M43 12 H50 V19"/>
+</g>
+</svg>

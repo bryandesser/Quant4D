@@ -11,6 +11,8 @@ from PyQt5 import QtGui as qtg
 from PyQt5 import QtCore as qtc
 from PyQt5 import uic
 
+from ..gui import window_icons
+
 
 import matplotlib
 matplotlib.use('Qt5Agg')
@@ -31,6 +33,18 @@ SW_Ui, SW_Base = uic.loadUiType(_os.path.join(_GUI_DIR, "SettingsPanelForm.ui"))
 EW_Ui, EW_Base = uic.loadUiType(_os.path.join(_GUI_DIR, "SavePanelForm.ui"))
 
 
+def closeOnEscape(window: qtw.QWidget) -> None:
+    """Esc closes *window* (hides it, through its closeEvent) while it is the active window."""
+    shortcut = qtw.QShortcut(qtg.QKeySequence(qtc.Qt.Key.Key_Escape), window)
+    shortcut.setContext(qtc.Qt.ShortcutContext.WindowShortcut)
+
+    def close() -> None:
+        window.close()
+
+    shortcut.activated.connect(close)
+    window.escShortcut = shortcut       # type: ignore[attr-defined]
+
+
 class MainWindow(MW_Base, MW_Ui):
     pointPickerRadius = qtc.pyqtSignal(float)
 
@@ -39,6 +53,7 @@ class MainWindow(MW_Base, MW_Ui):
         theme.apply()                   # Fusion, palette and stylesheet; idempotent
         super().__init__()
         self.setupUi(self)
+        self.setWindowIcon(window_icons.icon("app"))
         from .main_layout import buildChrome, finishLayout  # noqa: E402
         buildChrome(self)               # mode selector in the toolbar, summary and busy bar in the status bar
 
@@ -51,6 +66,8 @@ class MainWindow(MW_Base, MW_Ui):
         # place gui and show
         self.move(self.C.hOffset, self.C.vOffset)
         self.show()
+        from .gpu_hint import maybeShow  # noqa: E402
+        qtc.QTimer.singleShot(0, lambda: setattr(self, "gpuHint", maybeShow(self)))     # NVIDIA GPU, no CUDA PyTorch
 
         # connect screenChange slot/signal
         # self.windowHandle().screenChanged.connect(lambda: self.C.__setattr__("dpi",self.screen().physicalDotsPerInch()))
@@ -123,6 +140,8 @@ class ImportWindow(IW_Base, IW_Ui):
     def __init__(self):
         super().__init__()
         self.setupUi(self)
+        self.setWindowIcon(window_icons.icon("import"))
+        closeOnEscape(self)
 
     def closeEvent(self, a0: qtg.QCloseEvent) -> None:
         self.hide()
@@ -136,6 +155,7 @@ class SettingsWindow(SW_Base, SW_Ui):
     def __init__(self):
         super().__init__()
         self.setupUi(self)
+        self.setWindowIcon(window_icons.icon("settings"))
 
     def closeEvent(self, a0: qtg.QCloseEvent) -> None:
         self.hide()
@@ -148,6 +168,8 @@ class SaveWindow(EW_Base, EW_Ui):
     def __init__(self):
         super().__init__()
         self.setupUi(self)
+        self.setWindowIcon(window_icons.icon("export"))
+        closeOnEscape(self)
 
     def closeEvent(self, a0: qtg.QCloseEvent) -> None:
         self.hide()
@@ -237,6 +259,7 @@ class ImageWindow(qtw.QMainWindow):
 
         # Set defaults for the given window
         self.setWindowTitle(name)
+        self.setWindowIcon(window_icons.imageIcon(id))
 
         self.id = id             # window id
         self.space = space       # real or diffraction space?
