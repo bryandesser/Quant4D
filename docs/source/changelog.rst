@@ -20,6 +20,12 @@ Unreleased
 - The docs use the app icon as their logo and browser-tab icon, and list the
   window icons (Graphical User Interface > Window icons); the README shows the
   app icon.
+- **GPU setup**: when Quant4D finds an NVIDIA GPU but PyTorch is missing or
+  is a CPU-only build (what pip installs on Windows), it shows the commands
+  that install PyTorch's CUDA build, once per PyTorch version
+  (``QUANT4D_NO_GPU_HINT=1`` turns it off).  ``uv pip install -e .[gpu]``
+  installs the CUDA build by itself (``[tool.uv.sources]`` in
+  ``pyproject.toml``).  The install docs give the CUDA 13.0 commands.
 
 1.0.0 (2026-12-10)
 ------------------

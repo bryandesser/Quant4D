@@ -66,6 +66,8 @@ class MainWindow(MW_Base, MW_Ui):
         # place gui and show
         self.move(self.C.hOffset, self.C.vOffset)
         self.show()
+        from .gpu_hint import maybeShow  # noqa: E402
+        qtc.QTimer.singleShot(0, lambda: setattr(self, "gpuHint", maybeShow(self)))     # NVIDIA GPU, no CUDA PyTorch
 
         # connect screenChange slot/signal
         # self.windowHandle().screenChanged.connect(lambda: self.C.__setattr__("dpi",self.screen().physicalDotsPerInch()))

@@ -56,19 +56,44 @@ This installs all core dependencies automatically.
 GPU setup
 ---------
 
-By default, Quant4D runs on the CPU.  To enable GPU acceleration:
+By default, Quant4D runs on the CPU.  It uses an NVIDIA GPU through PyTorch,
+which needs PyTorch's CUDA build.
 
-1. Check that your machine has a CUDA-capable NVIDIA GPU and the appropriate
-   CUDA toolkit installed.
+pip can't be told which PyTorch build a package needs, and the ``torch`` it
+installs from PyPI is a CPU-only build on Windows and macOS (Linux's includes
+CUDA).  So on Windows, ``pip install quant4d[gpu]`` (or ``.[dev]``) gives a
+PyTorch that ignores the GPU.  Install the CUDA build **before** Quant4D, and
+pip keeps it:
 
-2. Install a CUDA-enabled build of PyTorch that matches your CUDA version.
-   Visit https://pytorch.org/get-started/locally/ for the exact ``pip``
-   command.  For example, with CUDA 12.1::
+1. Check that your machine has an NVIDIA GPU and a current NVIDIA driver
+   (the CUDA toolkit is not needed: PyTorch brings its own CUDA libraries).
 
-       pip install torch --index-url https://download.pytorch.org/whl/cu121
+2. Install PyTorch from its CUDA index.  For CUDA 13.0 (NVIDIA driver 580 or
+   newer)::
 
-3. Launch Quant4D normally.  The title bar will show GPU information if a
-   device is detected.
+       pip install torch --index-url https://download.pytorch.org/whl/cu130
+
+   For an older driver, pick another CUDA version at
+   https://pytorch.org/get-started/locally/.
+
+3. Install Quant4D (``pip install quant4d``, or ``pip install -e .`` from
+   source).
+
+If a CPU-only PyTorch is already installed, replace it::
+
+    pip uninstall torch
+    pip install torch --index-url https://download.pytorch.org/whl/cu130
+
+**With uv**, a checkout installs the CUDA build by itself: ``pyproject.toml``
+points uv at PyTorch's CUDA 13.0 index on Windows and Linux (and at PyPI on
+macOS)::
+
+    uv pip install -e ".[gpu]"      # or ".[dev]", or: uv sync --extra gpu
+
+**Reminder at startup**: when Quant4D finds an NVIDIA GPU but PyTorch is missing
+or is a CPU-only build, it shows these commands once (again only if a
+different CPU-only version is installed later).  Set the environment variable
+``QUANT4D_NO_GPU_HINT=1`` to turn the reminder off.
 
 You can verify GPU availability from Python::
 

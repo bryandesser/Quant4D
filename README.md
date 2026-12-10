@@ -75,19 +75,22 @@ pip install -e .
 
 #### With GPU support
 
-Install quant4d first, then install a CUDA-enabled PyTorch build matching your CUDA version.  
-See https://pytorch.org/get-started/locally/ for the right command. For example, for CUDA 12.1:
+PyPI's `torch` is a CPU-only build on Windows and macOS, and pip can't be told to fetch another, so install PyTorch's CUDA build **before** Quant4D (pip then keeps it). For CUDA 13.0 (NVIDIA driver 580 or newer):
 
 ```bash
-pip install torch --index-url https://download.pytorch.org/whl/cu121
+pip install torch --index-url https://download.pytorch.org/whl/cu130
+pip install quant4d            # or: pip install -e .
 ```
 
-Alternatively, install the `[gpu]` extra and then upgrade torch for your CUDA version:
+For an older driver, pick another CUDA version at https://pytorch.org/get-started/locally/. To replace a CPU-only PyTorch, run `pip uninstall torch` first.
+
+With [uv](https://docs.astral.sh/uv/), a checkout gets the CUDA build by itself (`pyproject.toml` points uv at PyTorch's CUDA index on Windows and Linux):
 
 ```bash
-pip install -e ".[gpu]"
-# then upgrade torch to your CUDA build if needed
+uv pip install -e ".[gpu]"     # or ".[dev]"
 ```
+
+If Quant4D finds an NVIDIA GPU but PyTorch is missing or CPU-only, it shows these commands once at startup (`QUANT4D_NO_GPU_HINT=1` turns this off).
 
 ---
 
@@ -129,7 +132,7 @@ Full documentation is available at **https://quant4d.readthedocs.io**.
 
 ## GPU acceleration
 
-When a CUDA-capable GPU is available and PyTorch is installed, Quant4D will automatically use it to accelerate matrix operations during data import and CoM calculations. GPU status is shown in the application title bar at startup.
+When a CUDA-capable GPU is available and PyTorch is installed, Quant4D will automatically use it to accelerate matrix operations during data import and CoM calculations. The status bar shows which is in use (CPU, or the GPU's name).
 
 To verify GPU detection:
 
