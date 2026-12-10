@@ -36,7 +36,7 @@ Run all of the ``pip`` commands below inside this activated environment.
 From PyPI
 ---------
 
-Once published, install with::
+Install with::
 
     pip install quant4d
 

@@ -59,7 +59,7 @@ All subsequent `pip` commands should be run inside this activated environment.
 
 ### 2. Install Quant4D
 
-#### From PyPI (once published)
+#### From PyPI
 
 ```bash
 pip install quant4d
