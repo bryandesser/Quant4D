@@ -248,3 +248,18 @@ class TestEscapeKeyBinding:
         bindings += [b for b in w.findChildren(QAbstractButton) if b.shortcut() == esc]
         bindings += [a for a in w.findChildren(QAction) if a.shortcut() == esc]
         assert len(bindings) == 1, f"{len(bindings)} Esc bindings in {name}: {bindings}"
+
+
+class TestImportFileTypeAtStartup:
+    TYPES = ("EMPADButton", "MedipixButton", "MRCButton", "DM34Button", "HDF5Button", "CustomButton")
+
+    def test_none_selected_before_a_file_is_chosen(self, app):
+        iw = app.ImportWindow
+        assert [n for n in self.TYPES if getattr(iw, n).isChecked()] == []
+
+    def test_choosing_a_file_selects_its_type_and_the_group_stays_exclusive(self, app, qapp, sample_raw_file):
+        from conftest import open_for_preview
+        iw = open_for_preview(app, qapp, sample_raw_file)
+        assert [n for n in self.TYPES if getattr(iw, n).isChecked()] == ["CustomButton"]
+        iw.EMPADButton.click()
+        assert [n for n in self.TYPES if getattr(iw, n).isChecked()] == ["EMPADButton"]

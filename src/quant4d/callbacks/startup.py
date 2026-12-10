@@ -669,6 +669,13 @@ def startupFcn(self):
         self.ImportWindow.ImpMemType.clear()
         self.ImportWindow.ImpMemType.addItems(['Physical Memory', 'Virtual Mapping'])
 
+        # no file chosen yet, so no file type either (the .ui checks EMPAD): choosing a file selects its type
+        iw = self.ImportWindow
+        for button in (iw.EMPADButton, iw.MedipixButton, iw.MRCButton, iw.DM34Button, iw.HDF5Button, iw.CustomButton):
+            button.setAutoExclusive(False)      # an exclusive group cannot be left with nothing checked
+            button.setChecked(False)
+            button.setAutoExclusive(True)
+
         # settings window, colormap options
         self.SettingsWindow.DispCMap.clear()
         self.SettingsWindow.DispCMap.addItems(['gray',
