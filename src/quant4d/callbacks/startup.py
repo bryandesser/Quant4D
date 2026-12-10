@@ -6,7 +6,7 @@ import psutil
 import numpy as np
 try:
     import torch
-except ImportError:
+except (ImportError, OSError):      # missing, or installed but its DLLs will not load (Windows)
     class _TorchStub:
         class cuda:
             @staticmethod

@@ -26,7 +26,7 @@ from .axis_direction import install_view_transform  # noqa: E402
 # from this module at its own module level.
 try:
     import torch
-except ImportError:
+except (ImportError, OSError):      # missing, or installed but its DLLs will not load (Windows)
     class _TorchStub:                                        # noqa: E302
         class cuda:
             @staticmethod

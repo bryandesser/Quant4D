@@ -18,7 +18,7 @@ import matplotlib
 from PIL import Image
 try:
     import torch
-except ImportError:
+except (ImportError, OSError):      # missing, or installed but its DLLs will not load (Windows)
     class _TorchStub:                                        # noqa: E302
         class cuda:
             @staticmethod
