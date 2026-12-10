@@ -14,9 +14,10 @@ import os
 import sys
 
 from PyQt5 import QtCore as qtc
+from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
-__all__ = ["CUDA_INDEX", "nvidiaDriver", "torchState", "hintText", "maybeShow"]
+__all__ = ["CUDA_INDEX", "nvidiaDriver", "torchState", "headless", "hintText", "maybeShow"]
 
 CUDA_INDEX = "https://download.pytorch.org/whl/cu130"
 SETTINGS_KEY = "gpuHint/shown"
@@ -46,6 +47,13 @@ def torchState() -> tuple[str, str]:
     return ("gpu" if gpu else "cpu"), str(getattr(torch, "__version__", ""))
 
 
+def headless() -> bool:
+    """Whether Qt runs without a screen (the offscreen or minimal platform, e.g. tests and CI): no one
+    to read the notice, and on Windows showing a message box there crashes (it asks the missing
+    platform window for its system menu)."""
+    return qtg.QGuiApplication.platformName() in ("offscreen", "minimal")
+
+
 def hintText(state: str, version: str = "") -> tuple[str, str] | None:
     """``(text, commands)`` of the notice for PyTorch *state*, or None when there is nothing to say."""
     install = f"pip install torch --index-url {CUDA_INDEX}"
@@ -64,7 +72,7 @@ def hintText(state: str, version: str = "") -> tuple[str, str] | None:
 def maybeShow(parent: qtw.QWidget | None = None) -> qtw.QMessageBox | None:
     """Show the notice (not modal) if there is an NVIDIA GPU, PyTorch can't use it, and this state has
     not been shown before.  Returns the message box, or None."""
-    if os.environ.get("QUANT4D_NO_GPU_HINT"):
+    if os.environ.get("QUANT4D_NO_GPU_HINT") or headless():
         return None
     state, version = torchState()
     hint = hintText(state, version)
