@@ -22,7 +22,7 @@ def transBeamCallbacks(self, sender=None):
     """Transmitted-beam step: *sender* says why (``DetrMode`` entering Align mode, ``UpdateImages``,
     ``TBAutoAlign``, ``TBCrossAlign``; ``None`` just refreshes).  Passed explicitly, never read from
     ``self.sender()``, because this is also called outside a Qt slot (see :func:`moveTransBeam`)."""
-    from .datasetOptCallbacks import datasetOptCallbacks  # noqa: E402
+    from .datasetOptCallbacks import checkDataNaN  # noqa: E402
     from .window_manager import enableWindows  # noqa: E402
     match sender:
         case self.DetrMode:  # Entering mode
@@ -48,7 +48,7 @@ def transBeamCallbacks(self, sender=None):
             # (a py4DSTEM file's calibration then sets the beam; with centre, scale and angle all
             # given there is nothing to fit)
             if not self.P.TransBeamInit:
-                datasetOptCallbacks(self)  # checks for nans and asks if user wants to swap byteorder
+                checkDataNaN(self)  # checks for nans and asks if user wants to swap byteorder
                 cal = fileCalibration(self)
                 if cal is None or not _completeCalibration(cal):
                     autoAlign(self)

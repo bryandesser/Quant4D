@@ -96,6 +96,6 @@ def test_nans_to_zero_is_refused_politely(pair, qapp, monkeypatch):
     messages = []
     monkeypatch.setattr(dso, "checkNaN", lambda *a, **k: "Set NaNs to 0")
     monkeypatch.setattr(dso, "notifDLG", lambda *a, **k: messages.append(a[3]) or "")
-    dso.datasetOptCallbacks(win)
+    dso.checkDataNaN(win)       # (not datasetOptCallbacks: its sender() is undefined outside a slot)
     assert len(messages) == 1 and "cannot be set to 0" in messages[0]
     assert isinstance(win.Data, np.memmap)

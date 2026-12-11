@@ -50,8 +50,9 @@ def test_blocks_of_rings_give_the_same_results(data, k, monkeypatch, block_bytes
     monkeypatch.setattr(annular, "WEIGHT_BYTES", block_bytes)        # one or a few rings per block
     np.testing.assert_allclose(compute.ring_integrals(data, k), whole, rtol=1e-6)
     mx, my = compute.ring_moments(data, k, CENTER)
-    np.testing.assert_allclose(mx, mx0, rtol=1e-5, atol=1e-6)
-    np.testing.assert_allclose(my, my0, rtol=1e-5, atol=1e-6)
+    # float32 sums in another order: compare to the size of the values (some partly cancel)
+    np.testing.assert_allclose(mx, mx0, rtol=1e-5, atol=1e-5 * np.abs(mx0).max())
+    np.testing.assert_allclose(my, my0, rtol=1e-5, atol=1e-5 * np.abs(my0).max())
 
 
 def test_ring_integrals_match_the_one_hot_matrix(data, k):
