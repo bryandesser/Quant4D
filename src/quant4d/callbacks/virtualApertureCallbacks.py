@@ -349,8 +349,9 @@ def virtualApertureCallbacks(self):  # noqa: C901
                              self.VrApInvert.isChecked(),
                              self.VrApMirror.isChecked(),
                              self.VrApMirrRot.value()]):
-                calcVrAp()
-            plotImage(self, 'Real')
+                calcVrAp()              # shows the new image itself (now, or when the calculation ends)
+            else:
+                plotImage(self, 'Real')
             plotImage(self, 'DfrnMask')
 
     # ------------------------------------------------------------------
@@ -398,10 +399,22 @@ def virtualApertureCallbacks(self):  # noqa: C901
         if not mask.any():
             self.Fig.Real.Image = np.zeros(real_shape(self.D),
                                            dtype=self.D.DataType)
+            plotImage(self, 'Real')
             return
 
-        # Virtual image: sum intensity within the mask for every probe position
-        self.Fig.Real.Image = compute.masked_sum(self.Data, mask, self.D.GPU).reshape(real_shape(self.D))
+        # Virtual image: sum intensity within the mask for every probe position, on the compute
+        # thread (a fast drag skips to the latest position); shown when it is done
+        data, device, shape_r = self.Data, self.D.GPU, real_shape(self.D)
+
+        def show(image):
+            self.Fig.Real.Image = image
+            plotImage(self, 'Real')
+
+        def forget():                           # not shown: compute it again on the next update
+            self.Prev.VrAp = None
+
+        self.computeThread.submit("real", lambda: compute.masked_sum(data, mask, device).reshape(shape_r), show,
+                                  forget)
 
     # ------------------------------------------------------------------
     # helper: should we recompute the image now?
@@ -421,7 +434,6 @@ def virtualApertureCallbacks(self):  # noqa: C901
             drawVrAp()
             syncVrApControls(self)
             calcVrAp()
-            plotImage(self, 'Real')
             plotImage(self, 'DfrnMask')
 
         case (self.VrApR | self.VrApSymm | self.VrApInvert
@@ -435,7 +447,6 @@ def virtualApertureCallbacks(self):  # noqa: C901
 
         case self.UpdateImages:
             calcVrAp()
-            plotImage(self, 'Real')
             plotImage(self, 'DfrnMask')
 
         case _:

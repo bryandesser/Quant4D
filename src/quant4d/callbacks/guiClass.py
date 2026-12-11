@@ -45,6 +45,33 @@ def closeOnEscape(window: qtw.QWidget) -> None:
     window.escShortcut = shortcut       # type: ignore[attr-defined]
 
 
+def _startComputeThread(self) -> None:
+    """``self.computeThread``: runs the image calculations; results are kept only for the dataset
+    (and version) and the detector mode they were asked for."""
+    from . import compute
+    from .compute_thread import ComputeThread
+
+    def context():
+        data = getattr(self, "Data", None)
+        return (id(data) if data is not None else None, compute.data_generation(), self.DetrMode.currentData())
+
+    self.computeThread = ComputeThread(context, self)
+
+    def busy(on: bool) -> None:
+        # the busy bar for calculations that take a while (not while an import shows its own progress)
+        if getattr(self, "workerThread", None) is not None:
+            return
+        from .window_manager import hideProgressBar
+        if on:
+            self.progressBar.setTextVisible(False)
+            self.progressBar.setMaximum(0)
+            self.progressBarPanel.setVisible(True)
+        else:
+            hideProgressBar(self)
+
+    self.computeThread.busyChanged.connect(busy)
+
+
 class MainWindow(MW_Base, MW_Ui):
     pointPickerRadius = qtc.pyqtSignal(float)
 
@@ -56,6 +83,7 @@ class MainWindow(MW_Base, MW_Ui):
         self.setWindowIcon(window_icons.icon("app"))
         from .main_layout import buildChrome, finishLayout  # noqa: E402
         buildChrome(self)               # mode selector in the toolbar, summary and busy bar in the status bar
+        _startComputeThread(self)       # dataset calculations off the GUI thread (callbacks.compute_thread)
 
         # startup function
         from .startup import startupFcn  # noqa: E402  (startup imports this module)
@@ -102,6 +130,7 @@ class MainWindow(MW_Base, MW_Ui):
         return mask(self, key)
 
     def closeEvent(self, event):
+        self.computeThread.shutdown()      # no result arrives for a closed window; the thread ends
         if self.embedded:
             for w in [self.ImportWindow, self.SettingsWindow, self.SaveWindow, *self.Fig.values()]:
                 if isinstance(w, qtw.QWidget):
@@ -128,6 +157,7 @@ class MainWindow(MW_Base, MW_Ui):
             event.ignore()
 
     def receiveThreadData(self, data):
+        self.computeThread.waitIdle()
         self.Data = data
 
     def receiveWorkerData(self, adfImages):

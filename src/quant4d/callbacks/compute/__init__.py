@@ -22,7 +22,8 @@ from .backend import (
 )
 from .cache import cached, clear_cache
 from .annular import (
-    annular_mask, masked_sum, radial_index, ring_integrals, ring_matrix,
+    annular_mask, com_from_rings, masked_sum, radial_index, ring_integrals, ring_matrix, ring_moments,
+    ring_moments_bytes,
 )
 from .com import (
     center_of_mass, curl, divergence, fourier_bandpass, fourier_radius, integrate_field, magnitude_phase,
@@ -42,6 +43,7 @@ __all__ = [
     "data_generation", "device_data_info", "frame_sum", "pixel_sum", "project", "project_frames",
     "release_device_data", "resolve_device", "zero_nonfinite", "cached", "clear_cache",
     "annular_mask", "masked_sum", "radial_index", "ring_integrals", "ring_matrix",
+    "ring_moments", "ring_moments_bytes", "com_from_rings",
     "center_of_mass", "curl", "divergence", "integrate_field", "magnitude_phase", "rotate_field",
     "scan_rotation_by_curl", "fourier_bandpass", "fourier_radius",
     "weighted_mean_position",

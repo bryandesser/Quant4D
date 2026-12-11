@@ -24,6 +24,7 @@ as must code that unloads the dataset.
 """
 from __future__ import annotations
 
+import threading
 import weakref
 from typing import Any, Optional
 
@@ -47,6 +48,21 @@ CHUNK_BYTES = 256 * 1024 ** 2
 #: enough to stay in the processor's cache: measured 2.4x faster than 256 MB blocks for uint16 data,
 #: and as fast as multiplying float32 data directly.
 COMPUTE_CHUNK_BYTES = 16 * 1024 ** 2
+
+#: The same for a product with a single weight vector (a virtual aperture, the total intensity, a
+#: pattern of a region): the conversion then dominates, and blocks small enough for the processor's
+#: level-2 cache make integer data as fast as float32 (measured: 512 KiB 36 ms, 16 MB 75 ms, float32
+#: 42 ms for 9216 frames of 128 x 128 uint16).
+VECTOR_CHUNK_BYTES = 512 * 1024
+
+#: Keep 8- and 16-bit integer data on the device in its own type (half or a quarter of the memory of
+#: float32, so larger datasets stay on the GPU), converting a block at a time to float32 for each
+#: calculation.  False keeps every dataset as float32 on the device (one fewer pass per calculation).
+#: Compare the two on a GPU with ``tests/manual/bench_perf.py --device cuda:0 --resident ...``.
+RESIDENT_NATIVE_INTEGERS = True
+
+#: Size of the blocks of an integer resident dataset converted to float32 on the device, in bytes.
+DEVICE_CHUNK_BYTES = 64 * 1024 ** 2
 
 #: Fraction of the device's free memory the resident dataset may occupy.  The
 #: rest is left for the weights, the products and whatever else uses the GPU.
@@ -101,6 +117,33 @@ class _Resident:
         self.key: Optional[tuple] = None
         self.tensor: Any = None
         self.too_big: Optional[tuple] = None    # (key, weakref) of a dataset that does not fit
+        self.unsigned16 = False                 # uint16 data held as an int16 view (see _storage)
+
+    @staticmethod
+    def storage(dtype: np.dtype) -> tuple[np.dtype, bool]:
+        """``(NumPy type uploaded, uint16-as-int16)`` for a dataset of *dtype*.
+
+        8- and 16-bit integers are kept as they are (:data:`RESIDENT_NATIVE_INTEGERS`).  uint16 is
+        uploaded as an int16 *view* of the same bits, because CUDA builds of torch implement few
+        operations (indexing among them) for uint16; :func:`as_float` undoes the view.  Every other
+        type is held as float32.
+        """
+        dtype = np.dtype(dtype)
+        if RESIDENT_NATIVE_INTEGERS and dtype.kind in "ui" and dtype.itemsize == 1:
+            return dtype.newbyteorder("="), False
+        if RESIDENT_NATIVE_INTEGERS and dtype.kind == "i" and dtype.itemsize == 2:
+            return np.dtype(np.int16), False
+        if RESIDENT_NATIVE_INTEGERS and dtype.kind == "u" and dtype.itemsize == 2:
+            return np.dtype(np.int16), True
+        return np.dtype(np.float32), False
+
+    def as_float(self, block: Any) -> Any:
+        """A block of the resident tensor as float32 (a view when it already is)."""
+        if block.dtype == torch.float32:
+            return block
+        if self.unsigned16:
+            return (block.to(torch.int32) & 0xFFFF).to(torch.float32)
+        return block.to(torch.float32)
 
     @staticmethod
     def key_for(data: np.ndarray, dev: Any) -> tuple:
@@ -115,17 +158,22 @@ class _Resident:
             return None
 
         self.release()      # a different dataset or device: free the old copy before measuring
-        needed = data.shape[0] * data.shape[1] * 4
+        held, unsigned16 = self.storage(data.dtype)
+        needed = data.shape[0] * data.shape[1] * held.itemsize
         if needed > RESIDENT_FRACTION * _free_bytes(dev):
             self.mark_too_big(data, dev)
             return None
         try:
-            tensor = torch.empty(data.shape, dtype=torch.float32, device=dev)
-            step = _frames_per_chunk(data.shape[1], 4)
+            tensor = torch.empty(data.shape, dtype=_TORCH_TYPES[held.str.lstrip("<>=|")], device=dev)
+            step = _frames_per_chunk(data.shape[1], max(4, held.itemsize))
             for start in range(0, data.shape[0], step):
                 # native byte order (torch refuses others, e.g. a byte-swapped memory map)
                 block = np.ascontiguousarray(data[start:start + step], dtype=data.dtype.newbyteorder("="))
-                tensor[start:start + step] = torch.from_numpy(block).to(dev, dtype=torch.float32)
+                if unsigned16:
+                    block = block.view(np.int16)        # the same bits; as_float() reads them as unsigned
+                elif block.dtype != held:
+                    block = block.astype(held)
+                tensor[start:start + step] = torch.from_numpy(block).to(dev)
         except RuntimeError as exc:
             if not _is_out_of_memory(exc):
                 raise
@@ -133,7 +181,7 @@ class _Resident:
             self.release()
             self.mark_too_big(data, dev)
             return None
-        self.ref, self.key, self.tensor = weakref.ref(data), key, tensor
+        self.ref, self.key, self.tensor, self.unsigned16 = weakref.ref(data), key, tensor, unsigned16
         return tensor
 
     def _known_too_big(self, data: np.ndarray, key: tuple) -> bool:
@@ -150,8 +198,27 @@ class _Resident:
             torch.cuda.empty_cache()
 
 
+_TORCH_TYPES = {} if not _TORCH_AVAILABLE else {
+    "f4": torch.float32, "i1": torch.int8, "u1": torch.uint8, "i2": torch.int16,
+}
+
 _resident = _Resident()
 _generation = 0
+
+
+def _rows_float(t: Any) -> Any:
+    """Blocks ``(start, float32 rows)`` of the resident tensor *t* (one block if it is float32)."""
+    if t.dtype == torch.float32:
+        yield 0, t
+        return
+    step = _frames_per_chunk(t.shape[1], 4, DEVICE_CHUNK_BYTES)
+    for start in range(0, t.shape[0], step):
+        yield start, _resident.as_float(t[start:start + step])
+
+
+#: Serialises everything that touches the device copy: calculations run on a worker thread
+#: (callbacks.compute_thread) while the GUI thread may compute too, or release the copy.
+_device_lock = threading.RLock()
 
 
 def release_device_data() -> None:
@@ -163,8 +230,9 @@ def release_device_data() -> None:
     with or without torch.
     """
     global _generation
-    _generation += 1
-    _resident.release()
+    with _device_lock:
+        _generation += 1
+        _resident.release()
     from .cache import clear_cache
     clear_cache()
 
@@ -232,7 +300,8 @@ def _project_numpy(data: np.ndarray, weights: np.ndarray) -> np.ndarray:
     # Integer (or otherwise mismatched) data: convert a bounded block at a time
     # rather than letting NumPy make a floating-point copy of the whole dataset.
     out = np.empty((data.shape[0],) + w.shape[1:], dtype=out_dtype)
-    step = _frames_per_chunk(data.shape[1], out_dtype.itemsize, COMPUTE_CHUNK_BYTES)
+    one_vector = w.ndim == 1 or w.shape[1] == 1
+    step = _frames_per_chunk(data.shape[1], out_dtype.itemsize, VECTOR_CHUNK_BYTES if one_vector else COMPUTE_CHUNK_BYTES)
     with np.errstate(over="ignore", invalid="ignore"):     # wrong byte order: reported by the NaN check
         for start in range(0, data.shape[0], step):
             block = np.asarray(data[start:start + step], dtype=out_dtype)
@@ -245,7 +314,12 @@ def _project_torch(data: np.ndarray, weights: np.ndarray, dev: Any) -> Optional[
     if resident is None:
         return None
     w = torch.from_numpy(np.ascontiguousarray(weights, dtype=np.float32)).to(dev)
-    return (resident @ w).cpu().numpy()
+    if resident.dtype == torch.float32:
+        return (resident @ w).cpu().numpy()
+    out = torch.empty((resident.shape[0],) + tuple(w.shape[1:]), dtype=torch.float32, device=dev)
+    for start, rows in _rows_float(resident):
+        out[start:start + rows.shape[0]] = rows @ w
+    return out.cpu().numpy()
 
 
 # ---------------------------------------------------------------------------
@@ -280,7 +354,7 @@ def _project_frames_numpy(data: np.ndarray, frame_weights: np.ndarray) -> np.nda
             return np.asarray(w @ data)
 
     total = np.zeros(data.shape[1], dtype=out_dtype)
-    step = _frames_per_chunk(data.shape[1], out_dtype.itemsize, COMPUTE_CHUNK_BYTES)
+    step = _frames_per_chunk(data.shape[1], out_dtype.itemsize, VECTOR_CHUNK_BYTES)    # one weight per frame
     with np.errstate(over="ignore", invalid="ignore"):     # wrong byte order: reported by the NaN check
         for start in range(0, data.shape[0], step):
             block = np.asarray(data[start:start + step], dtype=out_dtype)
@@ -293,7 +367,12 @@ def _project_frames_torch(data: np.ndarray, frame_weights: np.ndarray, dev: Any)
     if resident is None:
         return None
     w = torch.from_numpy(np.ascontiguousarray(frame_weights, dtype=np.float32)).to(dev)
-    return (w @ resident).cpu().numpy()
+    if resident.dtype == torch.float32:
+        return (w @ resident).cpu().numpy()
+    total = torch.zeros(resident.shape[1], dtype=torch.float32, device=dev)
+    for start, rows in _rows_float(resident):
+        total += w[start:start + rows.shape[0]] @ rows
+    return total.cpu().numpy()
 
 
 # ---------------------------------------------------------------------------
@@ -353,13 +432,14 @@ def _on_device(data: np.ndarray, dev: Any, compute) -> Optional[np.ndarray]:
     Returns its result, or ``None`` when the dataset is not (or can no longer
     be) held on the device; the caller then does the calculation in NumPy.
     """
-    try:
-        return compute()
-    except RuntimeError as exc:
-        if not _is_out_of_memory(exc):
-            raise
-        # Out of memory during the product: give the memory back and remember
-        # not to try this dataset on this device again.
-        _resident.release()
-        _resident.mark_too_big(data, dev)
-        return None
+    with _device_lock:
+        try:
+            return compute()
+        except RuntimeError as exc:
+            if not _is_out_of_memory(exc):
+                raise
+            # Out of memory during the product: give the memory back and remember
+            # not to try this dataset on this device again.
+            _resident.release()
+            _resident.mark_too_big(data, dev)
+            return None

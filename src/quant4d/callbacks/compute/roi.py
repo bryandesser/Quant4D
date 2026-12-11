@@ -120,7 +120,8 @@ def _max_std_on_device(data, w, mode, device) -> Any:
         ww = torch.from_numpy(w[selected].astype(np.float32)).to(dev)
         n = int(selected.size)
         step = max(1, backend._frames_per_chunk(data.shape[1], 4))
-        blocks = ((k, t.index_select(0, sel[k:k + step]) * ww[k:k + step, None]) for k in range(0, n, step))
+        as_float = backend._resident.as_float          # (integer data are held as integers on the device)
+        blocks = ((k, as_float(t.index_select(0, sel[k:k + step])) * ww[k:k + step, None]) for k in range(0, n, step))
         if mode == "max":
             out: Any = None
             for _, b in blocks:
@@ -135,7 +136,7 @@ def _max_std_on_device(data, w, mode, device) -> Any:
         mean = (s1 / n).float()
         m2 = torch.zeros(data.shape[1], dtype=torch.float64, device=dev)
         for k in range(0, n, step):
-            d = t.index_select(0, sel[k:k + step]) * ww[k:k + step, None] - mean
+            d = as_float(t.index_select(0, sel[k:k + step])) * ww[k:k + step, None] - mean
             m2 += (d * d).sum(dim=0, dtype=torch.float64)
         return torch.sqrt(m2 / (n - 1)).cpu().numpy()
 

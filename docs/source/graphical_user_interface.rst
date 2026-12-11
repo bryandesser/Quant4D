@@ -17,7 +17,12 @@ toolbar:
 - **Update All Images** (Ctrl+R) and the **calculation policy**: *Active*
   recalculates on every change, including while dragging; *Reduced* when a
   change is finished (on releasing a slider or annotation); *Passive* only
-  with Update All Images or a change of detector mode
+  with Update All Images or a change of detector mode.  Calculations on the
+  dataset run in the background, so the windows stay responsive on large
+  datasets: while an annotation or slider is dragged faster than the images can
+  be computed, the positions in between are skipped and the latest one is
+  shown.  The busy bar in the status bar shows when a calculation takes longer
+  than a quarter of a second.
 - **Brightness and Contrast** and **Preferences** open the Settings window
 - the **detector mode** list, on the right: :ref:`alignment`,
   :ref:`annular_round`, :ref:`dpc_com`, :ref:`virtual_apertures`,

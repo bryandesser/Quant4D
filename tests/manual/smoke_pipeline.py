@@ -43,6 +43,11 @@ from quant4d.callbacks.appClass import D  # noqa: E402
 from quant4d.callbacks.import_io import importSelectFile  # noqa: E402
 from quant4d.callbacks.window_manager import showAllWindows, hideAllWindows  # noqa: E402
 import quant4d.callbacks.utils as _utils  # noqa: E402
+from quant4d.callbacks.compute_thread import ComputeThread  # noqa: E402
+
+# Each step checks the images straight after changing a control, so the calculations run
+# synchronously here (as in the test suite); the compute thread has tests of its own.
+ComputeThread.synchronous = True
 
 _utils.notifDLG = lambda *a, **k: ''
 

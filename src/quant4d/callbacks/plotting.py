@@ -497,7 +497,9 @@ def updateVecFieldUI(self) -> None:
         w.setEnabled(enabled)
 
 
-def plotAllPatterns(self):
+def plotAllPatterns(self, skip=()):
+    """Redraw the primary and mask images (and the CoM images in CoM/DPC mode), except those in
+    *skip* (images still being computed: they are drawn when they arrive)."""
     # always update primary and mask images
     ids = [iID for iType, iID in zip(self.G.ImgType, self.G.ImgID) if iType in ["Primary", "Mask"]]
     # update CoM/DPC images if in the correct mode
@@ -506,7 +508,7 @@ def plotAllPatterns(self):
 
     # Update images if visible OR not in changing event; include CoMs if in the modes
     for id in ids:
-        if self.Fig[id].isVisible():  # or isStaticEvt(evt): #TODO?
+        if id not in skip and self.Fig[id].isVisible():  # or isStaticEvt(evt): #TODO?
             plotImage(self, id)
 
 

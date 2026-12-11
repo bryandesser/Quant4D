@@ -5,6 +5,7 @@ Run from the repo root after ``pip install -e .``:
     python tests/manual/bench_perf.py                          # 96x96 scan of 128x128 float32 patterns, CPU
     python tests/manual/bench_perf.py --scan 256 --dtype uint16  # Medipix-like integer data
     python tests/manual/bench_perf.py --device cuda:0          # also the GPU path
+    python tests/manual/bench_perf.py --dtype uint16 --device cuda:0 --resident float32   # integers as float32 on the GPU
     python tests/manual/bench_perf.py --json before.json       # save the results ...
     python tests/manual/bench_perf.py --compare before.json    # ... and compare a later run with them
 
@@ -115,6 +116,7 @@ def operations(data: np.ndarray, scan: int, det: int, device, raw_path: str, raw
         "roi_rect_std": lambda: compute.combine_frames(data, rect, "std", device),
         "roi_full_mean": lambda: compute.combine_frames(data, full, "mean", device),
         "com_scan_step": lambda: com_scan_step(data, ann, center, device),
+        "com_radius_step": lambda: com_radius_step(data, k, center, device),
         "com_lazy": lambda: compute.center_of_mass(open_frames(raw_path, 0, n, det * det, raw_dtype), ann, center),
         "pacbed_alignment": lambda: pacbed(data, device),
         "total_intensity": lambda: total_intensity(data, device),
@@ -141,6 +143,17 @@ def com_scan_step(data, mask, center, device):
     fn = getattr(compute, "cached", None)
     fx, fy = fn("bench_field", data, None, field) if fn is not None else field()
     return compute.rotate_field(fx, fy, 12.0)
+
+
+def com_radius_step(data, k, center, device):
+    """One step of a CoM radius drag: from the per-ring moments once they are kept (after the first
+    CoM image), else a pass over the dataset."""
+    ri, ro = 0, int(k.max()) // 2
+    if not hasattr(compute, "com_from_rings"):
+        return compute.center_of_mass(data, compute.annular_mask(k, ri, ro), center, device)
+    rings = compute.cached("bench_rings", data, None, lambda: compute.ring_integrals(data, k, device))
+    mx, my = compute.cached("bench_moments", data, None, lambda: compute.ring_moments(data, k, center, device))
+    return compute.com_from_rings(rings, mx, my, ri, ro)
 
 
 def total_intensity(data, device):
@@ -170,6 +183,8 @@ def main() -> None:
     ap.add_argument("--dtype", default="float32", help="dataset dtype in the file, e.g. uint16 (default float32)")
     ap.add_argument("--device", default=None, help='torch device, e.g. "cuda:0" (default: CPU only)')
     ap.add_argument("--repeats", type=int, default=3, help="timed calls per operation (default 3)")
+    ap.add_argument("--resident", choices=("native", "float32"), default="native",
+                    help="how 8/16-bit integer data are held on the GPU (default native: in their own type)")
     ap.add_argument("--only", nargs="*", help="run only these operations")
     ap.add_argument("--json", help="write the results to this JSON file")
     ap.add_argument("--compare", help="JSON file of an earlier run to compare with")
@@ -184,6 +199,8 @@ def main() -> None:
     else:
         on_disk = on_disk.astype(file_dtype, copy=False)
 
+    from quant4d.callbacks.compute import backend
+    backend.RESIDENT_NATIVE_INTEGERS = args.resident == "native"
     dev = compute.resolve_device(args.device) if args.device else None
     if args.device and dev is None:
         print(f'device "{args.device}" is not available (torch missing or no CUDA): CPU only')
@@ -222,6 +239,7 @@ def main() -> None:
         compute.release_device_data()
 
     meta = {"scan": args.scan, "det": args.det, "dtype": str(file_dtype), "device": str(dev or "cpu"),
+            "resident": args.resident,
             "dataset_MiB": data.nbytes / 1024 ** 2, "python": platform.python_version(),
             "numpy": np.__version__, "machine": platform.node()}
     old = None

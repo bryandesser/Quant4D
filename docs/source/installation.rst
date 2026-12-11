@@ -102,6 +102,14 @@ You can verify GPU availability from Python::
     print(torch.cuda.is_available())          # True if a CUDA GPU is found
     print(torch.cuda.get_device_name(0))      # e.g. "NVIDIA GeForce RTX 3080"
 
+**Memory**: the dataset is copied to the GPU once and kept there; 8- and 16-bit
+integer data (Medipix, many MRC and DM files) in their own type, other data as
+32-bit floats.  The Import window shows whether it fits.  A dataset that does
+not fit (it may take up to 80% of the GPU's free memory) is processed on the
+CPU instead, without an error.  In system memory, integer data also stay
+integers: a 16-bit dataset needs half the memory of the same data as 32-bit
+floats.
+
 py4DSTEM
 --------
 

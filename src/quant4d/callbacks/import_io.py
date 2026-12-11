@@ -742,17 +742,25 @@ def importBoxInput(self, source=_SENDER):
     def checkGPUMEM(nPx, nFr):
         """Note whether the dataset fits on the selected GPU.
 
-        Only the dataset goes to the GPU, as float32, and the compute code falls back to the CPU
+        Only the dataset goes to the GPU (8/16-bit integers as they are, everything else as float32:
+        ``compute.backend._Resident.storage``), and the compute code falls back to the CPU
         by itself when it does not fit (``compute.backend``), so this informs and never switches
         the GPU off.  (The old check compared the system-RAM estimate for everything with the
         card's total memory, and switched the GPU off.)
         """
-        from .compute.backend import RESIDENT_FRACTION
+        from .compute.backend import RESIDENT_FRACTION, _Resident
+        from .io.raw import memory_type_for
         igpu = self.ImportWindow.ImpGPU.currentData()
         if igpu is None:
             return "GPU off: computing on the CPU."
         name = self.C.GPUname[igpu] if igpu < len(self.C.GPUname) else f"GPU {igpu}"
-        need = float(np.prod(nPx)) * float(np.prod(nFr)) * 4
+        try:
+            binned = self.ImportWindow.ImpPxPart.isChecked() and self.ImportWindow.IPxD.value() > 1
+            held = _Resident.storage(memory_type_for(self.ImportWindow.ImpDataType.currentData() or "f4", binned))[0]
+            item = held.itemsize
+        except (TypeError, AttributeError):
+            item = 4
+        need = float(np.prod(nPx)) * float(np.prod(nFr)) * item
         try:
             free, total = torch.cuda.mem_get_info(igpu)
         except Exception as exc:                     # driver problem etc.: say so, keep the choice
@@ -818,12 +826,13 @@ def importBoxInput(self, source=_SENDER):
                 _fmt_size(self.T.EstSize))
 
             if np.issubdtype(self.ImportWindow.ImpDataType.currentData(), np.integer):
-                if byte_size > 4:
-                    f = 'f8'
-                else:
-                    f = 'f4'
-                byte_size = self.ByteSize[f]
-                notes += "\nDataset will be converted into " + str(byte_size * 8) + "-bit Real."
+                # integers are kept as integers (callbacks.io.raw.memory_type_for); binned ones widened
+                from .io.raw import memory_type_for
+                binned = self.ImportWindow.ImpPxPart.isChecked() and self.ImportWindow.IPxD.value() > 1
+                held = memory_type_for(self.ImportWindow.ImpDataType.currentData(), binned)
+                if held.itemsize != byte_size:
+                    notes += f"\nBinned integers are held as {held.itemsize * 8}-bit integers, so the sums cannot overflow."
+                byte_size = held.itemsize
 
             notes += "\nImport by " + self.ImportWindow.ImpMemType.currentText() + "\n" + checkMem(nPx, nFr, byte_size) + "\n\n"
             notes += checkGPUMEM(nPx, nFr)
@@ -947,6 +956,7 @@ def unloadData(self, keep_p=False):
     from .appClass import A, P, Mask, Prev
     from .window_manager import enableWindows  # deferred to break circular import
     enableWindows(self, False)  # Disable windows for the data unload process
+    self.computeThread.waitIdle()   # no calculation on the dataset being unloaded is shown
     self.setWindowTitle('Quant4D')
     self._sharedData = False    # the next dataset says whether it shares a caller's array
     # Whether to swap dataset only, without changing any existing parameters

@@ -68,6 +68,7 @@ def datasetOptCallbacks(self):
             if sel == 'Set NaNs to 0':
                 from .py4dstem_bridge import ownData  # noqa: E402
                 ownData(self)                   # never write into a notebook's DataCube
+                self.computeThread.waitIdle()   # nothing may read the data while they change
                 compute.zero_nonfinite(self.Data)   # a block at a time: no dataset-sized mask
                 compute.release_device_data()   # the GPU copy is now stale
 
@@ -99,6 +100,7 @@ def swapByteOrder(self, update: bool = True) -> bool:
             else:
                 from .py4dstem_bridge import ownData  # noqa: E402
                 ownData(self)                   # never write into a notebook's DataCube
+                self.computeThread.waitIdle()   # nothing may read the data while they change
                 self.Data.byteswap(inplace=True)
     except MemoryError:
         notifDLG(self, self, 'error',

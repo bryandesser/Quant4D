@@ -51,24 +51,43 @@ def test_scan_direction_does_not_reread_the_data(loaded_app, qapp, count_passes,
 
     # and the result is what a fresh calculation gives
     compute.clear_cache()
+    win.A.comMoments = None                           # (CoM: not from the per-ring moments either)
     win.Prev.CoM_P = None
     expected = np.array(win.Fig.CoMX.Image, copy=True)
     win.UpdateImages.trigger()
     qapp.processEvents()
     assert count_passes[key] == 1
-    np.testing.assert_allclose(win.Fig.CoMX.Image, expected, rtol=1e-6, atol=1e-9)
+    np.testing.assert_allclose(win.Fig.CoMX.Image, expected, rtol=1e-5, atol=1e-6)   # float32 sums
     win.ScanDirUnlock.setChecked(False)
     qapp.processEvents()
 
 
-def test_radius_change_recomputes_the_field(loaded_app, qapp, count_passes):
+def test_radius_change_recomputes_the_field(loaded_app, qapp, count_passes, monkeypatch):
+    """Without the per-ring moments (no memory for them), a new radius is a new pass over the data."""
+    from quant4d.callbacks import annularDetectorCallbacks as adc
+    monkeypatch.setattr(adc, "RING_MOMENTS_RAM_FRACTION", 0.0)
     win = loaded_app
     set_mode(win, qapp, "CoMMod")
+    win.A.comMoments = None
     ri, ro = win.AnnRi.value()
     count_passes["com"] = 0
     win.AnnRi.setValue((ri, max(ri + 1, ro - 1)))
     qapp.processEvents()
-    assert count_passes["com"] == 1
+    assert count_passes["com"] == 1 and win.A.comMoments is None
+
+
+def test_radius_change_with_ring_moments(loaded_app, qapp, count_passes):
+    win = loaded_app
+    set_mode(win, qapp, "CoMMod")
+    win.Prev.CoM_P = None
+    win.UpdateImages.trigger()                        # builds the moments (synchronously in the tests)
+    qapp.processEvents()
+    assert win.A.comMoments is not None
+    ri, ro = win.AnnRi.value()
+    count_passes["com"] = 0
+    win.AnnRi.setValue((ri, max(ri + 1, ro - 1)))
+    qapp.processEvents()
+    assert count_passes["com"] == 0                   # from the moments, no pass over the data
 
 
 def test_total_intensity_is_kept_until_the_data_change(loaded_app, qapp, monkeypatch):

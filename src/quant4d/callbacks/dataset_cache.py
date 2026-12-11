@@ -11,7 +11,7 @@ import numpy as np
 from . import compute
 from .layout import dfrn_shape, real_shape
 
-__all__ = ["totalIntensity", "fullPacbed", "fullPattern"]
+__all__ = ["totalIntensity", "fullPacbed"]
 
 
 def totalIntensity(self) -> np.ndarray:
@@ -26,11 +26,3 @@ def fullPacbed(self) -> np.ndarray:
     img = compute.cached("full_pacbed", self.Data, None,
                          lambda: compute.frame_sum(self.Data, self.D.GPU))
     return np.asarray(img, dtype=np.float64).reshape(dfrn_shape(self.D))
-
-
-def fullPattern(self, mode: str) -> np.ndarray:
-    """The pattern of every frame combined by *mode* (compute.COMBINE_MODES), flat ``(n_pixels,)``, a copy."""
-    n = self.Data.shape[0]
-    img = compute.cached("full_pattern", self.Data, mode,
-                         lambda: compute.combine_frames(self.Data, np.ones(n), mode, self.D.GPU))
-    return np.array(img, copy=True)

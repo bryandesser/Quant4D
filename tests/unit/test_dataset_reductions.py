@@ -32,6 +32,7 @@ def fresh():
 def small_chunks(monkeypatch):
     """Blocks of a few frames, so that the loops run more than once on the test data."""
     monkeypatch.setattr(backend, "COMPUTE_CHUNK_BYTES", 3 * NPX * 4)
+    monkeypatch.setattr(backend, "VECTOR_CHUNK_BYTES", 2 * NPX * 4)
 
 
 # ---------------------------------------------------------------------------

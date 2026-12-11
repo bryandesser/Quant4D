@@ -92,12 +92,33 @@ def test_open_frames_with_header_footer_and_offset(tmp_path, cube, order, flag):
     assert frame_record_dtype("u2", 4, 3, 5, flag).itemsize == 16
 
 
-def test_read_frames_full_converts_to_native_float(tmp_path, cube):
+def test_read_frames_keeps_integers_in_native_byte_order(tmp_path, cube):
     p = str(tmp_path / "x.raw")
     _write(p, cube, ">")
     out = read_frames(open_frames(p, 0, NFX * NFY, NPX * NPY, "u2", byte_order="b"), (NFX, NFY), (NPX, NPY))
-    assert out.dtype == np.float32 and out.dtype.isnative
+    assert out.dtype == np.uint16 and out.dtype.isnative          # half the memory of float32
     np.testing.assert_array_equal(out.reshape(cube.shape), cube)
+
+
+def test_read_frames_widens_binned_integers(tmp_path):
+    big = np.full((NFY, NFX, NPY, NPX), 60000, dtype=np.uint16)   # 2 x 2 binned sums overflow uint16
+    p = str(tmp_path / "x.raw")
+    _write(p, big)
+    out = read_frames(open_frames(p, 0, NFX * NFY, NPX * NPY, "u2"), (NFX, NFY), (NPX, NPY),
+                      None, Region((0, 0), (NPX // 2, NPY // 2), 2))
+    assert out.dtype == np.uint32
+    assert (out == 4 * 60000).all()
+
+
+@pytest.mark.parametrize("dtype, binned, expected", [
+    ("u2", False, np.uint16), (">u2", False, np.uint16), ("u1", False, np.uint8), ("i2", False, np.int16),
+    ("u2", True, np.uint32), ("i1", True, np.int32), ("u4", False, np.uint32), ("u8", True, np.uint64),
+    ("f4", False, np.float32), (">f4", True, np.float32), ("f8", False, np.float64), ("f2", False, np.float32),
+])
+def test_memory_type(dtype, binned, expected):
+    from quant4d.callbacks.io.raw import memory_type_for
+    got = memory_type_for(dtype, binned)
+    assert got == expected and got.isnative
 
 
 def test_read_frames_crop_bin_sample(tmp_path, cube):

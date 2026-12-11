@@ -124,6 +124,25 @@ def import_raw(win, qapp, path, nfx, nfy, npx, npy, dtype="f4"):
 
 
 @pytest.fixture(scope="session", autouse=True)
+def _synchronous_compute():
+    """Image calculations run immediately, so a test can check an image as soon as it has changed
+    the control.  The threaded behaviour itself is tested with the ``threaded_compute`` fixture."""
+    from quant4d.callbacks.compute_thread import ComputeThread
+    ComputeThread.synchronous = True
+    yield
+    ComputeThread.synchronous = False
+
+
+@pytest.fixture()
+def threaded_compute():
+    """Run the image calculations on the compute thread, as the app does, for this test."""
+    from quant4d.callbacks.compute_thread import ComputeThread
+    ComputeThread.synchronous = False
+    yield
+    ComputeThread.synchronous = True
+
+
+@pytest.fixture(scope="session", autouse=True)
 def _no_modal_dialogs():
     """Never block on a message box: notifDLG answers '' and QMessageBox.exec returns Ok."""
     from PyQt5.QtWidgets import QMessageBox

@@ -14,6 +14,7 @@ copy), so the same call makes every cached result stale.
 """
 from __future__ import annotations
 
+import threading
 import weakref
 from typing import Any, Callable, Hashable, Optional
 
@@ -25,6 +26,7 @@ __all__ = ["cached", "clear_cache"]
 
 _entries: dict[str, tuple[tuple, Any]] = {}
 _owner: Optional[weakref.ref] = None
+_lock = threading.Lock()        # the GUI thread and the compute thread both use the cache
 
 
 def _dataset_key(data: np.ndarray) -> tuple:
@@ -39,24 +41,32 @@ def cached(name: str, data: np.ndarray, params: Hashable, compute: Callable[[], 
     object is returned as is: callers must not modify it in place.
     """
     global _owner
-    if _owner is None or _owner() is not data:
-        _entries.clear()                 # another dataset: everything else is stale
-        try:
-            _owner = weakref.ref(data)
-        except TypeError:                # not weak-referenceable: cache nothing
-            _owner = None
-            return compute()
-    key = (_dataset_key(data), params)
-    hit = _entries.get(name)
-    if hit is not None and hit[0] == key:
-        return hit[1]
-    value = compute()
-    _entries[name] = (key, value)
+    with _lock:
+        if _owner is None or _owner() is not data:
+            _entries.clear()                 # another dataset: everything else is stale
+            try:
+                _owner = weakref.ref(data)
+            except TypeError:                # not weak-referenceable: cache nothing
+                _owner = None
+        if _owner is None:
+            cacheable = False
+        else:
+            cacheable = True
+            key = (_dataset_key(data), params)
+            hit = _entries.get(name)
+            if hit is not None and hit[0] == key:
+                return hit[1]
+    value = compute()                        # outside the lock: may take seconds
+    if cacheable:
+        with _lock:
+            if _owner is not None and _owner() is data and key[0] == _dataset_key(data):
+                _entries[name] = (key, value)    # not if the data changed meanwhile
     return value
 
 
 def clear_cache() -> None:
     """Forget every cached result (also done whenever the dataset or its version changes)."""
     global _owner
-    _entries.clear()
-    _owner = None
+    with _lock:
+        _entries.clear()
+        _owner = None

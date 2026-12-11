@@ -24,6 +24,22 @@ Unreleased
   - ``tests/manual/bench_perf.py`` times these operations and their memory use,
     and compares runs (``--json`` / ``--compare``).
 
+- **Responsive while dragging** (phase 2): calculations on the dataset run in
+  the background.  Dragging a virtual aperture, a custom mask, the CoM/DPC
+  rings or segments, or a real-space ROI faster than the images can be computed
+  skips the positions in between and shows the latest one; the windows never
+  freeze while a large dataset is processed.
+- **CoM radii without touching the data**: after the first CoM image of a beam
+  centre, the centre of mass of every ring is kept (when it fits in 10% of the
+  free memory), so changing the inner or outer CoM radius is immediate.
+- **Integer data stay integers** (phase 3): 8- and 16-bit data (Medipix, MRC,
+  DM) are held in memory, and on the GPU, in their own type instead of 32-bit
+  floats: half (16-bit) or a quarter (8-bit) of the memory, at the same speed.
+  Binned integer data are widened to 32 bits so the sums cannot overflow.
+  Exported datasets keep the integer type (they were 32-bit floats).
+- Ring images for large detectors are built in blocks (at most 64 MB of
+  weights at a time instead of about 380 MB for a 512 x 512 detector).
+
 - **FFT of a region** (right-click an image > FFT of region): drag a rectangle
   (it moves, resizes and rotates like the other rectangles) on a real-space image
   or a diffraction pattern and see its 2-D FFT live in its own window: log or
