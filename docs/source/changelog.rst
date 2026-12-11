@@ -1,8 +1,11 @@
 Changelog
 =========
 
-Unreleased
-----------
+1.1.0 (2026-12-12)
+------------------
+
+Faster and leaner on large datasets, responsive while dragging, and two new
+image tools: an FFT of a region and a line profile.
 
 - **Fix: annular detector rings.**  Dragging the outer ring no longer moves the
   inner ring in by one ring each time (down to 0): the ring numbers were
