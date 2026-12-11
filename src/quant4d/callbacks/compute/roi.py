@@ -54,7 +54,7 @@ def _weighted_sum(data, w, device):
     return np.asarray(project_frames(data, w, device), dtype=float)
 
 
-def _selected_blocks(data, w, rows_per_block=256):
+def _selected_blocks(data, w, rows_per_block=None):
     """``data[i] * w[i]`` for the frames with non-zero weight, a block at a time, in the data's
     float precision (float32 for most data).  A contiguous selection (the full image, a
     rectangle's rows) is read as slices, which are views: no copy of the dataset."""
@@ -62,6 +62,9 @@ def _selected_blocks(data, w, rows_per_block=256):
     if selected.size == 0:
         return
     dtype = np.result_type(data.dtype, np.float32)
+    if rows_per_block is None:
+        from .backend import COMPUTE_CHUNK_BYTES, _frames_per_chunk
+        rows_per_block = _frames_per_chunk(data.shape[1], dtype.itemsize, COMPUTE_CHUNK_BYTES)
     contiguous = selected[-1] - selected[0] + 1 == selected.size
     for k in range(0, selected.size, rows_per_block):
         if contiguous:

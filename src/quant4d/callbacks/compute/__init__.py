@@ -17,8 +17,10 @@ Conventions (see :mod:`callbacks.layout`)
   :func:`release_device_data` after changing it in place or unloading it.
 """
 from .backend import (
-    device_data_info, project, project_frames, release_device_data, resolve_device,
+    data_generation, device_data_info, frame_sum, pixel_sum, project, project_frames, release_device_data,
+    resolve_device, zero_nonfinite,
 )
+from .cache import cached, clear_cache
 from .annular import (
     annular_mask, masked_sum, radial_index, ring_integrals, ring_matrix,
 )
@@ -37,7 +39,8 @@ from .profile import (
 from .roi import COMBINE_MODES, combine_frames, roi_pattern
 
 __all__ = [
-    "device_data_info", "project", "project_frames", "release_device_data", "resolve_device",
+    "data_generation", "device_data_info", "frame_sum", "pixel_sum", "project", "project_frames",
+    "release_device_data", "resolve_device", "zero_nonfinite", "cached", "clear_cache",
     "annular_mask", "masked_sum", "radial_index", "ring_integrals", "ring_matrix",
     "center_of_mass", "curl", "divergence", "integrate_field", "magnitude_phase", "rotate_field",
     "scan_rotation_by_curl", "fourier_bandpass", "fourier_radius",

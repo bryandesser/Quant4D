@@ -37,10 +37,16 @@ except (ImportError, OSError):  # optional (pip install quant4d[gpu]); or instal
     _TORCH_AVAILABLE = False
 torch: Any = _torch      # only used behind _TORCH_AVAILABLE / resolve_device
 
-__all__ = ["resolve_device", "project", "project_frames", "release_device_data", "device_data_info"]
+__all__ = ["resolve_device", "project", "project_frames", "release_device_data", "device_data_info",
+           "data_generation", "frame_sum", "pixel_sum", "zero_nonfinite"]
 
-#: Upper bound on the size of any temporary copy of the data, in bytes.
+#: Upper bound on the size of any temporary copy of the data made to upload it to a device, in bytes.
 CHUNK_BYTES = 256 * 1024 ** 2
+
+#: Size of the blocks the CPU converts (integer or byte-swapped data) and multiplies, in bytes.  Small
+#: enough to stay in the processor's cache: measured 2.4x faster than 256 MB blocks for uint16 data,
+#: and as fast as multiplying float32 data directly.
+COMPUTE_CHUNK_BYTES = 16 * 1024 ** 2
 
 #: Fraction of the device's free memory the resident dataset may occupy.  The
 #: rest is left for the weights, the products and whatever else uses the GPU.
@@ -80,8 +86,8 @@ def _is_out_of_memory(exc: BaseException) -> bool:
     return (bool(oom) and isinstance(exc, oom)) or "out of memory" in str(exc).lower()
 
 
-def _frames_per_chunk(n_pixels: int, itemsize: int) -> int:
-    return max(1, CHUNK_BYTES // max(1, n_pixels * itemsize))
+def _frames_per_chunk(n_pixels: int, itemsize: int, chunk_bytes: int = CHUNK_BYTES) -> int:
+    return max(1, chunk_bytes // max(1, n_pixels * itemsize))
 
 
 # ---------------------------------------------------------------------------
@@ -145,16 +151,27 @@ class _Resident:
 
 
 _resident = _Resident()
+_generation = 0
 
 
 def release_device_data() -> None:
     """Drop the copy of the dataset held on the GPU, if any, and free its memory.
 
     Call this when the dataset is unloaded and after any in-place change to it;
-    the next GPU call uploads the current contents again.  Safe to call at any
-    time, with or without torch.
+    the next GPU call uploads the current contents again, and every result kept in
+    :mod:`callbacks.compute.cache` is computed again.  Safe to call at any time,
+    with or without torch.
     """
+    global _generation
+    _generation += 1
     _resident.release()
+    from .cache import clear_cache
+    clear_cache()
+
+
+def data_generation() -> int:
+    """A number that changes every time :func:`release_device_data` is called (the dataset changed)."""
+    return _generation
 
 
 def device_data_info() -> Optional[dict]:
@@ -215,10 +232,11 @@ def _project_numpy(data: np.ndarray, weights: np.ndarray) -> np.ndarray:
     # Integer (or otherwise mismatched) data: convert a bounded block at a time
     # rather than letting NumPy make a floating-point copy of the whole dataset.
     out = np.empty((data.shape[0],) + w.shape[1:], dtype=out_dtype)
-    step = _frames_per_chunk(data.shape[1], out_dtype.itemsize)
-    for start in range(0, data.shape[0], step):
-        block = np.asarray(data[start:start + step], dtype=out_dtype)
-        out[start:start + step] = block @ w
+    step = _frames_per_chunk(data.shape[1], out_dtype.itemsize, COMPUTE_CHUNK_BYTES)
+    with np.errstate(over="ignore", invalid="ignore"):     # wrong byte order: reported by the NaN check
+        for start in range(0, data.shape[0], step):
+            block = np.asarray(data[start:start + step], dtype=out_dtype)
+            out[start:start + step] = block @ w
     return out
 
 
@@ -262,10 +280,11 @@ def _project_frames_numpy(data: np.ndarray, frame_weights: np.ndarray) -> np.nda
             return np.asarray(w @ data)
 
     total = np.zeros(data.shape[1], dtype=out_dtype)
-    step = _frames_per_chunk(data.shape[1], out_dtype.itemsize)
-    for start in range(0, data.shape[0], step):
-        block = np.asarray(data[start:start + step], dtype=out_dtype)
-        total += w[start:start + step] @ block
+    step = _frames_per_chunk(data.shape[1], out_dtype.itemsize, COMPUTE_CHUNK_BYTES)
+    with np.errstate(over="ignore", invalid="ignore"):     # wrong byte order: reported by the NaN check
+        for start in range(0, data.shape[0], step):
+            block = np.asarray(data[start:start + step], dtype=out_dtype)
+            total += w[start:start + step] @ block
     return total
 
 
@@ -275,6 +294,54 @@ def _project_frames_torch(data: np.ndarray, frame_weights: np.ndarray, dev: Any)
         return None
     w = torch.from_numpy(np.ascontiguousarray(frame_weights, dtype=np.float32)).to(dev)
     return (w @ resident).cpu().numpy()
+
+
+# ---------------------------------------------------------------------------
+# Plain sums, and cleaning the data
+# ---------------------------------------------------------------------------
+def frame_sum(data: np.ndarray, device: Any = None) -> np.ndarray:
+    """Sum of all frames (the full PACBED), shape ``(n_pixels,)``, ignoring NaN and Inf.
+
+    One pass with :func:`project_frames` (on the device if the dataset is held there), without the
+    full-size copy ``np.nansum`` makes.  Only when the sum is not finite (the data hold NaN/Inf) are
+    the frames summed again, a block at a time, with the non-finite values counted as 0.
+    """
+    total = np.asarray(project_frames(data, np.ones(data.shape[0], dtype=np.float32), device))
+    if np.isfinite(total).all():
+        return total
+    out_dtype = np.result_type(data.dtype, np.float32)
+    total = np.zeros(data.shape[1], dtype=np.float64)
+    step = _frames_per_chunk(data.shape[1], out_dtype.itemsize, COMPUTE_CHUNK_BYTES)
+    for start in range(0, data.shape[0], step):
+        block = np.array(data[start:start + step], dtype=out_dtype)       # a copy: zeroed below
+        block[~np.isfinite(block)] = 0
+        total += block.sum(axis=0, dtype=np.float64)
+    return total.astype(out_dtype)
+
+
+def pixel_sum(data: np.ndarray, device: Any = None) -> np.ndarray:
+    """Sum of every frame's pixels (the total-intensity image), shape ``(n_frames,)``."""
+    return np.asarray(project(data, np.ones(data.shape[1], dtype=np.float32), device))
+
+
+def zero_nonfinite(data: np.ndarray) -> int:
+    """Set NaN and +/-Inf to 0 in place, a block at a time; returns how many values were changed.
+
+    Unlike ``data[np.ma.masked_invalid(data).mask] = 0`` this makes no dataset-sized mask or
+    masked array.  Call :func:`release_device_data` afterwards, as for any in-place change.
+    """
+    if data.dtype.kind not in "fc":
+        return 0                                             # integers cannot hold NaN or Inf
+    changed = 0
+    step = _frames_per_chunk(data.shape[1], data.dtype.itemsize, COMPUTE_CHUNK_BYTES)
+    for start in range(0, data.shape[0], step):
+        block = data[start:start + step]
+        bad = ~np.isfinite(block)
+        n = int(np.count_nonzero(bad))
+        if n:
+            block[bad] = 0
+            changed += n
+    return changed
 
 
 # ---------------------------------------------------------------------------

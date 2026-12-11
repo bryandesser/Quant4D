@@ -559,6 +559,11 @@ def showROIMenu(self, roi, event) -> None:
 def diffractionPattern(self, weights):
     """The diffraction image for real-space *weights*, combined as the "Pattern" dropdown says."""
     mode = self.DfrnCombine.currentData() if hasattr(self, "DfrnCombine") else DEFAULT_COMBINE
+    w = np.asarray(weights, dtype=float).ravel()
+    if w.size == self.Data.shape[0] and w.all() and (w == 1).all():
+        # the whole scan (Alignment mode, the "full" ROI): computed once per dataset and mode
+        from .dataset_cache import fullPattern  # noqa: E402
+        return fullPattern(self, mode).reshape(dfrn_shape(self.D))
     if mode not in ("max", "std"):
         return compute.combine_frames(self.Data, weights, mode, self.D.GPU).reshape(dfrn_shape(self.D))
     # per-pixel max/std read every selected frame: show that the app is busy meanwhile

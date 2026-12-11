@@ -68,7 +68,7 @@ def datasetOptCallbacks(self):
             if sel == 'Set NaNs to 0':
                 from .py4dstem_bridge import ownData  # noqa: E402
                 ownData(self)                   # never write into a notebook's DataCube
-                self.Data[np.ma.masked_invalid(self.Data).mask] = 0
+                compute.zero_nonfinite(self.Data)   # a block at a time: no dataset-sized mask
                 compute.release_device_data()   # the GPU copy is now stale
 
 

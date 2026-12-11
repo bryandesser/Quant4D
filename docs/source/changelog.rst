@@ -4,6 +4,26 @@ Changelog
 Unreleased
 ----------
 
+- **Faster and leaner on large datasets** (performance work, phase 1):
+
+  - Changing the scan direction or Y flip in CoM and DPC mode, and the second
+    pass of **Auto** (scan direction from the curl), no longer read the
+    dataset again: the deflection field is kept and only turned.  A step that
+    took one full pass over the data (seconds on a large CPU dataset) is now
+    immediate.
+  - The total-intensity image (Alignment mode) and the patterns of the whole
+    scan are computed once per dataset instead of on every update.
+  - Finding the transmitted beam no longer makes a full-size copy of the
+    dataset (7x faster).
+  - **Set NaNs to 0** works a block at a time: 10x faster, and it no longer
+    needs extra memory the size of the dataset.
+  - Lazily loaded (memory-mapped) integer or byte-swapped data is processed in
+    small blocks: about 2x faster, with 32 MB instead of 512 MB of temporary
+    memory.
+  - Image display: about 6x faster normalisation of large images.
+  - ``tests/manual/bench_perf.py`` times these operations and their memory use,
+    and compares runs (``--json`` / ``--compare``).
+
 - **FFT of a region** (right-click an image > FFT of region): drag a rectangle
   (it moves, resizes and rotates like the other rectangles) on a real-space image
   or a diffraction pattern and see its 2-D FFT live in its own window: log or

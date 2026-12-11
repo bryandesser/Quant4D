@@ -245,7 +245,8 @@ def annularDetectorCallbacks(self, source=_SENDER):
 
             # Refresh real-space image
             if len(self.Fig.Real.ax.images) == 0:
-                self.Fig.Real.Image = self.Data.sum(axis=1).reshape(real_shape(self.D))
+                from .dataset_cache import totalIntensity  # noqa: E402
+                self.Fig.Real.Image = totalIntensity(self)
                 plotImage(self, 'Real')
             # otherwise the image follows in moveAnnDetr, when the calculation policy allows
             # (this used to update it unconditionally and show it without brightness/contrast)
@@ -439,7 +440,13 @@ def annularDetectorCallbacks(self, source=_SENDER):
         if not mask.any():
             return
 
-        com_x, com_y = compute.center_of_mass(self.Data, mask, self.B0, self.D.GPU)
+        # The field in the detector frame depends only on the data and the detector; the scan
+        # direction and Y flip are applied afterwards, so changing them (a scan-direction drag,
+        # the second pass of Auto) does not read the dataset again.
+        com_x, com_y = compute.cached(
+            "deflection_field", self.Data,
+            ("CoM", int(ri), int(ro), tuple(np.asarray(self.B0, float).ravel()), float(self.D.annWidth)),
+            lambda: compute.center_of_mass(self.Data, mask, self.B0, self.D.GPU))
         com_x, com_y = compute.rotate_field(com_x, com_y * syf, sd)   # into the scan frame
         setDeflectionImages(com_x, com_y)
 
@@ -485,12 +492,22 @@ def annularDetectorCallbacks(self, source=_SENDER):
         if not ann_mask.any():
             return
 
-        weights = compute.segment_weights(
-            ann_mask, self.B0,
-            ri * self.D.annWidth, ro * self.D.annWidth,
-            int(self.NSeg.value()), int(self.NRung.value()), dr,
-        )
-        dpc_x, dpc_y = compute.segmented_dpc(self.Data, weights, self.D.GPU)
+        n_seg, n_rung = int(self.NSeg.value()), int(self.NRung.value())
+
+        def field():
+            weights = compute.segment_weights(
+                ann_mask, self.B0,
+                ri * self.D.annWidth, ro * self.D.annWidth,
+                n_seg, n_rung, dr,
+            )
+            return compute.segmented_dpc(self.Data, weights, self.D.GPU)
+
+        # detector-frame field, kept while only the scan direction / Y flip change (as in calcCoM)
+        dpc_x, dpc_y = compute.cached(
+            "deflection_field", self.Data,
+            ("DPC", int(ri), int(ro), tuple(np.asarray(self.B0, float).ravel()), float(self.D.annWidth),
+             float(dr), n_seg, n_rung),
+            field)
         dpc_x, dpc_y = compute.rotate_field(dpc_x, dpc_y * syf, sd)   # into the scan frame
         setDeflectionImages(dpc_x, dpc_y)
 
