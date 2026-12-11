@@ -742,13 +742,13 @@ def importBoxInput(self, source=_SENDER):
     def checkGPUMEM(nPx, nFr):
         """Note whether the dataset fits on the selected GPU.
 
-        Only the dataset goes to the GPU (8/16-bit integers as they are, everything else as float32:
-        ``compute.backend._Resident.storage``), and the compute code falls back to the CPU
+        Only the dataset goes to the GPU (as float32, or 8/16-bit integers as they are when float32
+        does not fit: ``compute.backend.RESIDENT_NATIVE_INTEGERS``), and the compute code falls back to the CPU
         by itself when it does not fit (``compute.backend``), so this informs and never switches
         the GPU off.  (The old check compared the system-RAM estimate for everything with the
         card's total memory, and switched the GPU off.)
         """
-        from .compute.backend import RESIDENT_FRACTION, _Resident
+        from .compute.backend import _Resident
         from .io.raw import memory_type_for
         igpu = self.ImportWindow.ImpGPU.currentData()
         if igpu is None:
@@ -756,19 +756,25 @@ def importBoxInput(self, source=_SENDER):
         name = self.C.GPUname[igpu] if igpu < len(self.C.GPUname) else f"GPU {igpu}"
         try:
             binned = self.ImportWindow.ImpPxPart.isChecked() and self.ImportWindow.IPxD.value() > 1
-            held = _Resident.storage(memory_type_for(self.ImportWindow.ImpDataType.currentData() or "f4", binned))[0]
-            item = held.itemsize
+            dtype = memory_type_for(self.ImportWindow.ImpDataType.currentData() or "f4", binned)
         except (TypeError, AttributeError):
-            item = 4
-        need = float(np.prod(nPx)) * float(np.prod(nFr)) * item
+            dtype = np.dtype(np.float32)
+        n_values = float(np.prod(nPx)) * float(np.prod(nFr))
+        need = n_values * 4
         try:
             free, total = torch.cuda.mem_get_info(igpu)
         except Exception as exc:                     # driver problem etc.: say so, keep the choice
             return f"GPU {igpu} ({name}): could not read its memory ({exc}); the CPU is used if it fails."
         gib = 1024**3
+        choice = _Resident.choose_storage(dtype, n_values, free)
+        if choice is not None:
+            need = n_values * choice[0].itemsize
         head = f"GPU {igpu} ({name}): {free / gib:.2f} of {total / gib:.2f} GiB free; dataset needs {need / gib:.2f} GiB."
-        if need > RESIDENT_FRACTION * free:
+        if choice is None:
             return head + " It will not fit, so computations run on the CPU."
+        if choice[0] != np.float32:
+            return head + (f" Kept on the GPU as {choice[0].itemsize * 8}-bit integers (float32 would not fit): "
+                           "slower than float32, faster than the CPU.")
         return head + " The dataset is kept on the GPU."
 
     # bypass execution if signals are actively being blocked (i.e. for programmatically updating UI values)

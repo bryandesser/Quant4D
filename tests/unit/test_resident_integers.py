@@ -1,8 +1,9 @@
 """
 Integer datasets held on the device in their own type (compute.backend.RESIDENT_NATIVE_INTEGERS).
 
-8- and 16-bit integer data are uploaded as they are (uint16 as an int16 view of the same bits) and
-converted to float32 a block at a time.  Every operation that uses the device copy must give the
+By default ("auto") they are held as float32 when that fits (faster on a GPU) and in their own type
+only when it does not.  In their own type, 8- and 16-bit integer data are uploaded as they are
+(uint16 as an int16 view of the same bits) and converted to float32 a block at a time.  Every operation that uses the device copy must give the
 NumPy result, including uint16 values above 32767 (negative in the int16 view).  Torch's CPU
 device stands in for a GPU; with CUDA available the tests also run there.
 """
@@ -19,7 +20,9 @@ DEVICES = ["cpu"] + (["cuda:0"] if torch.cuda.is_available() else [])
 
 
 @pytest.fixture(params=DEVICES)
-def device(request):
+def device(request, monkeypatch):
+    """A device on which integer data are always held in their own type (unless a test says otherwise)."""
+    monkeypatch.setattr(backend, "RESIDENT_NATIVE_INTEGERS", True)
     compute.release_device_data()
     yield request.param
     compute.release_device_data()
@@ -88,3 +91,25 @@ def test_wider_types_are_held_as_float32(device, dtype):
     d = (np.random.default_rng(4).random((NFR, NPX)) * 1000).astype(dtype)
     compute.project(d, np.ones(NPX, np.float32), device)
     assert backend._resident.tensor.dtype == torch.float32
+
+
+# ---------------------------------------------------------------------------
+# "auto": float32 when it fits, integers when only they fit, else the CPU
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("free, held", [(10 * NFR * NPX * 4, torch.float32),        # float32 fits
+                                        (2 * NFR * NPX * 2, torch.int16),           # only uint16 fits
+                                        (NFR * NPX, None)])                         # nothing fits
+def test_auto_storage(device, monkeypatch, free, held):
+    monkeypatch.setattr(backend, "RESIDENT_NATIVE_INTEGERS", "auto")
+    monkeypatch.setattr(backend, "_free_bytes", lambda dev: free)
+    d = _data(np.uint16)
+    out = compute.pixel_sum(d, device)
+    np.testing.assert_allclose(out, d.astype(np.float64).sum(axis=1), rtol=1e-5)
+    if held is None:
+        assert backend._resident.tensor is None                  # computed on the CPU
+    else:
+        assert backend._resident.tensor.dtype == held
+
+
+def test_auto_is_the_default():
+    assert backend.RESIDENT_NATIVE_INTEGERS == "auto"        # (each test above restores it)

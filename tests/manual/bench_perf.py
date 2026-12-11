@@ -183,8 +183,8 @@ def main() -> None:
     ap.add_argument("--dtype", default="float32", help="dataset dtype in the file, e.g. uint16 (default float32)")
     ap.add_argument("--device", default=None, help='torch device, e.g. "cuda:0" (default: CPU only)')
     ap.add_argument("--repeats", type=int, default=3, help="timed calls per operation (default 3)")
-    ap.add_argument("--resident", choices=("native", "float32"), default="native",
-                    help="how 8/16-bit integer data are held on the GPU (default native: in their own type)")
+    ap.add_argument("--resident", choices=("auto", "native", "float32"), default="auto",
+                    help="how 8/16-bit integer data are held on the GPU (default auto: float32 when it fits)")
     ap.add_argument("--only", nargs="*", help="run only these operations")
     ap.add_argument("--json", help="write the results to this JSON file")
     ap.add_argument("--compare", help="JSON file of an earlier run to compare with")
@@ -200,7 +200,7 @@ def main() -> None:
         on_disk = on_disk.astype(file_dtype, copy=False)
 
     from quant4d.callbacks.compute import backend
-    backend.RESIDENT_NATIVE_INTEGERS = args.resident == "native"
+    backend.RESIDENT_NATIVE_INTEGERS = {"auto": "auto", "native": True, "float32": False}[args.resident]
     dev = compute.resolve_device(args.device) if args.device else None
     if args.device and dev is None:
         print(f'device "{args.device}" is not available (torch missing or no CUDA): CPU only')

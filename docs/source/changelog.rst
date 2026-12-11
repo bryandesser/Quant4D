@@ -33,8 +33,10 @@ Unreleased
   centre, the centre of mass of every ring is kept (when it fits in 10% of the
   free memory), so changing the inner or outer CoM radius is immediate.
 - **Integer data stay integers** (phase 3): 8- and 16-bit data (Medipix, MRC,
-  DM) are held in memory, and on the GPU, in their own type instead of 32-bit
-  floats: half (16-bit) or a quarter (8-bit) of the memory, at the same speed.
+  DM) are held in memory in their own type instead of 32-bit floats: half
+  (16-bit) or a quarter (8-bit) of the memory, at the same speed.  On the GPU
+  they are kept as 32-bit floats (4-17x faster there), and in their own type
+  only when that does not fit, which is still faster than the CPU.
   Binned integer data are widened to 32 bits so the sums cannot overflow.
   Exported datasets keep the integer type (they were 32-bit floats).
 - Ring images for large detectors are built in blocks (at most 64 MB of

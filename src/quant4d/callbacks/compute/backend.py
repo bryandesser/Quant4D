@@ -55,11 +55,17 @@ COMPUTE_CHUNK_BYTES = 16 * 1024 ** 2
 #: 42 ms for 9216 frames of 128 x 128 uint16).
 VECTOR_CHUNK_BYTES = 512 * 1024
 
-#: Keep 8- and 16-bit integer data on the device in its own type (half or a quarter of the memory of
-#: float32, so larger datasets stay on the GPU), converting a block at a time to float32 for each
-#: calculation.  False keeps every dataset as float32 on the device (one fewer pass per calculation).
-#: Compare the two on a GPU with ``tests/manual/bench_perf.py --device cuda:0 --resident ...``.
-RESIDENT_NATIVE_INTEGERS = True
+#: How 8- and 16-bit integer data are held on the device:
+#:
+#: * ``"auto"`` (default): as float32 when that fits, otherwise in their own type (half or a quarter
+#:   of the memory), converted a block at a time for every calculation;
+#: * ``True``: always in their own type;  ``False``: always as float32 (else the CPU is used).
+#:
+#: Measured on an RTX PRO 1000 (96² scan of 128² uint16 patterns): float32 is 4-17x faster (virtual
+#: aperture 2 ms vs 34 ms, CoM 5 ms vs 21 ms), but integers on the GPU are still faster than the CPU
+#: (CoM 21 ms vs ~130 ms), so they are the fallback for datasets too large for float32 on the card.
+#: Compare with ``tests/manual/bench_perf.py --device cuda:0 --resident native|float32|auto``.
+RESIDENT_NATIVE_INTEGERS: "bool | str" = "auto"
 
 #: Size of the blocks of an integer resident dataset converted to float32 on the device, in bytes.
 DEVICE_CHUNK_BYTES = 64 * 1024 ** 2
@@ -120,22 +126,34 @@ class _Resident:
         self.unsigned16 = False                 # uint16 data held as an int16 view (see _storage)
 
     @staticmethod
-    def storage(dtype: np.dtype) -> tuple[np.dtype, bool]:
+    def storage(dtype: np.dtype, native: bool) -> tuple[np.dtype, bool]:
         """``(NumPy type uploaded, uint16-as-int16)`` for a dataset of *dtype*.
 
-        8- and 16-bit integers are kept as they are (:data:`RESIDENT_NATIVE_INTEGERS`).  uint16 is
-        uploaded as an int16 *view* of the same bits, because CUDA builds of torch implement few
-        operations (indexing among them) for uint16; :func:`as_float` undoes the view.  Every other
-        type is held as float32.
+        With *native*, 8- and 16-bit integers are kept as they are; uint16 is uploaded as an int16
+        *view* of the same bits, because CUDA builds of torch implement few operations (indexing
+        among them) for uint16, and :func:`as_float` undoes the view.  Everything else (and every
+        type without *native*) is held as float32.
         """
         dtype = np.dtype(dtype)
-        if RESIDENT_NATIVE_INTEGERS and dtype.kind in "ui" and dtype.itemsize == 1:
+        if native and dtype.kind in "ui" and dtype.itemsize == 1:
             return dtype.newbyteorder("="), False
-        if RESIDENT_NATIVE_INTEGERS and dtype.kind == "i" and dtype.itemsize == 2:
+        if native and dtype.kind == "i" and dtype.itemsize == 2:
             return np.dtype(np.int16), False
-        if RESIDENT_NATIVE_INTEGERS and dtype.kind == "u" and dtype.itemsize == 2:
+        if native and dtype.kind == "u" and dtype.itemsize == 2:
             return np.dtype(np.int16), True
         return np.dtype(np.float32), False
+
+    @classmethod
+    def choose_storage(cls, dtype: np.dtype, n_values: int, free_bytes: float) -> Optional[tuple[np.dtype, bool]]:
+        """The storage for a dataset of *n_values* of *dtype* given the device's free memory
+        (see :data:`RESIDENT_NATIVE_INTEGERS`), or ``None`` if it cannot be held."""
+        mode = RESIDENT_NATIVE_INTEGERS
+        options = [True] if mode is True else [False] if mode is False else [False, True]
+        for native in options:
+            held = cls.storage(dtype, native)
+            if n_values * held[0].itemsize <= RESIDENT_FRACTION * free_bytes:
+                return held
+        return None
 
     def as_float(self, block: Any) -> Any:
         """A block of the resident tensor as float32 (a view when it already is)."""
@@ -158,11 +176,11 @@ class _Resident:
             return None
 
         self.release()      # a different dataset or device: free the old copy before measuring
-        held, unsigned16 = self.storage(data.dtype)
-        needed = data.shape[0] * data.shape[1] * held.itemsize
-        if needed > RESIDENT_FRACTION * _free_bytes(dev):
+        choice = self.choose_storage(data.dtype, data.shape[0] * data.shape[1], _free_bytes(dev))
+        if choice is None:
             self.mark_too_big(data, dev)
             return None
+        held, unsigned16 = choice
         try:
             tensor = torch.empty(data.shape, dtype=_TORCH_TYPES[held.str.lstrip("<>=|")], device=dev)
             step = _frames_per_chunk(data.shape[1], max(4, held.itemsize))
