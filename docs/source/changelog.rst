@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+- **Fix: annular detector rings.**  Dragging the outer ring no longer moves the
+  inner ring in by one ring each time (down to 0): the ring numbers were
+  truncated from the drawn radii instead of rounded.  A ring handle that has
+  been at radius 0 (CoM and DPC start there) now comes back out on its side
+  instead of vanishing or jumping to a random side.
+
 - **Faster and leaner on large datasets** (performance work, phase 1):
 
   - Changing the scan direction or Y flip in CoM and DPC mode, and the second
