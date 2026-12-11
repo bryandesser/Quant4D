@@ -901,20 +901,29 @@ def _plotCustom(self):
     else:
         combined = np.zeros(shape)
     self.Fig.DfrnMask.Image = combined
-    self.Fig.Real.Image = np.asarray(compute.project(self.Data, combined.ravel(), self.D.GPU), float).reshape(real_shape(self.D))
 
+    # the images: on the compute thread (a fast drag skips to the latest masks), shown when done
+    data, device, shape_r = self.Data, self.D.GPU, real_shape(self.D)
+    mix = None
     if mode == "Color Mix" and active:
-        rgb_mask, rgb_real = cm.color_mix(self.Data, [c.mask for c in active], [c.weight for c in active],
-                                          [c.color for c in active], self.D.GPU)
-        top = rgb_mask.max()
-        self.Fig.DfrnMask.ColorMix = rgb_mask / top if top > 0 else rgb_mask
-        self.Fig.Real.ColorMix = rgb_real.reshape(*real_shape(self.D), 3)
-    else:
-        self.Fig.DfrnMask.ColorMix = None
-        self.Fig.Real.ColorMix = None
+        mix = ([np.array(c.mask, copy=True) for c in active], [c.weight for c in active], [c.color for c in active])
 
-    from .plotting import plotAllPatterns
-    plotAllPatterns(self)
+    def run():
+        real = np.asarray(compute.project(data, combined.ravel(), device), float).reshape(shape_r)
+        if mix is None:
+            return real, None, None
+        rgb_mask, rgb_real = cm.color_mix(data, *mix, device)
+        top = rgb_mask.max()
+        return real, (rgb_mask / top if top > 0 else rgb_mask), rgb_real.reshape(*shape_r, 3)
+
+    from .plotting import plotAllPatterns, plotImage
+
+    def show(result):
+        self.Fig.Real.Image, self.Fig.DfrnMask.ColorMix, self.Fig.Real.ColorMix = result
+        plotAllPatterns(self)
+
+    if not self.computeThread.submit("real", run, show):
+        plotImage(self, "DfrnMask")             # the detector straight away; the image follows
 
 
 def _setDiffractionMaskCmap(self):

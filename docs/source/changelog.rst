@@ -4,6 +4,64 @@ Changelog
 Unreleased
 ----------
 
+- **Fix: annular detector rings.**  Dragging the outer ring no longer moves the
+  inner ring in by one ring each time (down to 0): the ring numbers were
+  truncated from the drawn radii instead of rounded.  A ring handle that has
+  been at radius 0 (CoM and DPC start there) now comes back out on its side
+  instead of vanishing or jumping to a random side.
+
+- **Faster and leaner on large datasets** (performance work, phase 1):
+
+  - Changing the scan direction or Y flip in CoM and DPC mode, and the second
+    pass of **Auto** (scan direction from the curl), no longer read the
+    dataset again: the deflection field is kept and only turned.  A step that
+    took one full pass over the data (seconds on a large CPU dataset) is now
+    immediate.
+  - The total-intensity image (Alignment mode) and the patterns of the whole
+    scan are computed once per dataset instead of on every update.
+  - Finding the transmitted beam no longer makes a full-size copy of the
+    dataset (7x faster).
+  - **Set NaNs to 0** works a block at a time: 10x faster, and it no longer
+    needs extra memory the size of the dataset.
+  - Lazily loaded (memory-mapped) integer or byte-swapped data is processed in
+    small blocks: about 2x faster, with 32 MB instead of 512 MB of temporary
+    memory.
+  - Image display: about 6x faster normalisation of large images.
+  - ``tests/manual/bench_perf.py`` times these operations and their memory use,
+    and compares runs (``--json`` / ``--compare``).
+
+- **Responsive while dragging** (phase 2): calculations on the dataset run in
+  the background.  Dragging a virtual aperture, a custom mask, the CoM/DPC
+  rings or segments, or a real-space ROI faster than the images can be computed
+  skips the positions in between and shows the latest one; the windows never
+  freeze while a large dataset is processed.
+- **CoM radii without touching the data**: after the first CoM image of a beam
+  centre, the centre of mass of every ring is kept (when it fits in 10% of the
+  free memory), so changing the inner or outer CoM radius is immediate.
+- **Integer data stay integers** (phase 3): 8- and 16-bit data (Medipix, MRC,
+  DM) are held in memory in their own type instead of 32-bit floats: half
+  (16-bit) or a quarter (8-bit) of the memory, at the same speed.  On the GPU
+  they are kept as 32-bit floats (4-17x faster there), and in their own type
+  only when that does not fit, which is still faster than the CPU.
+  Binned integer data are widened to 32 bits so the sums cannot overflow.
+  Exported datasets keep the integer type (they were 32-bit floats).
+- Ring images for large detectors are built in blocks (at most 64 MB of
+  weights at a time instead of about 380 MB for a 512 x 512 detector).
+- **Virtual Mapping for more files**: datasets larger than the memory can now
+  be mapped (not read) also with frame headers/footers (EMPAD v1), integer data
+  and the other byte order, not only native floating-point data.
+- **Faster import**: a whole raw/EMPAD/MRC/DM dataset is copied straight from
+  the file (1.3-1.4x faster, no temporaries besides a 64 MB block), and the
+  import progress bar shows how far it has got.  Compressed HDF5 datasets with
+  chunks spanning several scan rows import about 6x faster (each chunk is
+  decompressed once instead of once per frame).
+- The pattern of a small real-space region uses the GPU copy of the dataset
+  when there is one, and otherwise reads only the region's frames a block at a
+  time (no copy of the region).
+- When the GPU runs out of memory in one large calculation (many weight
+  columns, e.g. the ring images of a large detector), the calculation is split
+  into smaller parts instead of moving the dataset off the GPU.
+
 - **FFT of a region** (right-click an image > FFT of region): drag a rectangle
   (it moves, resizes and rotates like the other rectangles) on a real-space image
   or a diffraction pattern and see its 2-D FFT live in its own window: log or

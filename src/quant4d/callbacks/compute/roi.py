@@ -5,7 +5,7 @@ from typing import Any
 
 import numpy as np
 
-from .backend import project_frames
+from .backend import project_frames, project_frames_on_device
 
 __all__ = ["roi_pattern", "combine_frames", "COMBINE_MODES"]
 
@@ -13,6 +13,10 @@ __all__ = ["roi_pattern", "combine_frames", "COMBINE_MODES"]
 COMBINE_MODES = ("sum", "mean", "max", "std", "sqrt", "ln", "log10")
 
 _EPS = float(np.finfo(np.float32).eps)
+
+#: Selections up to this size (bytes of frames) are always read directly: one frame (a point ROI)
+#: costs nothing to read, less than a product through the whole dataset even on a GPU.
+DIRECT_READ_BYTES = 4 * 1024 ** 2
 
 
 def roi_pattern(data: np.ndarray, weights: np.ndarray, device: Any = None) -> np.ndarray:
@@ -36,25 +40,28 @@ def roi_pattern(data: np.ndarray, weights: np.ndarray, device: Any = None) -> np
     if w.shape[0] != data.shape[0]:
         raise ValueError(f"{w.shape[0]} weights for {data.shape[0]} frames")
     total = max(float(w.sum()), _EPS)
-
-    selected = np.flatnonzero(w)
-    if selected.size <= data.shape[0] // 4 and np.all(w[selected] == 1.0):
-        # A small 0/1 selection (a point or a small shape): read only those
-        # frames instead of multiplying through the whole dataset.
-        rows = np.asarray(data[selected], dtype=np.result_type(data.dtype, np.float32))
-        return rows.sum(axis=0) / total
-    return project_frames(data, w, device) / total
+    return _weighted_sum(data, w, device) / total
 
 
 def _weighted_sum(data, w, device):
+    """``w @ data``.  A small selection (a quarter of the frames or fewer: a point, a small shape)
+    is one product on the device holding the dataset, if there is one (milliseconds), or else only
+    the selected frames are read, a block at a time (no copy of the selection: up to half the
+    dataset's size for 16-bit data before).  A large one is a product through the whole dataset."""
     selected = np.flatnonzero(w)
-    if selected.size <= data.shape[0] // 4 and np.all(w[selected] == 1.0):
-        rows = np.asarray(data[selected], dtype=np.result_type(data.dtype, np.float32))
-        return rows.sum(axis=0)
-    return np.asarray(project_frames(data, w, device), dtype=float)
+    if selected.size > data.shape[0] // 4:
+        return np.asarray(project_frames(data, w, device))
+    direct = selected.size * data.shape[1] * data.dtype.itemsize <= DIRECT_READ_BYTES
+    out = None if direct else project_frames_on_device(data, w, device)
+    if out is not None:
+        return np.asarray(out)
+    total = np.zeros(data.shape[1], dtype=np.float64)
+    for block in _selected_blocks(data, w):
+        total += block.sum(axis=0, dtype=np.float64)
+    return total.astype(np.result_type(data.dtype, np.float32))
 
 
-def _selected_blocks(data, w, rows_per_block=256):
+def _selected_blocks(data, w, rows_per_block=None):
     """``data[i] * w[i]`` for the frames with non-zero weight, a block at a time, in the data's
     float precision (float32 for most data).  A contiguous selection (the full image, a
     rectangle's rows) is read as slices, which are views: no copy of the dataset."""
@@ -62,6 +69,9 @@ def _selected_blocks(data, w, rows_per_block=256):
     if selected.size == 0:
         return
     dtype = np.result_type(data.dtype, np.float32)
+    if rows_per_block is None:
+        from .backend import COMPUTE_CHUNK_BYTES, _frames_per_chunk
+        rows_per_block = _frames_per_chunk(data.shape[1], dtype.itemsize, COMPUTE_CHUNK_BYTES)
     contiguous = selected[-1] - selected[0] + 1 == selected.size
     for k in range(0, selected.size, rows_per_block):
         if contiguous:
@@ -117,7 +127,8 @@ def _max_std_on_device(data, w, mode, device) -> Any:
         ww = torch.from_numpy(w[selected].astype(np.float32)).to(dev)
         n = int(selected.size)
         step = max(1, backend._frames_per_chunk(data.shape[1], 4))
-        blocks = ((k, t.index_select(0, sel[k:k + step]) * ww[k:k + step, None]) for k in range(0, n, step))
+        as_float = backend._resident.as_float          # (integer data are held as integers on the device)
+        blocks = ((k, as_float(t.index_select(0, sel[k:k + step])) * ww[k:k + step, None]) for k in range(0, n, step))
         if mode == "max":
             out: Any = None
             for _, b in blocks:
@@ -132,7 +143,7 @@ def _max_std_on_device(data, w, mode, device) -> Any:
         mean = (s1 / n).float()
         m2 = torch.zeros(data.shape[1], dtype=torch.float64, device=dev)
         for k in range(0, n, step):
-            d = t.index_select(0, sel[k:k + step]) * ww[k:k + step, None] - mean
+            d = as_float(t.index_select(0, sel[k:k + step])) * ww[k:k + step, None] - mean
             m2 += (d * d).sum(dim=0, dtype=torch.float64)
         return torch.sqrt(m2 / (n - 1)).cpu().numpy()
 
@@ -169,7 +180,7 @@ def combine_frames(data: np.ndarray, weights: np.ndarray, mode: str = "sum", dev
             return np.asarray(out, dtype=float)
         return _max_numpy(data, w, n_pixels) if mode == "max" else _std_numpy(data, w, n_pixels)
 
-    total = _weighted_sum(data, w, device)
+    total = np.asarray(_weighted_sum(data, w, device), dtype=float)
     if mode == "mean":
         return total / max(float(w.sum()), _EPS)
     if mode == "sqrt":

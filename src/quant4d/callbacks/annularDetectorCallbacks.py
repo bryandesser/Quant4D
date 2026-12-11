@@ -209,9 +209,11 @@ def annularDetectorCallbacks(self, source=_SENDER):
 
             match self.sender():
                 case self.A.adf:
-                    innerRadius, outerRadius = (
-                        self.A.adf.radius / self.D.annWidth
-                    ).astype(int)
+                    # nearest ring: the radii come back from the drawn handles as e.g. 2.9999 rings,
+                    # which truncating turned into ring 2, so every drag of the outer ring used to
+                    # move the inner one in by a ring, down to 0
+                    rings = np.rint(np.nan_to_num(self.A.adf.radius / self.D.annWidth))
+                    innerRadius, outerRadius = (int(r) for r in rings)
                 case self.AnnRi_NF:
                     innerRadius = round(
                         self.AnnRi_NF.value() / self.D.annWidth / scale
@@ -245,7 +247,8 @@ def annularDetectorCallbacks(self, source=_SENDER):
 
             # Refresh real-space image
             if len(self.Fig.Real.ax.images) == 0:
-                self.Fig.Real.Image = self.Data.sum(axis=1).reshape(real_shape(self.D))
+                from .dataset_cache import totalIntensity  # noqa: E402
+                self.Fig.Real.Image = totalIntensity(self)
                 plotImage(self, 'Real')
             # otherwise the image follows in moveAnnDetr, when the calculation policy allows
             # (this used to update it unconditionally and show it without brightness/contrast)
@@ -422,7 +425,30 @@ def annularDetectorCallbacks(self, source=_SENDER):
     # ------------------------------------------------------------------
     # calcCoM — intensity-weighted centre-of-mass calculation (CoMMod)
     # ------------------------------------------------------------------
-    def calcCoM(ri, ro, sd, syf):
+    def submitField(key, field, sd, syf, now):
+        """Compute the detector-frame deflection *field* (cached per detector) on the compute thread,
+        or here if *now*; then turn it into the scan frame and show the images derived from it."""
+        later = {"plot": False}
+
+        def show(f):
+            fx, fy = compute.rotate_field(f[0], f[1] * syf, sd)     # into the scan frame
+            setDeflectionImages(fx, fy)
+            if later["plot"]:                       # arrived after this update's redraw: draw them now
+                plotCoMImages()
+
+        data, params = self.Data, key
+
+        def run():
+            return compute.cached("deflection_field", data, params, field)
+
+        if now:
+            show(run())
+        else:
+            def forget():                       # not shown: compute it again on the next update
+                self.Prev.CoM_P = None
+            later["plot"] = not self.computeThread.submit("deflection", run, show, forget)
+
+    def calcCoM(ri, ro, sd, syf, now=False):
         """
         Compute CoM X/Y deflection images and derived iCoM/dCoM.
 
@@ -439,9 +465,49 @@ def annularDetectorCallbacks(self, source=_SENDER):
         if not mask.any():
             return
 
-        com_x, com_y = compute.center_of_mass(self.Data, mask, self.B0, self.D.GPU)
-        com_x, com_y = compute.rotate_field(com_x, com_y * syf, sd)   # into the scan frame
-        setDeflectionImages(com_x, com_y)
+        # The field in the detector frame depends only on the data and the detector; the scan
+        # direction and Y flip are applied afterwards, so changing them (a scan-direction drag,
+        # the second pass of Auto) does not read the dataset again.
+        data, b0, device = self.Data, np.asarray(self.B0, float).copy(), self.D.GPU
+        moments = ringMoments(b0)
+        if moments is not None:
+            # from the per-ring moments: no pass over the dataset, so done here and now
+            self.computeThread.cancel("deflection")      # an older field must not replace this one
+            fx, fy = compute.com_from_rings(self.adfImages.reshape(data.shape[0], -1), *moments, ri, ro)
+            fx, fy = compute.rotate_field(fx, fy * syf, sd)
+            setDeflectionImages(fx, fy)
+            return
+        submitField(("CoM", int(ri), int(ro), tuple(b0.ravel()), float(self.D.annWidth)),
+                    lambda: compute.center_of_mass(data, mask, b0, device), sd, syf, now)
+        requestRingMoments(b0)
+
+    def _momentsKey(b0):
+        return (id(self.Data), compute.data_generation(), tuple(np.asarray(b0, float).ravel()),
+                float(self.D.annWidth), self.A.k.shape)
+
+    def ringMoments(b0):
+        """``(mx, my)`` for the current dataset, beam centre and ring width, if they have been computed."""
+        held = self.A.comMoments
+        if held is None or held[0] != _momentsKey(b0) or getattr(self, "adfImages", None) is None:
+            return None
+        return held[1], held[2]
+
+    def requestRingMoments(b0):
+        """Compute the per-ring moments on the compute thread (after the CoM image), if they fit in
+        RING_MOMENTS_RAM_FRACTION of the free memory; then changing the CoM radii is immediate."""
+        if self.computeThread.isPending("com_moments") or self.A.k is None:
+            return
+        import psutil
+        need = compute.ring_moments_bytes(self.Data.shape[0], self.A.k)
+        if need > RING_MOMENTS_RAM_FRACTION * psutil.virtual_memory().available:
+            return
+        key, data, k, device = _momentsKey(b0), self.Data, self.A.k.copy(), self.D.GPU
+
+        def keep(result):
+            self.A.comMoments = (key, *result)
+
+        self.A.comMoments = None                         # free the old ones first
+        self.computeThread.submit("com_moments", lambda: compute.ring_moments(data, k, b0, device), keep)
 
     def setDeflectionImages(fx, fy):
         """Store a per-frame deflection field and every image derived from it."""
@@ -457,7 +523,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
     # ------------------------------------------------------------------
     # calcDPC — segment-integral DPC calculation (DPCMod)
     # ------------------------------------------------------------------
-    def calcDPC(ri, ro, dr, sd, syf):
+    def calcDPC(ri, ro, dr, sd, syf, now=False):
         """
         Compute DPC X/Y deflection images from segmented-detector integrals.
 
@@ -485,14 +551,16 @@ def annularDetectorCallbacks(self, source=_SENDER):
         if not ann_mask.any():
             return
 
-        weights = compute.segment_weights(
-            ann_mask, self.B0,
-            ri * self.D.annWidth, ro * self.D.annWidth,
-            int(self.NSeg.value()), int(self.NRung.value()), dr,
-        )
-        dpc_x, dpc_y = compute.segmented_dpc(self.Data, weights, self.D.GPU)
-        dpc_x, dpc_y = compute.rotate_field(dpc_x, dpc_y * syf, sd)   # into the scan frame
-        setDeflectionImages(dpc_x, dpc_y)
+        n_seg, n_rung = int(self.NSeg.value()), int(self.NRung.value())
+        data, b0, device, width = self.Data, np.asarray(self.B0, float).copy(), self.D.GPU, float(self.D.annWidth)
+
+        def field():
+            weights = compute.segment_weights(ann_mask, b0, ri * width, ro * width, n_seg, n_rung, dr)
+            return compute.segmented_dpc(data, weights, device)
+
+        # detector-frame field, kept while only the scan direction / Y flip change (as in calcCoM)
+        submitField(("DPC", int(ri), int(ro), tuple(b0.ravel()), width, float(dr), n_seg, n_rung),
+                    field, sd, syf, now)
 
     # ------------------------------------------------------------------
     # autoCurl — scan direction from the curl of the deflection field (MATLAB's AutoCurl)
@@ -511,13 +579,14 @@ def annularDetectorCallbacks(self, source=_SENDER):
 
         def compute_field(sd, syf):
             if dmod == "CoMMod":
-                calcCoM(ri, ro, sd, syf)
+                calcCoM(ri, ro, sd, syf, now=True)
             else:
-                calcDPC(ri, ro, dr, sd, syf)
+                calcDPC(ri, ro, dr, sd, syf, now=True)
             # remember what the images now show (the next update need not recompute them)
             isDiffToPrev(self, 'CoM_P', [dmod, ri, ro, sd, syf, dr, self.NSeg.value(), self.NRung.value()])
 
         from PyQt5 import QtCore as qtc, QtWidgets as qtw
+        self.computeThread.waitIdle()      # a field still being computed must not replace the fitted one
         qtw.QApplication.setOverrideCursor(qtc.Qt.CursorShape.WaitCursor)
         try:
             with busyIndicator(self):
@@ -560,21 +629,25 @@ def annularDetectorCallbacks(self, source=_SENDER):
     # plotAllPatterns — refresh visible image windows
     # ------------------------------------------------------------------
     def plotAllPatterns():
-        """Refresh the primary, mask, and (if in CoM/DPC mode) CoM images."""
+        """Refresh the primary, mask, and (if in CoM/DPC mode) CoM images.  CoM images still being
+        computed are drawn when they arrive (plotCoMImages), not twice."""
         ids = [
             iID
             for iType, iID in zip(self.G.ImgType, self.G.ImgID)
             if iType in ["Primary", "Mask"]
         ]
-        if self.DetrMode.currentData() in ["CoMMod", "DPCMod"]:
-            ids += [
-                iID
-                for iType, iID in zip(self.G.ImgType, self.G.ImgID)
-                if (iID != "ColorWheel") and (iType == "CoM")
-            ]
         for id in ids:
             if self.Fig[id].isVisible():
                 plotImage(self, id)
+        if not self.computeThread.isPending("deflection"):
+            plotCoMImages()
+
+    def plotCoMImages():
+        if self.DetrMode.currentData() not in ["CoMMod", "DPCMod"]:
+            return
+        for iType, iID in zip(self.G.ImgType, self.G.ImgID):
+            if iID != "ColorWheel" and iType == "CoM" and self.Fig[iID].isVisible():
+                plotImage(self, iID)
 
     # ------------------------------------------------------------------
     # Main dispatch
@@ -635,6 +708,10 @@ def annularDetectorCallbacks(self, source=_SENDER):
 # ------------------------------------------------------------------
 # Module-level helpers
 # ------------------------------------------------------------------
+
+
+#: Largest share of the free memory the per-ring CoM moments may use (frames x rings x 2 floats).
+RING_MOMENTS_RAM_FRACTION = 0.10
 
 
 def segArtists(self, handle=True) -> list:

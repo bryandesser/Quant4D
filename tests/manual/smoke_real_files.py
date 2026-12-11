@@ -33,6 +33,9 @@ from quant4d.callbacks.guiClass import MainWindow  # noqa: E402
 from quant4d.callbacks.import_io import importSelectFile  # noqa: E402
 from quant4d.callbacks.io.raw import open_frames  # noqa: E402
 import quant4d.callbacks.utils as _utils  # noqa: E402
+from quant4d.callbacks.compute_thread import ComputeThread  # noqa: E402
+
+ComputeThread.synchronous = True        # the checks read the images straight after each change
 
 _utils.notifDLG = lambda *a, **k: ''
 

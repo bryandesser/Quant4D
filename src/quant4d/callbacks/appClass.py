@@ -228,6 +228,7 @@ class A:
     # bf/adf detector
     adf: Any = None
     k: Optional[np.ndarray] = None      # (NPxY, NPxX) radial bin index about the beam centre
+    comMoments: Any = None              # (key, mx, my): per-ring first moments for CoM (compute.ring_moments)
 
     # transmitted beam
     tb: Any = None

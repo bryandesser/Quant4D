@@ -92,12 +92,33 @@ def test_open_frames_with_header_footer_and_offset(tmp_path, cube, order, flag):
     assert frame_record_dtype("u2", 4, 3, 5, flag).itemsize == 16
 
 
-def test_read_frames_full_converts_to_native_float(tmp_path, cube):
+def test_read_frames_keeps_integers_in_native_byte_order(tmp_path, cube):
     p = str(tmp_path / "x.raw")
     _write(p, cube, ">")
     out = read_frames(open_frames(p, 0, NFX * NFY, NPX * NPY, "u2", byte_order="b"), (NFX, NFY), (NPX, NPY))
-    assert out.dtype == np.float32 and out.dtype.isnative
+    assert out.dtype == np.uint16 and out.dtype.isnative          # half the memory of float32
     np.testing.assert_array_equal(out.reshape(cube.shape), cube)
+
+
+def test_read_frames_widens_binned_integers(tmp_path):
+    big = np.full((NFY, NFX, NPY, NPX), 60000, dtype=np.uint16)   # 2 x 2 binned sums overflow uint16
+    p = str(tmp_path / "x.raw")
+    _write(p, big)
+    out = read_frames(open_frames(p, 0, NFX * NFY, NPX * NPY, "u2"), (NFX, NFY), (NPX, NPY),
+                      None, Region((0, 0), (NPX // 2, NPY // 2), 2))
+    assert out.dtype == np.uint32
+    assert (out == 4 * 60000).all()
+
+
+@pytest.mark.parametrize("dtype, binned, expected", [
+    ("u2", False, np.uint16), (">u2", False, np.uint16), ("u1", False, np.uint8), ("i2", False, np.int16),
+    ("u2", True, np.uint32), ("i1", True, np.int32), ("u4", False, np.uint32), ("u8", True, np.uint64),
+    ("f4", False, np.float32), (">f4", True, np.float32), ("f8", False, np.float64), ("f2", False, np.float32),
+])
+def test_memory_type(dtype, binned, expected):
+    from quant4d.callbacks.io.raw import memory_type_for
+    got = memory_type_for(dtype, binned)
+    assert got == expected and got.isnative
 
 
 def test_read_frames_crop_bin_sample(tmp_path, cube):
@@ -247,6 +268,39 @@ class TestH5Frames:
         f.close()
         return h5py.File(tmp_path / "d.h5", "r")["data"]
 
+    @pytest.mark.parametrize("idx", [
+        np.arange(3, 12),                               # spans three scan rows, contiguous
+        np.array([0, 1, 7, 13, 14]),                    # scattered over every row
+        np.array([2, 7, 12]),                           # one column in every row
+        np.arange(15),                                  # everything
+    ])
+    @pytest.mark.parametrize("chunks", [None, (2, 2, 6, 7)])
+    def test_frames_across_scan_rows(self, tmp_path, cube, idx, chunks):
+        from quant4d.callbacks.io.hdf5 import H5Frames
+        frames = H5Frames(self._ds(tmp_path, cube, chunks=chunks))
+        flat = cube.reshape(self.NY * self.NX, -1)
+        np.testing.assert_array_equal(frames[idx], flat[idx])
+        np.testing.assert_array_equal(frames[int(idx[0]):int(idx[-1]) + 1], flat[idx[0]:idx[-1] + 1])
+
+    def test_chunk_cache_holds_a_row_of_chunks(self):
+        from quant4d.callbacks.io.hdf5 import chunk_cache_bytes
+        # 96 x 96 scan of 128 x 128 uint16 in 8 x 8-frame chunks (2 MiB each): 12 chunks per scan row
+        cache = chunk_cache_bytes((96, 96, 128, 128), (8, 8, 128, 128), 2)
+        assert 12 * 2 * 1024 ** 2 < cache < 20 * 2 * 1024 ** 2
+        assert chunk_cache_bytes((96, 96, 128, 128), (1, 1, 128, 128), 2) == 0      # default is enough
+        assert chunk_cache_bytes((96, 96, 128, 128), None, 2) == 0                  # contiguous
+
+    def test_open_frames_h5(self, tmp_path, cube):
+        h5py = pytest.importorskip("h5py")
+        from quant4d.callbacks.io.hdf5 import open_frames_h5
+        with h5py.File(tmp_path / "c.h5", "w") as f:
+            f.create_dataset("g/data", data=cube, chunks=(2, 5, 6, 7), compression="gzip")
+        frames = open_frames_h5(str(tmp_path / "c.h5"), "g/data")
+        try:
+            np.testing.assert_array_equal(frames[np.arange(15)], cube.reshape(15, -1))
+        finally:
+            frames.close()
+
     def test_dims4(self):
         from quant4d.callbacks.io.hdf5 import dims4
         assert dims4((2, 3, 4, 5)) == (2, 3, 4, 5)
@@ -285,3 +339,22 @@ class TestH5Frames:
         sub = cube[0:3:2, 1:4:2, 2:6, 1:7]
         expected = sub.reshape(2, 2, 2, 2, 3, 2).sum(axis=(3, 5))
         assert np.allclose(got, expected.reshape(4, -1))
+
+
+# ------------------------------------------------------- whole-file fast path
+@pytest.mark.parametrize("order, flag", [("<", "l"), (">", "b")])
+@pytest.mark.parametrize("header, footer", [(0, 0), (3, 7)])
+def test_whole_file_read_matches_the_general_path(tmp_path, cube, order, flag, header, footer, monkeypatch):
+    from quant4d.callbacks.io import raw
+    p = str(tmp_path / "x.raw")
+    _write(p, cube, order, header=header, footer=footer)
+    frames = open_frames(p, 0, NFX * NFY, NPX * NPY, "u2", header, footer, flag)
+    monkeypatch.setattr(raw, "IMPORT_CHUNK_BYTES", 3 * NPX * NPY * 2)      # several blocks
+    progress = []
+    whole = read_frames(frames, (NFX, NFY), (NPX, NPY), progress=progress.append)
+    assert whole.dtype == np.uint16 and whole.dtype.isnative
+    np.testing.assert_array_equal(whole.reshape(cube.shape), cube)
+    assert progress[-1] == pytest.approx(1.0) and len(progress) > 1
+    # the general path (a region that is the whole file, but sampled with step 1 explicitly)
+    general = read_frames(frames, (NFX, NFY), (NPX, NPY), Region((0, 0), (NFX, NFY - 1), 1))
+    np.testing.assert_array_equal(general, whole[:NFX * (NFY - 1)])

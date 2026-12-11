@@ -182,7 +182,8 @@ def detectorModeCallbacks(self):
             from .realSpaceROICallbacks import diffractionPattern  # noqa: E402
             from .plotting import plotImage  # noqa: E402
             self.Fig.Dfrn.Image = diffractionPattern(self, np.ones(self.Data.shape[0]))
-            self.Fig.Real.Image = self.Data.sum(axis=1).reshape(real_shape(self.D))
+            from .dataset_cache import totalIntensity  # noqa: E402
+            self.Fig.Real.Image = totalIntensity(self)
             self.Fig.DfrnMask.Image = np.ones(dfrn_shape(self.D))
             self.Fig.RealMask.Image = np.ones(real_shape(self.D))
             for id, limits in (("DfrnMask", self.P.DfrnAxLim), ("RealMask", self.P.RealAxLim),

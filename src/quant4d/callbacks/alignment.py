@@ -22,7 +22,7 @@ def transBeamCallbacks(self, sender=None):
     """Transmitted-beam step: *sender* says why (``DetrMode`` entering Align mode, ``UpdateImages``,
     ``TBAutoAlign``, ``TBCrossAlign``; ``None`` just refreshes).  Passed explicitly, never read from
     ``self.sender()``, because this is also called outside a Qt slot (see :func:`moveTransBeam`)."""
-    from .datasetOptCallbacks import datasetOptCallbacks  # noqa: E402
+    from .datasetOptCallbacks import checkDataNaN  # noqa: E402
     from .window_manager import enableWindows  # noqa: E402
     match sender:
         case self.DetrMode:  # Entering mode
@@ -48,7 +48,7 @@ def transBeamCallbacks(self, sender=None):
             # (a py4DSTEM file's calibration then sets the beam; with centre, scale and angle all
             # given there is nothing to fit)
             if not self.P.TransBeamInit:
-                datasetOptCallbacks(self)  # checks for nans and asks if user wants to swap byteorder
+                checkDataNaN(self)  # checks for nans and asks if user wants to swap byteorder
                 cal = fileCalibration(self)
                 if cal is None or not _completeCalibration(cal):
                     autoAlign(self)
@@ -60,7 +60,8 @@ def transBeamCallbacks(self, sender=None):
         case self.UpdateImages:  # Update images
             # Create a summed image of all diffraction patterns simply for alignment and calibration
             self.Fig.DfrnMask.Image = np.ones(dfrn_shape(self.D), self.D.DataType)
-            self.Fig.Real.Image = np.reshape(self.Data.sum(axis=1), real_shape(self.D))
+            from .dataset_cache import totalIntensity  # noqa: E402
+            self.Fig.Real.Image = totalIntensity(self)       # computed once per dataset
 
         case self.TBAutoAlign:  # Auto-align
             autoAlign(self)
@@ -281,7 +282,8 @@ def _beamCandidates(self, broad=False):
     roi_shape = self.RealROIShape.currentData()   # 'full', 'point', …
     if roi_shape == 'full' or self.Fig.Dfrn.Image is None:
         # Full PACBED: sum every probe position
-        pacbed = np.nansum(self.Data, axis=0).reshape(nPx).astype(np.float64)
+        from .dataset_cache import fullPacbed  # noqa: E402
+        pacbed = fullPacbed(self)       # once per dataset, without nansum's full-size copy
     else:
         # ROI-weighted average: already computed and stored in Fig.Dfrn.Image
         pacbed = np.asarray(self.Fig.Dfrn.Image, dtype=np.float64).reshape(nPx)

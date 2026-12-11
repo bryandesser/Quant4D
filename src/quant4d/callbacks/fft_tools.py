@@ -35,6 +35,7 @@ from ..annotationsClasses.interactiveRectangle import InteractiveRectangle
 from . import compute
 from .compute.fft import DEFAULT_CLIP, MIN_SIZE
 from .profile_tools import arm, axisScale, toolImage
+from .signals import slot
 
 __all__ = ["FFTWindow", "FFTTool", "armFFT"]
 
@@ -129,7 +130,7 @@ class FFTWindow(qtw.QWidget):
 
         shortcut = qtw.QShortcut(qtg.QKeySequence(qtc.Qt.Key.Key_Escape), self)
         shortcut.setContext(qtc.Qt.ShortcutContext.WindowShortcut)
-        shortcut.activated.connect(self.close)
+        shortcut.activated.connect(slot(self.close))
         self._esc = shortcut
 
     @property
@@ -172,8 +173,8 @@ class FFTTool(qtc.QObject):
         self.window.changed.connect(self.render)
         self.window.recompute.connect(self.refresh)
         self.window.closed.connect(self.close)
-        self.window.pngButton.clicked.connect(lambda *_: self.save("png"))
-        self.window.npyButton.clicked.connect(lambda *_: self.save("npy"))
+        self.window.pngButton.clicked.connect(slot(self.save, "png"))
+        self.window.npyButton.clicked.connect(slot(self.save, "npy"))
         self.window.canvas.mpl_connect("button_press_event", self._onClick)
         self.fig.fftTool = self
         if not drawing:

@@ -29,7 +29,7 @@ import PyQt5.QtGui as qtg
 import PyQt5.QtCore as qtc
 
 from .import_io import importMask
-from .plotting import plotAllPatterns, toUpdateImage
+from .plotting import plotAllPatterns, plotImage, toUpdateImage
 from .utils import notifDLG
 from .window_manager import enableWindows
 from ..annotationsClasses.interactiveRectangle import InteractiveRectangle
@@ -406,9 +406,13 @@ def realSpaceROICallbacks(self):
         self.Fig.RealMask.Image = mask_real
 
         # --- Diffraction pattern of the selected frames (Pattern dropdown: sum, mean, max, …) ----
-        self.Fig.Dfrn.Image = diffractionPattern(self, mask_real)
+        # on the compute thread: a fast drag skips to the latest region; drawn when it is done
+        def show(pattern):
+            self.Fig.Dfrn.Image = pattern
+            plotImage(self, "Dfrn")
 
-        plotAllPatterns(self)
+        self.computeThread.submit("pattern", patternJob(self, mask_real), show)
+        plotAllPatterns(self, skip=("Dfrn",))       # the pattern is drawn by show()
 
     # ======================================================================
     # Dispatch to inner functions based on UI sender
@@ -556,15 +560,32 @@ def showROIMenu(self, roi, event) -> None:
     self._roiMenu.popup(qtg.QCursor.pos())
 
 
+def patternJob(self, weights):
+    """A calculation (no arguments, safe on the compute thread) of the diffraction image for
+    real-space *weights*, combined as the "Pattern" dropdown says now."""
+    mode = self.DfrnCombine.currentData() if hasattr(self, "DfrnCombine") else DEFAULT_COMBINE
+    data, device, shape = self.Data, self.D.GPU, dfrn_shape(self.D)
+    w = np.array(weights, dtype=float, copy=True).ravel()
+    if w.size == data.shape[0] and w.all() and (w == 1).all():
+        # the whole scan (Alignment mode, the "full" ROI): computed once per dataset and mode
+        def whole():
+            img = compute.cached("full_pattern", data, mode,
+                                 lambda: compute.combine_frames(data, np.ones(data.shape[0]), mode, device))
+            return np.array(img, copy=True).reshape(shape)
+        return whole
+    return lambda: compute.combine_frames(data, w, mode, device).reshape(shape)
+
+
 def diffractionPattern(self, weights):
-    """The diffraction image for real-space *weights*, combined as the "Pattern" dropdown says."""
+    """The diffraction image for real-space *weights*, combined as the "Pattern" dropdown says (now)."""
+    job = patternJob(self, weights)
     mode = self.DfrnCombine.currentData() if hasattr(self, "DfrnCombine") else DEFAULT_COMBINE
     if mode not in ("max", "std"):
-        return compute.combine_frames(self.Data, weights, mode, self.D.GPU).reshape(dfrn_shape(self.D))
+        return job()
     # per-pixel max/std read every selected frame: show that the app is busy meanwhile
     qtw.QApplication.setOverrideCursor(qtc.Qt.CursorShape.WaitCursor)
     try:
-        return compute.combine_frames(self.Data, weights, mode, self.D.GPU).reshape(dfrn_shape(self.D))
+        return job()
     finally:
         qtw.QApplication.restoreOverrideCursor()
 

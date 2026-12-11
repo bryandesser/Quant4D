@@ -13,7 +13,7 @@ returns early, and both restore the *previous* state rather than forcing
 """
 from contextlib import contextmanager
 
-__all__ = ["signals_blocked", "all_signals_blocked"]
+__all__ = ["signals_blocked", "all_signals_blocked", "slot"]
 
 
 @contextmanager
@@ -45,3 +45,14 @@ def all_signals_blocked(app):
         yield
     finally:
         app.blockAllSignals = previous
+
+
+def slot(fn, *args):
+    """A Qt slot that calls ``fn(*args)`` and ignores the signal's arguments and *fn*'s result.
+
+    PyQt's type stubs require slots to return ``None``; a lambda around a method that returns
+    something (``QWidget.close`` returns a bool, ``save`` the path written) does not.
+    """
+    def run(*_) -> None:
+        fn(*args)
+    return run

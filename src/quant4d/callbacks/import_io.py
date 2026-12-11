@@ -742,25 +742,39 @@ def importBoxInput(self, source=_SENDER):
     def checkGPUMEM(nPx, nFr):
         """Note whether the dataset fits on the selected GPU.
 
-        Only the dataset goes to the GPU, as float32, and the compute code falls back to the CPU
+        Only the dataset goes to the GPU (as float32, or 8/16-bit integers as they are when float32
+        does not fit: ``compute.backend.RESIDENT_NATIVE_INTEGERS``), and the compute code falls back to the CPU
         by itself when it does not fit (``compute.backend``), so this informs and never switches
         the GPU off.  (The old check compared the system-RAM estimate for everything with the
         card's total memory, and switched the GPU off.)
         """
-        from .compute.backend import RESIDENT_FRACTION
+        from .compute.backend import _Resident
+        from .io.raw import memory_type_for
         igpu = self.ImportWindow.ImpGPU.currentData()
         if igpu is None:
             return "GPU off: computing on the CPU."
         name = self.C.GPUname[igpu] if igpu < len(self.C.GPUname) else f"GPU {igpu}"
-        need = float(np.prod(nPx)) * float(np.prod(nFr)) * 4
+        try:
+            binned = self.ImportWindow.ImpPxPart.isChecked() and self.ImportWindow.IPxD.value() > 1
+            dtype = memory_type_for(self.ImportWindow.ImpDataType.currentData() or "f4", binned)
+        except (TypeError, AttributeError):
+            dtype = np.dtype(np.float32)
+        n_values = int(np.prod(nPx)) * int(np.prod(nFr))
+        need = n_values * 4
         try:
             free, total = torch.cuda.mem_get_info(igpu)
         except Exception as exc:                     # driver problem etc.: say so, keep the choice
             return f"GPU {igpu} ({name}): could not read its memory ({exc}); the CPU is used if it fails."
         gib = 1024**3
+        choice = _Resident.choose_storage(dtype, n_values, free)
+        if choice is not None:
+            need = n_values * choice[0].itemsize
         head = f"GPU {igpu} ({name}): {free / gib:.2f} of {total / gib:.2f} GiB free; dataset needs {need / gib:.2f} GiB."
-        if need > RESIDENT_FRACTION * free:
+        if choice is None:
             return head + " It will not fit, so computations run on the CPU."
+        if choice[0] != np.float32:
+            return head + (f" Kept on the GPU as {choice[0].itemsize * 8}-bit integers (float32 would not fit): "
+                           "slower than float32, faster than the CPU.")
         return head + " The dataset is kept on the GPU."
 
     # bypass execution if signals are actively being blocked (i.e. for programmatically updating UI values)
@@ -795,12 +809,12 @@ def importBoxInput(self, source=_SENDER):
         # Current dataset dimensions
         irng = [nPx, nFr]
 
-        # Allow for virtual memory mapping in some situations
-        # (no frame header/footer, floating-point data in the native byte order, whole dataset)
-        if self.ImportWindow.FrHead.value() == 0 and self.ImportWindow.FrFoot.value() == 0 and (
-                not self.ImportWindow.HDF5Button.isChecked() or self.ImportWindow.DataOffset.value() > 0) and (
-                self.ImportWindow.ImpByteOrder.currentData() == self.C.SysEndian) and (
-                str(self.ImportWindow.ImpDataType.currentData() or "").startswith("f")) and (
+        # Allow virtual memory mapping of the whole dataset stored by offset (raw/EMPAD with or without
+        # frame headers/footers, any data type and byte order, MRC, DM, contiguous HDF5): every
+        # calculation converts the mapped data a block at a time.  Not for a partial (cropped, binned,
+        # sampled) import, nor for chunked/compressed HDF5, which have no single data offset.
+        if (not self.ImportWindow.HDF5Button.isChecked() or self.ImportWindow.DataOffset.value() > 0) and (
+                str(self.ImportWindow.ImpDataType.currentData() or "unknown") != "unknown") and (
                 not self.ImportWindow.ImpPxPart.isChecked() and not self.ImportWindow.ImpFrPart.isChecked()):
             self.ImportWindow.ImpMemType.setEnabled(True)
         else:
@@ -818,12 +832,13 @@ def importBoxInput(self, source=_SENDER):
                 _fmt_size(self.T.EstSize))
 
             if np.issubdtype(self.ImportWindow.ImpDataType.currentData(), np.integer):
-                if byte_size > 4:
-                    f = 'f8'
-                else:
-                    f = 'f4'
-                byte_size = self.ByteSize[f]
-                notes += "\nDataset will be converted into " + str(byte_size * 8) + "-bit Real."
+                # integers are kept as integers (callbacks.io.raw.memory_type_for); binned ones widened
+                from .io.raw import memory_type_for
+                binned = self.ImportWindow.ImpPxPart.isChecked() and self.ImportWindow.IPxD.value() > 1
+                held = memory_type_for(self.ImportWindow.ImpDataType.currentData(), binned)
+                if held.itemsize != byte_size:
+                    notes += f"\nBinned integers are held as {held.itemsize * 8}-bit integers, so the sums cannot overflow."
+                byte_size = held.itemsize
 
             notes += "\nImport by " + self.ImportWindow.ImpMemType.currentText() + "\n" + checkMem(nPx, nFr, byte_size) + "\n\n"
             notes += checkGPUMEM(nPx, nFr)
@@ -947,6 +962,7 @@ def unloadData(self, keep_p=False):
     from .appClass import A, P, Mask, Prev
     from .window_manager import enableWindows  # deferred to break circular import
     enableWindows(self, False)  # Disable windows for the data unload process
+    self.computeThread.waitIdle()   # no calculation on the dataset being unloaded is shown
     self.setWindowTitle('Quant4D')
     self._sharedData = False    # the next dataset says whether it shares a caller's array
     # Whether to swap dataset only, without changing any existing parameters

@@ -55,6 +55,9 @@ class InteractiveCircle(qtc.QObject):
 
         # plot point at each radius, if more than one present
         self.point = axis.scatter(self.center[0] + self.radius, self.center[1].repeat(self.radius.size), color=color)
+        # direction of each point from the centre (unit vectors); kept for a point at radius 0, which
+        # has no direction of its own (dividing by its distance made it NaN, and it vanished)
+        self._dirs = np.tile([1.0, 0.0], (self.radius.size, 1))
 
         # hide any intermediate points, only keeping first and last visible
         sz = np.zeros_like(self.radius)
@@ -119,7 +122,7 @@ class InteractiveCircle(qtc.QObject):
         # check if press is within the radius of the outer circle (i.e. not ON the circle);
         # outside the axes (e.g. a drag released beyond the image) there are no data coordinates
         inside_axes = event.xdata is not None and event.ydata is not None
-        if inside_axes and (np.linalg.norm((event.xdata, event.ydata) - self.center) <= self.radius[-1]) \
+        if inside_axes and (np.linalg.norm(np.array([event.xdata, event.ydata], float) - self.center) <= self.radius[-1]) \
                 and (self.interactions in ["all", "translate"]):
             contains = True
 
@@ -307,8 +310,7 @@ class InteractiveCircle(qtc.QObject):
             # move point on axes
             # self.point.set_offsets(ptData+ptDelta) #TODO
             # keep points in the same relative position on the circle, only scale radius
-            vec = ptData + ptDelta - self.center
-            vec /= np.linalg.norm(vec, axis=1)[:, None]
+            vec = self._directions(ptData + ptDelta - self.center)
             self.point.set_offsets(vec * self.radius[:, None] + self.center)
 
             # update corresponding circle radius
@@ -361,6 +363,8 @@ class InteractiveCircle(qtc.QObject):
             self.circ = [self.circ[idx] for idx in sortIdx]
             self.point.set_offsets(self.point.get_offsets()[sortIdx, :])
             self.radius = self.radius[sortIdx]
+            if getattr(self, "_dirs", None) is not None and len(self._dirs) == len(sortIdx):
+                self._dirs = self._dirs[sortIdx]
 
         # the drag is over: a final update (the Reduced calculation policy waits for this one)
         self.updateCircle.emit()
@@ -374,8 +378,8 @@ class InteractiveCircle(qtc.QObject):
         """ in the case where center/radius are updated externally, redraw all point(s) and circle(s) """
 
         # keep points in the same relative position on the circle, only scale radius
-        vec = self.point.get_offsets() - np.mean([circ.get_xydata()[:-1] for circ in self.circ], axis=1)
-        vec /= np.linalg.norm(vec, axis=1)[:, None]
+        vec = self._directions(self.point.get_offsets()
+                               - np.mean([circ.get_xydata()[:-1] for circ in self.circ], axis=1))
         self.point.set_offsets(vec * self.radius[:, None] + self.center)
 
         # update circle data with new radius information
@@ -385,6 +389,20 @@ class InteractiveCircle(qtc.QObject):
 
         # reblit
         self.restoreBackground()
+
+    def _directions(self, vec) -> np.ndarray:
+        """Unit vectors along *vec* (one per point).  A point (practically) at the centre keeps its
+        last direction (right, at first): its own is undefined, or only rounding noise."""
+        vec = np.asarray(vec, dtype=float)
+        dirs = getattr(self, "_dirs", None)
+        if dirs is None or dirs.shape != vec.shape:
+            dirs = np.tile([1.0, 0.0], (vec.shape[0], 1))
+        norm = np.linalg.norm(vec, axis=1)
+        ok = np.isfinite(norm) & (norm > 1e-6)
+        dirs = dirs.copy()
+        dirs[ok] = vec[ok] / norm[ok, None]
+        self._dirs = dirs
+        return dirs
 
     def restoreBackground(self):
         """ this function is used to restore background for blitting """
