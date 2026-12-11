@@ -5,7 +5,7 @@ from typing import Any
 
 import numpy as np
 
-from .backend import project_frames
+from .backend import project_frames, project_frames_on_device
 
 __all__ = ["roi_pattern", "combine_frames", "COMBINE_MODES"]
 
@@ -13,6 +13,10 @@ __all__ = ["roi_pattern", "combine_frames", "COMBINE_MODES"]
 COMBINE_MODES = ("sum", "mean", "max", "std", "sqrt", "ln", "log10")
 
 _EPS = float(np.finfo(np.float32).eps)
+
+#: Selections up to this size (bytes of frames) are always read directly: one frame (a point ROI)
+#: costs nothing to read, less than a product through the whole dataset even on a GPU.
+DIRECT_READ_BYTES = 4 * 1024 ** 2
 
 
 def roi_pattern(data: np.ndarray, weights: np.ndarray, device: Any = None) -> np.ndarray:
@@ -36,22 +40,25 @@ def roi_pattern(data: np.ndarray, weights: np.ndarray, device: Any = None) -> np
     if w.shape[0] != data.shape[0]:
         raise ValueError(f"{w.shape[0]} weights for {data.shape[0]} frames")
     total = max(float(w.sum()), _EPS)
-
-    selected = np.flatnonzero(w)
-    if selected.size <= data.shape[0] // 4 and np.all(w[selected] == 1.0):
-        # A small 0/1 selection (a point or a small shape): read only those
-        # frames instead of multiplying through the whole dataset.
-        rows = np.asarray(data[selected], dtype=np.result_type(data.dtype, np.float32))
-        return rows.sum(axis=0) / total
-    return project_frames(data, w, device) / total
+    return _weighted_sum(data, w, device) / total
 
 
 def _weighted_sum(data, w, device):
+    """``w @ data``.  A small selection (a quarter of the frames or fewer: a point, a small shape)
+    is one product on the device holding the dataset, if there is one (milliseconds), or else only
+    the selected frames are read, a block at a time (no copy of the selection: up to half the
+    dataset's size for 16-bit data before).  A large one is a product through the whole dataset."""
     selected = np.flatnonzero(w)
-    if selected.size <= data.shape[0] // 4 and np.all(w[selected] == 1.0):
-        rows = np.asarray(data[selected], dtype=np.result_type(data.dtype, np.float32))
-        return rows.sum(axis=0)
-    return np.asarray(project_frames(data, w, device), dtype=float)
+    if selected.size > data.shape[0] // 4:
+        return np.asarray(project_frames(data, w, device))
+    direct = selected.size * data.shape[1] * data.dtype.itemsize <= DIRECT_READ_BYTES
+    out = None if direct else project_frames_on_device(data, w, device)
+    if out is not None:
+        return np.asarray(out)
+    total = np.zeros(data.shape[1], dtype=np.float64)
+    for block in _selected_blocks(data, w):
+        total += block.sum(axis=0, dtype=np.float64)
+    return total.astype(np.result_type(data.dtype, np.float32))
 
 
 def _selected_blocks(data, w, rows_per_block=None):
@@ -173,7 +180,7 @@ def combine_frames(data: np.ndarray, weights: np.ndarray, mode: str = "sum", dev
             return np.asarray(out, dtype=float)
         return _max_numpy(data, w, n_pixels) if mode == "max" else _std_numpy(data, w, n_pixels)
 
-    total = _weighted_sum(data, w, device)
+    total = np.asarray(_weighted_sum(data, w, device), dtype=float)
     if mode == "mean":
         return total / max(float(w.sum()), _EPS)
     if mode == "sqrt":

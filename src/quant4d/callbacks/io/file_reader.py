@@ -65,8 +65,8 @@ def readFile(self):
     frames = Region((d.FrX1, d.FrY1), (d.NFrX, d.NFrY), d.FrD)
     pixels = Region((d.PxX1, d.PxY1), (d.NPxX, d.NPxY), d.PxD)
     if d.h5ds:      # HDF5 into memory: read through h5py (chunked/compressed datasets have no data offset)
-        from .hdf5 import H5Frames
-        on_disk = H5Frames(h5py.File(filename, "r")[d.h5ds])
+        from .hdf5 import open_frames_h5
+        on_disk = open_frames_h5(filename, d.h5ds)      # chunk cache sized for a row of chunks
         if on_disk.shape != (scan[0] * scan[1], detector[0] * detector[1]):
             on_disk.close()
             importFailed(self, f"The dataset {d.h5ds} holds {on_disk.shape[0]} frames of {on_disk.shape[1]} pixels, "
@@ -87,11 +87,14 @@ def readFile(self):
         self.worker.moveToThread(self.workerThread)
         self.workerThread.started.connect(self.worker.run)
         self.worker.result.connect(self.receiveThreadData)
+        self.progressBar.setMaximum(100)            # determinate: the reader reports its progress
+        self.progressBar.setValue(0)
+        self.worker.progress.connect(self.progressBar.setValue)
         self.worker.failed.connect(lambda msg: importFailed(self, msg))
         self.worker.finished.connect(lambda: finishImport(self))
         self.workerThread.start()
 
-    else:  # lazy loading: the whole dataset, mapped (only offered for float data without partial import)
+    else:  # lazy loading: the whole dataset, mapped read-only (only offered without a partial import)
         self.Data = on_disk
         self.workerThread = None
         finishImport(self)

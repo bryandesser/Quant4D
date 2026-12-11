@@ -809,12 +809,12 @@ def importBoxInput(self, source=_SENDER):
         # Current dataset dimensions
         irng = [nPx, nFr]
 
-        # Allow for virtual memory mapping in some situations
-        # (no frame header/footer, floating-point data in the native byte order, whole dataset)
-        if self.ImportWindow.FrHead.value() == 0 and self.ImportWindow.FrFoot.value() == 0 and (
-                not self.ImportWindow.HDF5Button.isChecked() or self.ImportWindow.DataOffset.value() > 0) and (
-                self.ImportWindow.ImpByteOrder.currentData() == self.C.SysEndian) and (
-                str(self.ImportWindow.ImpDataType.currentData() or "").startswith("f")) and (
+        # Allow virtual memory mapping of the whole dataset stored by offset (raw/EMPAD with or without
+        # frame headers/footers, any data type and byte order, MRC, DM, contiguous HDF5): every
+        # calculation converts the mapped data a block at a time.  Not for a partial (cropped, binned,
+        # sampled) import, nor for chunked/compressed HDF5, which have no single data offset.
+        if (not self.ImportWindow.HDF5Button.isChecked() or self.ImportWindow.DataOffset.value() > 0) and (
+                str(self.ImportWindow.ImpDataType.currentData() or "unknown") != "unknown") and (
                 not self.ImportWindow.ImpPxPart.isChecked() and not self.ImportWindow.ImpFrPart.isChecked()):
             self.ImportWindow.ImpMemType.setEnabled(True)
         else:

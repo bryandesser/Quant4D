@@ -113,3 +113,39 @@ def test_auto_storage(device, monkeypatch, free, held):
 
 def test_auto_is_the_default():
     assert backend.RESIDENT_NATIVE_INTEGERS == "auto"        # (each test above restores it)
+
+
+# ---------------------------------------------------------------------------
+# Out of device memory during one product: smaller blocks of weight columns first
+# ---------------------------------------------------------------------------
+def _oom_above(monkeypatch, max_cols):
+    """The device 'runs out of memory' for products with more than *max_cols* weight columns."""
+    real = backend._matmul
+    error = getattr(torch, "OutOfMemoryError", RuntimeError)
+
+    def matmul(rows, w):
+        if w.ndim == 2 and w.shape[1] > max_cols:
+            raise error("CUDA out of memory (simulated)")
+        return real(rows, w)
+    monkeypatch.setattr(backend, "_matmul", matmul)
+
+
+@pytest.mark.parametrize("native", [False, True])
+def test_large_product_is_split_instead_of_leaving_the_device(device, monkeypatch, native):
+    monkeypatch.setattr(backend, "RESIDENT_NATIVE_INTEGERS", native)
+    d = _data(np.uint16)
+    w = np.random.default_rng(5).random((NPX, 9)).astype(np.float32)
+    _oom_above(monkeypatch, 2)
+    out = compute.project(d, w, device)
+    np.testing.assert_allclose(out, d.astype(np.float64) @ w, rtol=1e-5)
+    assert backend._resident.tensor is not None              # still on the device
+    assert compute.device_data_info() is not None
+
+
+def test_one_column_that_does_not_fit_falls_back_to_the_cpu(device, monkeypatch):
+    d = _data(np.uint16)
+    w = np.random.default_rng(6).random((NPX, 3)).astype(np.float32)
+    _oom_above(monkeypatch, 0)
+    out = compute.project(d, w, device)
+    np.testing.assert_allclose(out, d.astype(np.float64) @ w, rtol=1e-5)
+    assert backend._resident.tensor is None                  # given up: the CPU from now on

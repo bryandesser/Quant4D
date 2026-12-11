@@ -38,7 +38,8 @@ except (ImportError, OSError):  # optional (pip install quant4d[gpu]); or instal
     _TORCH_AVAILABLE = False
 torch: Any = _torch      # only used behind _TORCH_AVAILABLE / resolve_device
 
-__all__ = ["resolve_device", "project", "project_frames", "release_device_data", "device_data_info",
+__all__ = ["resolve_device", "project", "project_frames", "project_frames_on_device", "release_device_data",
+           "device_data_info",
            "data_generation", "frame_sum", "pixel_sum", "zero_nonfinite"]
 
 #: Upper bound on the size of any temporary copy of the data made to upload it to a device, in bytes.
@@ -327,17 +328,57 @@ def _project_numpy(data: np.ndarray, weights: np.ndarray) -> np.ndarray:
     return out
 
 
+def _matmul(rows: Any, w: Any) -> Any:
+    """``rows @ w`` on the device (a seam for the out-of-memory tests)."""
+    return rows @ w
+
+
 def _project_torch(data: np.ndarray, weights: np.ndarray, dev: Any) -> Optional[np.ndarray]:
+    """``data @ weights`` with the dataset held on *dev*.
+
+    If the device runs out of memory, the weight columns are done in smaller and smaller blocks
+    (many weight columns, e.g. the ring images of a large detector, can need more memory than the
+    dataset itself) before giving up: only an out-of-memory error with one column at a time reaches
+    :func:`_on_device`, which then drops the device copy and uses the CPU.
+    """
     resident = _resident.get(data, dev)
     if resident is None:
         return None
-    w = torch.from_numpy(np.ascontiguousarray(weights, dtype=np.float32)).to(dev)
-    if resident.dtype == torch.float32:
-        return (resident @ w).cpu().numpy()
-    out = torch.empty((resident.shape[0],) + tuple(w.shape[1:]), dtype=torch.float32, device=dev)
-    for start, rows in _rows_float(resident):
-        out[start:start + rows.shape[0]] = rows @ w
-    return out.cpu().numpy()
+    weights = np.ascontiguousarray(weights, dtype=np.float32)
+    n_cols = 1 if weights.ndim == 1 else weights.shape[1]
+    block = n_cols
+    while True:
+        try:
+            return _project_torch_columns(resident, weights, dev, block)
+        except RuntimeError as exc:
+            if not _is_out_of_memory(exc) or block == 1:
+                raise
+            block = max(1, block // 2)
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
+
+
+def _project_torch_columns(resident: Any, weights: np.ndarray, dev: Any, block: int) -> np.ndarray:
+    """``resident @ weights``, *block* weight columns at a time."""
+    if weights.ndim == 1:
+        blocks = [(None, weights)]
+    else:
+        blocks = [(slice(c, c + block), weights[:, c:c + block]) for c in range(0, weights.shape[1], block)]
+    out = np.empty((resident.shape[0],) + weights.shape[1:], dtype=np.float32)
+    for cols, w_np in blocks:
+        w = torch.from_numpy(np.ascontiguousarray(w_np)).to(dev)
+        if resident.dtype == torch.float32:
+            part = _matmul(resident, w)
+        else:
+            part = torch.empty((resident.shape[0],) + tuple(w.shape[1:]), dtype=torch.float32, device=dev)
+            for start, rows in _rows_float(resident):
+                part[start:start + rows.shape[0]] = _matmul(rows, w)
+        if cols is None:
+            out[:] = part.cpu().numpy()
+        else:
+            out[:, cols] = part.cpu().numpy()
+        del part, w
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -360,6 +401,16 @@ def project_frames(data: np.ndarray, frame_weights: np.ndarray, device: Any = No
         if result is not None:
             return result
     return _project_frames_numpy(data, frame_weights)
+
+
+def project_frames_on_device(data: np.ndarray, frame_weights: np.ndarray, device: Any) -> Optional[np.ndarray]:
+    """:func:`project_frames` on the device holding (or able to hold) the dataset, or ``None`` when
+    there is no such device; then the caller chooses the CPU method (e.g. reading only some frames)."""
+    dev = resolve_device(device)
+    if dev is None:
+        return None
+    frame_weights = np.asarray(frame_weights).ravel()
+    return _on_device(data, dev, lambda: _project_frames_torch(data, frame_weights, dev))
 
 
 def _project_frames_numpy(data: np.ndarray, frame_weights: np.ndarray) -> np.ndarray:

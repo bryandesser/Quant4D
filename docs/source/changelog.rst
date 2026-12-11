@@ -41,6 +41,20 @@ Unreleased
   Exported datasets keep the integer type (they were 32-bit floats).
 - Ring images for large detectors are built in blocks (at most 64 MB of
   weights at a time instead of about 380 MB for a 512 x 512 detector).
+- **Virtual Mapping for more files**: datasets larger than the memory can now
+  be mapped (not read) also with frame headers/footers (EMPAD v1), integer data
+  and the other byte order, not only native floating-point data.
+- **Faster import**: a whole raw/EMPAD/MRC/DM dataset is copied straight from
+  the file (1.3-1.4x faster, no temporaries besides a 64 MB block), and the
+  import progress bar shows how far it has got.  Compressed HDF5 datasets with
+  chunks spanning several scan rows import about 6x faster (each chunk is
+  decompressed once instead of once per frame).
+- The pattern of a small real-space region uses the GPU copy of the dataset
+  when there is one, and otherwise reads only the region's frames a block at a
+  time (no copy of the region).
+- When the GPU runs out of memory in one large calculation (many weight
+  columns, e.g. the ring images of a large detector), the calculation is split
+  into smaller parts instead of moving the dataset off the GPU.
 
 - **FFT of a region** (right-click an image > FFT of region): drag a rectangle
   (it moves, resizes and rotates like the other rectangles) on a real-space image

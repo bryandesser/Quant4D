@@ -24,8 +24,9 @@ __all__ = [
     "write_hdf5", "write_raw", "dims_suffix", "save_tiff", "save_png", "rgb_as_displayed",
 ]
 
-#: Upper bound on the size of any temporary block read from the dataset, in bytes.
-CHUNK_BYTES = 256 * 1024 ** 2
+#: Upper bound on the size of any temporary block read from the dataset, in bytes.  (64 MB: as fast
+#: as larger blocks, and four times less extra memory while importing or exporting.)
+CHUNK_BYTES = 64 * 1024 ** 2
 
 
 # ---------------------------------------------------------------------------
@@ -127,7 +128,11 @@ def _iter_blocks(data, scan, detector, frames: Region, pixels: Region):
         ry = frames.start[1] + frames.step * j
         rows = ry * nfx + xs
         for k in range(0, rows.size, per_block):
-            block = np.asarray(data[rows[k:k + per_block]]).reshape(-1, npy, npx)
+            if frames.step == 1:            # consecutive frames: a slice (a view of a memory map, no gather)
+                idx = slice(int(rows[k]), int(rows[min(k + per_block, rows.size) - 1]) + 1)
+            else:
+                idx = rows[k:k + per_block]
+            block = np.asarray(data[idx]).reshape(-1, npy, npx)
             block = block[:, y0:y0 + cy * b, x0:x0 + cx * b]
             if b > 1:
                 block = block.reshape(-1, cy, b, cx, b).sum(axis=(2, 4), dtype=out_dtype)

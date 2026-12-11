@@ -65,7 +65,16 @@ def datasetOptCallbacks(self):
             showDatasetInfo(self)
             # Check data NaN/Inf, ask whether to sway byte-order
             sel = checkNaN(self, image=self.ImageAx.Dfrn.get_array(), preview=False)
-            if sel == 'Set NaNs to 0':
+            mapped = isinstance(self.Data, np.memmap) or (
+                isinstance(self.Data, np.ndarray) and not self.Data.flags.writeable
+                and not getattr(self, "_sharedData", False))      # (a notebook's array is copied below)
+            if sel == 'Set NaNs to 0' and mapped:
+                # a lazily loaded dataset is the file itself, mapped read-only: it is never written to
+                notifDLG(self, self, 'warn',
+                         "This dataset is mapped from the file (Virtual Mapping), which Quant4D never "
+                         "changes, so its NaNs cannot be set to 0.\n\nImport it into Physical Memory "
+                         "(or a cropped/binned part of it) to set NaNs to 0.", "Dataset Is Read-Only")
+            elif sel == 'Set NaNs to 0':
                 from .py4dstem_bridge import ownData  # noqa: E402
                 ownData(self)                   # never write into a notebook's DataCube
                 self.computeThread.waitIdle()   # nothing may read the data while they change

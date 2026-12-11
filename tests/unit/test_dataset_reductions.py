@@ -186,3 +186,40 @@ def test_reductions_on_torch_device(data):
     out = compute.frame_sum(d, "cpu")
     assert np.isfinite(out).all()
     assert out[0] == pytest.approx(float(d[1:, 0].sum()), rel=1e-5)
+
+
+# ---------------------------------------------------------------------------
+# Patterns of small real-space selections
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("dtype", ["float32", "uint16"])
+@pytest.mark.parametrize("device", [None, "cpu"])
+def test_small_selection_patterns(data, dtype, device, small_chunks):
+    if device is not None:
+        pytest.importorskip("torch")
+    d = (data * 1000).astype(dtype)
+    w = np.zeros(NFR)
+    w[[2, 3, 7]] = [1.0, 0.5, 2.0]                     # weighted, and under a quarter of the frames
+    ref = w @ d.astype(np.float64)
+    np.testing.assert_allclose(compute.roi_pattern(d, w, device), ref / w.sum(), rtol=1e-5)
+    np.testing.assert_allclose(compute.combine_frames(d, w, "sum", device), ref, rtol=1e-5)
+    point = np.zeros(NFR)
+    point[5] = 1
+    np.testing.assert_allclose(compute.roi_pattern(d, point, device), d[5].astype(np.float64), rtol=1e-6)
+
+
+def test_small_selection_is_not_copied_whole(monkeypatch):
+    """The selected frames are read a block at a time (here 1 MiB blocks), not all at once."""
+    import tracemalloc
+    from quant4d.callbacks.compute import roi
+    monkeypatch.setattr(roi, "DIRECT_READ_BYTES", 0)
+    monkeypatch.setattr(backend, "COMPUTE_CHUNK_BYTES", 1024 ** 2)
+    d = np.ones((1024, 16384), dtype=np.uint16)       # 32 MiB; a 25% selection is 16 MiB as float32
+    w = np.zeros(1024)
+    w[:256] = 1
+    tracemalloc.start()
+    base = tracemalloc.get_traced_memory()[0]
+    out = compute.roi_pattern(d, w)
+    extra = tracemalloc.get_traced_memory()[1] - base
+    tracemalloc.stop()
+    np.testing.assert_allclose(out, 1.0)
+    assert extra < 4 * 1024 ** 2                     # a few blocks, not the 16 MiB selection

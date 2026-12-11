@@ -66,6 +66,14 @@ button or the frame fields.  Lets you:
   drop one onto any Quant4D window (see below)
 - Set real-space and diffraction-pattern dimensions
 - Choose a partial frame or pixel sub-range
+- Choose **Physical Memory** (read into memory; integer data stay integers, so
+  a 16-bit dataset takes half the memory of 32-bit floats) or **Virtual
+  Mapping** (the file is mapped, not read: a dataset larger than the memory can
+  be opened, at the cost of reading from disk for every new image; offered for
+  any whole dataset stored at an offset, including frame headers/footers such as
+  EMPAD v1, integer data and either byte order, but not for a partial import
+  or a compressed HDF5 dataset).  A mapped file is never written to, so **Set
+  NaNs to 0** needs Physical Memory.
 - Estimate memory requirements before loading
 - Enable GPU loading when a compatible device is present
 - Set the **Accelerating Voltage** (kV, default 300), used to convert a

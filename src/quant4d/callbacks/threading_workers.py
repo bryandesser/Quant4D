@@ -21,6 +21,7 @@ class importThread(qtc.QObject):
     result = qtc.pyqtSignal(np.ndarray)
     failed = qtc.pyqtSignal(str)
     finished = qtc.pyqtSignal()
+    progress = qtc.pyqtSignal(int)      # percent read (emitted when it changes)
 
     def __init__(self, on_disk, scan, detector, frames, pixels):
         super().__init__()
@@ -32,7 +33,15 @@ class importThread(qtc.QObject):
         from .io.raw import read_frames
         try:
             assert self.on_disk is not None, "the worker runs once"
-            data = read_frames(self.on_disk, self.scan, self.detector, self.frames, self.pixels)
+            last = [-1]
+
+            def report(fraction):
+                percent = int(fraction * 100)
+                if percent != last[0]:
+                    last[0] = percent
+                    self.progress.emit(percent)
+
+            data = read_frames(self.on_disk, self.scan, self.detector, self.frames, self.pixels, report)
         except (OSError, ValueError, MemoryError) as exc:
             self.failed.emit(f"{type(exc).__name__}: {exc}")
         else:
