@@ -172,4 +172,4 @@ def fourier_bandpass(image: np.ndarray, low: float, high: float) -> np.ndarray:
     keep = (kr >= low) & (kr <= high)
     if keep.all():
         return image
-    return np.fft.ifft2(np.fft.fft2(image) * keep).real
+    return np.real(np.fft.ifft2(np.fft.fft2(image) * keep))

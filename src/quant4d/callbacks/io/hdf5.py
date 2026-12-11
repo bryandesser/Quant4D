@@ -51,6 +51,8 @@ def open_frames_h5(path: str, name: str) -> "H5Frames":
     import h5py
     with h5py.File(path, "r") as f:
         ds = f[name]
+        if not isinstance(ds, h5py.Dataset):
+            raise ValueError(f"{name} in {path} is not a dataset")
         cache = chunk_cache_bytes(ds.shape, ds.chunks, ds.dtype.itemsize)
     if cache:
         f = h5py.File(path, "r", rdcc_nbytes=cache, rdcc_nslots=100_003, rdcc_w0=1.0)

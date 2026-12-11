@@ -269,7 +269,7 @@ def _non_max_suppress_centers(coords: np.ndarray, strengths: np.ndarray,
     return kept
 
 
-def _phase_of_radius(r: np.ndarray, ln_rmin: float, ln_rmax: float) -> np.ndarray:
+def _phase_of_radius(r: "float | np.ndarray", ln_rmin: float, ln_rmax: float) -> "float | np.ndarray":
     """Encode radius r as a phase in [-pi, pi] (inverse of _radius_of_phase)."""
     ln_r = np.log(r)
     return 2.0 * np.pi * (ln_r - ln_rmin) / (ln_rmax - ln_rmin) - np.pi

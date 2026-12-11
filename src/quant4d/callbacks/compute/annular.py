@@ -77,6 +77,8 @@ def ring_integrals(data: np.ndarray, k: np.ndarray, device: Any = None) -> np.nd
                 return part
             out = np.empty((data.shape[0], int(k.max()) + 1), dtype=part.dtype)
         out[:, r0:r1] = part
+    if out is None:                              # (no rings: not reached, every pattern has ring 0)
+        return np.empty((data.shape[0], 0), dtype=np.float32)
     return out
 
 

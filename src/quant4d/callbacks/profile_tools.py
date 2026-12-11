@@ -36,6 +36,7 @@ from ..annotationsClasses.interactiveLine import InteractiveLine
 from ..annotationsClasses.interactiveProfileLine import ProfileLine
 from ..annotationsClasses.interactiveRectangle import InteractiveRectangle
 from . import compute
+from .signals import slot
 
 __all__ = ["toolImage", "axisScale", "arm", "armLineProfile", "disarm", "LineProfileTool", "ProfileWindow",
            "addToolActions", "refreshTools", "closeTools"]
@@ -121,7 +122,7 @@ class ProfileWindow(qtw.QWidget):
 
         shortcut = qtw.QShortcut(qtg.QKeySequence(qtc.Qt.Key.Key_Escape), self)
         shortcut.setContext(qtc.Qt.ShortcutContext.WindowShortcut)
-        shortcut.activated.connect(self.close)
+        shortcut.activated.connect(slot(self.close))
         self._esc = shortcut
 
     def setWidth(self, width: int) -> None:
@@ -182,9 +183,9 @@ class LineProfileTool(qtc.QObject):
         self.window.widthBox.valueChanged.connect(self._setWidth)
         self.window.unitsBox.toggled.connect(self.refresh)
         self.window.closed.connect(self.close)
-        self.window.copyButton.clicked.connect(lambda *_: self.copy())
-        self.window.csvButton.clicked.connect(lambda *_: self.save("csv"))
-        self.window.npyButton.clicked.connect(lambda *_: self.save("npy"))
+        self.window.copyButton.clicked.connect(slot(self.copy))
+        self.window.csvButton.clicked.connect(slot(self.save, "csv"))
+        self.window.npyButton.clicked.connect(slot(self.save, "npy"))
         self.fig.lineTool = self
         self.refresh()
 
@@ -224,7 +225,9 @@ class LineProfileTool(qtc.QObject):
     def copy(self) -> str:
         """Copy the profile to the clipboard (header row, then tab-separated values); returns the text."""
         text = compute.profile_text(self.x, self.y, self.xlabel, "Intensity", sep="\t")
-        qtw.QApplication.clipboard().setText(text)
+        clipboard = qtw.QApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(text)
         return text
 
     def save(self, kind: str = "csv", path: Any = None) -> Optional[str]:

@@ -759,7 +759,7 @@ def importBoxInput(self, source=_SENDER):
             dtype = memory_type_for(self.ImportWindow.ImpDataType.currentData() or "f4", binned)
         except (TypeError, AttributeError):
             dtype = np.dtype(np.float32)
-        n_values = float(np.prod(nPx)) * float(np.prod(nFr))
+        n_values = int(np.prod(nPx)) * int(np.prod(nFr))
         need = n_values * 4
         try:
             free, total = torch.cuda.mem_get_info(igpu)

@@ -122,7 +122,7 @@ class InteractiveCircle(qtc.QObject):
         # check if press is within the radius of the outer circle (i.e. not ON the circle);
         # outside the axes (e.g. a drag released beyond the image) there are no data coordinates
         inside_axes = event.xdata is not None and event.ydata is not None
-        if inside_axes and (np.linalg.norm((event.xdata, event.ydata) - self.center) <= self.radius[-1]) \
+        if inside_axes and (np.linalg.norm(np.array([event.xdata, event.ydata], float) - self.center) <= self.radius[-1]) \
                 and (self.interactions in ["all", "translate"]):
             contains = True
 
