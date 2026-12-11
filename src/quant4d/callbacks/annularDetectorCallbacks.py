@@ -209,9 +209,11 @@ def annularDetectorCallbacks(self, source=_SENDER):
 
             match self.sender():
                 case self.A.adf:
-                    innerRadius, outerRadius = (
-                        self.A.adf.radius / self.D.annWidth
-                    ).astype(int)
+                    # nearest ring: the radii come back from the drawn handles as e.g. 2.9999 rings,
+                    # which truncating turned into ring 2, so every drag of the outer ring used to
+                    # move the inner one in by a ring, down to 0
+                    rings = np.rint(np.nan_to_num(self.A.adf.radius / self.D.annWidth))
+                    innerRadius, outerRadius = (int(r) for r in rings)
                 case self.AnnRi_NF:
                     innerRadius = round(
                         self.AnnRi_NF.value() / self.D.annWidth / scale
