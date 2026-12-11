@@ -27,8 +27,12 @@ from .com import (
     rotate_field, scan_rotation_by_curl, weighted_mean_position,
 )
 from .dpc import sector_centroid_radius, segment_weights, segmented_dpc
+from .fft import fft_axes, fft_display, roi_crop, roi_fft
 from .masks import (
     circle_mask, circles_mask, ellipse_mask, polygon_mask, rectangle_mask,
+)
+from .profile import (
+    enforce_min_length, line_profile, profile_table, profile_text, sample_count, save_profile, snap_angle,
 )
 from .roi import COMBINE_MODES, combine_frames, roi_pattern
 
@@ -41,4 +45,6 @@ __all__ = [
     "sector_centroid_radius", "segment_weights", "segmented_dpc",
     "circle_mask", "circles_mask", "ellipse_mask", "polygon_mask", "rectangle_mask",
     "roi_pattern", "combine_frames", "COMBINE_MODES",
+    "enforce_min_length", "line_profile", "profile_table", "profile_text", "sample_count", "save_profile",
+    "snap_angle", "fft_axes", "fft_display", "roi_crop", "roi_fft",
 ]

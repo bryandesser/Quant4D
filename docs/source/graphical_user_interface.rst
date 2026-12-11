@@ -297,10 +297,12 @@ a window by hand shows its display area in the fields.
   larger ROI.
 
 - **Pan**: drag the image (anywhere that is not an annotation) when zoomed in.
-- **Zoom**: the mouse wheel zooms about the cursor; ``+`` and ``-`` zoom about
-  the centre of the view; ``Home`` (or the toolbar's Home, or right-click >
-  **Reset view**) shows the whole image again.  Views never extend past the
-  image.
+- **Zoom**: the mouse wheel zooms about the cursor; ``Ctrl++`` (or ``Ctrl+=``)
+  and ``Ctrl+-`` zoom about the centre of the view, as in Digital Micrograph;
+  ``Home`` (or the toolbar's Home, or right-click > **Reset view**) shows the
+  whole image again.  Views never extend past the image.  The plain ``+`` and
+  ``-`` keys are not zoom keys: they change the width of a selected line
+  profile (see :ref:`line-profile`).
 - **One view per space**: zooming or panning one diffraction-space image applies
   the same view to the other (pattern and mask); likewise for all real-space
   images (image, mask, CoM/DPC images).
@@ -309,3 +311,94 @@ a window by hand shows its display area in the fields.
 
 .. note::
    Full screenshot walkthroughs will be added in a future documentation update.
+
+.. _line-profile:
+
+Line profile
+------------
+
+The intensity along a line on any image (diffraction pattern, real-space
+image, CoM/DPC images, masks).
+
+1. Right-click the image and choose **Line profile**; the cursor becomes a
+   cross.
+2. Drag on the image to draw the line (a plain click makes a horizontal line
+   of a default length).  The **Line profile** window opens with the profile.
+3. The profile is the mean across the line's *width* against distance along
+   it.  It follows the line as you move it and the image as it changes (a new
+   detector, a different diffraction pattern).  It is taken from the image
+   data, not the brightness, contrast and gamma of the display.
+
+Controls, as in Digital Micrograph:
+
+- **Select** the line by clicking it (it turns yellow); clicking elsewhere on
+  the image deselects it.
+- ``+`` and ``-`` change the width by one pixel, **only while the line is
+  selected** (otherwise they do nothing).  There is no upper limit; once the
+  band runs off the image the missing pixels count as zero, so the contrast
+  can look odd.  The width box in the profile window does the same.  The band
+  is drawn shaded around the line once it is wider than one pixel.
+- Drag an end to move it; hold **Shift** to snap the line to multiples of 45°
+  (0°, 45°, 90°, ...).  Dragging the line or its band moves the whole line, and
+  Shift then has no effect.  The line is never shorter than one pixel (its
+  profile is then a single value).
+- Distance is in the calibrated units (nm for real space, mrad for the
+  diffraction pattern, when the dataset has a scale); untick **Calibrated** in
+  the profile window for pixels.  Without a calibration the box is greyed and
+  the distance is in pixels.
+- **Copy** puts the profile on the clipboard (tab-separated, ready for a
+  spreadsheet); **CSV...** and **NPY...** save it (the CSV starts with comment
+  lines giving the line's end points and width; the NumPy file is an N × 2
+  array of distance and intensity, in the units on screen).
+- Closing the profile window removes the line.  There is one line per image
+  window; drawing another replaces it.  The line turns with the image when the
+  view is flipped or rotated (Settings > Windows).  The tool is not available
+  on the line plot that stands in for a one-probe-position-wide real-space image.
+
+.. note::
+   When a real-space ROI or another annotation lies under the first press of a
+   line, that annotation also reacts; start the line away from them.
+
+.. _fft-tool:
+
+FFT of a region
+---------------
+
+The 2-D Fourier transform of a rectangle on any image: the periodicities of a
+real-space image (lattice fringes, moiré) or of a diffraction pattern.
+
+1. Right-click the image and choose **FFT of region**.
+2. Drag a rectangle on the image (a click makes a default square, half the
+   short side of the image, at least 8 pixels).  The **FFT** window opens.
+3. Move the rectangle (drag inside it), resize it (drag a corner) or **rotate**
+   it (drag just outside a corner), as the real-space ROI rectangles: the FFT
+   follows live, and follows the image when it changes.  The region is never
+   smaller than 8 × 8 pixels.  It is a separate rectangle from the real-space
+   ROI, so it never changes the diffraction pattern.
+
+What is shown:
+
+- The FFT is of the image data, not the brightness, contrast and gamma of the
+  display.  The mean is subtracted and a Hann window applied before the
+  transform, so that the zero-frequency spot and the streaks from the region's
+  edges do not hide the rest; the **Subtract mean** and **Window** boxes at the
+  bottom of the window switch either off.
+- A rotated rectangle is cut out along its own axes, so its FFT is drawn in the
+  rectangle's frame.  A region that runs off the image is padded with zeros.
+- **Log** (the default) or linear modulus, or **Phase (colour)**: the hue is the
+  phase and the brightness the modulus.  The shown values are clipped at the
+  **Clip %** percentiles (1 % and 99 % by default), which set black and white.
+- **Bin** combines n × n pixels of the FFT (their mean, or the maximum) to
+  bring weak spots up; the array saved with **NPY...** is not binned.
+- The axes are in the true aspect: a rectangle that is not square gives
+  frequency pixels that are not square.  They are in cycles per pixel, or for a
+  real-space image with a scale, in 1/nm (untick **Calibrated** for cycles per
+  pixel).  A diffraction-space FFT is always in cycles per pixel.
+- Click in the FFT for the frequency, the spacing ``d = 1/|k|`` and the angle of
+  that point (angle from the kx axis, measured towards ky, which points down
+  as in the image).
+- **PNG...** saves the picture, **NPY...** the complex FFT (zero frequency at
+  the centre, index ``(ny // 2, nx // 2)``).
+- Closing the FFT window removes the rectangle; there is one region per image
+  window (drawing another replaces it), alongside a line profile on the same
+  image.

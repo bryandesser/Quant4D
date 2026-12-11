@@ -185,6 +185,20 @@ class InteractiveRectangle(qtc.QObject):
         self.background = self.canvas.copy_from_bbox(self.axis.bbox)
         self.restoreBackground()
 
+    def startDrag(self, event, transform: str = 'resize_2') -> None:
+        """Begin dragging as if *transform* (``'translate'``, ``'resize_<corner>'`` or ``'rotate'``) had been
+        pressed at the mouse *event*: a new, zero-size rectangle is drawn by dragging its corner ``resize_2``
+        away from the press."""
+        self._transform = transform
+        self._set_cursor(transform, event)
+        self._press = (self.center.copy(), self.size.copy(), self.rotation, event.xdata, event.ydata)
+        InteractiveRectangle.lock = self
+        for a in self._artists():
+            a.set_animated(True)
+        self.canvas.draw()
+        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        self.restoreBackground()
+
     def on_motion(self, event):
         if event.inaxes != self.axis:
             return

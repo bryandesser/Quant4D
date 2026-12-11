@@ -57,7 +57,11 @@ class InteractiveLine(qtc.QObject):
         a, b = screen
         ab = b - a
         t = np.clip(np.dot(mouse - a, ab) / max(np.dot(ab, ab), 1e-12), 0, 1)
-        return 'line' if np.hypot(*(a + t * ab - mouse)) <= LINE_TOL else None
+        return 'line' if np.hypot(*(a + t * ab - mouse)) <= self._line_tol() else None
+
+    def _line_tol(self) -> float:
+        """Screen pixels from the line that still grab it (subclasses with a wide line make it larger)."""
+        return LINE_TOL
 
     # ------------------------------------------------------------------ public API
     def connect(self):
@@ -109,9 +113,19 @@ class InteractiveLine(qtc.QObject):
         self.ends = ends0 + delta if self._grab == 'line' else ends0.copy()
         if isinstance(self._grab, int):             # an end point
             self.ends[self._grab] += delta
-        self.line.set_data(self.ends[:, 0], self.ends[:, 1])
+        self.ends = self._constrain(self.ends, self._grab, event)
+        self._draw_ends()
         self.canvas.draw_idle()
         self.updateLine.emit()
+
+    def _constrain(self, ends: np.ndarray, grab, event) -> np.ndarray:
+        """Hook for subclasses: the end points a drag of *grab* (0, 1 or 'line') to the mouse *event* gives.
+        Here they are used as they are."""
+        return ends
+
+    def _draw_ends(self) -> None:
+        """Show ``self.ends`` (subclasses draw more than the line)."""
+        self.line.set_data(self.ends[:, 0], self.ends[:, 1])
 
     def on_release(self, event):
         if InteractiveLine.lock is not self:

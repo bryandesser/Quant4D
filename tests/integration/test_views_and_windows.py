@@ -3,6 +3,8 @@ picking the transmitted beam."""
 import numpy as np
 import pytest
 from matplotlib.backend_bases import KeyEvent, MouseEvent
+from PyQt5.QtCore import QEvent, Qt
+from PyQt5.QtGui import QKeyEvent
 
 from conftest import set_mode
 
@@ -42,16 +44,57 @@ class TestZoom:
         assert (point[0] - x0) / (x1 - x0) == pytest.approx((point[0] + 0.5) / before)   # cursor kept in place
 
     def test_keys(self, ann):
+        """Ctrl++ / Ctrl+- zoom (as Digital Micrograph); Home resets."""
         fig = ann.Fig.Dfrn
         full = _full(ann, "Dfrn")
-        _key(fig, "+")
-        _key(fig, "+")
+        _key(fig, "ctrl+=")
+        _key(fig, "ctrl+=")
         assert np.ptp(fig.ax.get_xlim()) == pytest.approx(np.ptp(full[0]) / 1.25 ** 2)
-        _key(fig, "-")
+        _key(fig, "ctrl+-")
         assert np.ptp(fig.ax.get_xlim()) == pytest.approx(np.ptp(full[0]) / 1.25)
         _key(fig, "home")
         assert sorted(fig.ax.get_xlim()) == pytest.approx(full[0])
         assert sorted(fig.ax.get_ylim()) == pytest.approx(full[1])
+
+    def test_shifted_ctrl_keys(self, ann):
+        """Ctrl+Shift+= (Ctrl++) and Ctrl+Shift+- (Ctrl+_) are matplotlib's spellings of the same chords."""
+        fig = ann.Fig.Dfrn
+        full = _full(ann, "Dfrn")
+        _key(fig, "ctrl++")
+        assert np.ptp(fig.ax.get_xlim()) == pytest.approx(np.ptp(full[0]) / 1.25)
+        _key(fig, "ctrl+_")
+        assert np.ptp(fig.ax.get_xlim()) == pytest.approx(np.ptp(full[0]))
+
+    @pytest.mark.parametrize("key", ["+", "=", "-", "_"])
+    def test_plain_plus_minus_do_not_zoom(self, ann, key):
+        """Plain + and - are not zoom keys (they are the line profile's width keys)."""
+        fig = ann.Fig.Dfrn
+        before = (fig.ax.get_xlim(), fig.ax.get_ylim())
+        _key(fig, key)
+        assert (fig.ax.get_xlim(), fig.ax.get_ylim()) == before
+
+    @pytest.mark.parametrize("qt_key, text, mods, sign", [
+        (Qt.Key_Equal, "=", Qt.ControlModifier, +1),
+        (Qt.Key_Plus, "+", Qt.ControlModifier | Qt.ShiftModifier, +1),
+        (Qt.Key_Plus, "+", Qt.ControlModifier | Qt.KeypadModifier, +1),      # numpad +
+        (Qt.Key_Minus, "-", Qt.ControlModifier, -1),
+        (Qt.Key_Minus, "-", Qt.ControlModifier | Qt.KeypadModifier, -1),     # numpad -
+        (Qt.Key_Plus, "+", Qt.KeypadModifier, 0),                            # no Ctrl: not a zoom key
+        (Qt.Key_Minus, "-", Qt.NoModifier, 0),
+    ])
+    def test_zoom_direction_from_the_qt_event(self, ann, qt_key, text, mods, sign):
+        """A real Qt key event is read by key code and modifier, whatever matplotlib calls the chord."""
+        from quant4d.callbacks.view_zoom import zoomDirection
+        fig = ann.Fig.Dfrn
+        gui = QKeyEvent(QEvent.KeyPress, qt_key, mods, text)
+        event = KeyEvent("key_press_event", fig.canvas, "whatever", guiEvent=gui)
+        assert zoomDirection(event) == sign
+        _key(fig, "ctrl+=")                 # zoomed in a little, so that zooming out has room
+        _key(fig, "ctrl+=")
+        before = np.ptp(fig.ax.get_xlim())
+        fig.on_key_press(event)
+        assert np.ptp(fig.ax.get_xlim()) == pytest.approx(before / 1.25 ** sign if sign else before)
+        _key(fig, "home")
 
     def test_never_beyond_the_image(self, ann):
         fig = ann.Fig.Real

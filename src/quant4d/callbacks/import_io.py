@@ -952,6 +952,8 @@ def unloadData(self, keep_p=False):
     # Whether to swap dataset only, without changing any existing parameters
     if not keep_p:
         # clear all axes
+        from .profile_tools import closeTools  # noqa: E402
+        closeTools(self)            # line profile / FFT tools: their annotations go with the axes
         for id in self.Fig:
             fig = self.Fig[id]
             fig.Image = None

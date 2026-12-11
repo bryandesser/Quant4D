@@ -1,8 +1,10 @@
 """Zoom and view linking for the image windows.
 
 * Left-drag on an image (not on an annotation, no toolbar mode active): pan.
-* Mouse wheel: zoom in/out about the cursor.  Keys: ``+``/``=`` zoom in, ``-`` zoom out (about the
-  centre of the view), ``Home`` (also ``h``/``r``, matplotlib's) back to the whole image.
+* Mouse wheel: zoom in/out about the cursor.  Keys (as in Digital Micrograph): ``Ctrl++`` / ``Ctrl+=``
+  zoom in, ``Ctrl+-`` zoom out (about the centre of the view), ``Home`` (also ``h``/``r``, matplotlib's)
+  back to the whole image.  The plain ``+`` and ``-`` keys are not zoom keys: they change the width of a
+  selected line profile.
 * Zooming never goes beyond the whole image: zooming or panning out further (also with the
   toolbar) is clamped to the image, so no black margin appears and a real-space ROI cannot be
   placed off the scan.
@@ -20,7 +22,7 @@ import numpy as np
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtWidgets as qtw
 
-__all__ = ["connectZoom", "PAN_THRESHOLD_PX", "ensureLinked", "zoomView", "resetView", "imageExtent", "linkedFigures", "resetNavigation"]
+__all__ = ["connectZoom", "zoomDirection", "PAN_THRESHOLD_PX", "ensureLinked", "zoomView", "resetView", "imageExtent", "linkedFigures", "resetNavigation"]
 
 ZOOM_STEP = 1.25            # per wheel notch or key press
 PAN_THRESHOLD_PX = 4        # a press moves this far before it pans (a click or double-click doesn't)
@@ -127,14 +129,37 @@ def _onScroll(self, id, event) -> None:
     zoomView(self, id, 1 / ZOOM_STEP if event.step > 0 else ZOOM_STEP, (event.xdata, event.ydata))
 
 
+_ZOOM_IN_KEYS = frozenset({"ctrl+=", "ctrl++", "cmd+=", "cmd++"})       # matplotlib's key strings for Ctrl+=, Ctrl++
+_ZOOM_OUT_KEYS = frozenset({"ctrl+-", "ctrl+_", "cmd+-", "cmd+_"})
+_QT_IN = (qtc.Qt.Key.Key_Plus, qtc.Qt.Key.Key_Equal)
+_QT_OUT = (qtc.Qt.Key.Key_Minus, qtc.Qt.Key.Key_Underscore)
+
+
+def zoomDirection(event) -> int:
+    """+1 for the zoom-in chord (Ctrl++, Ctrl+=, also the numpad's), -1 for zoom-out (Ctrl+-), else 0.
+
+    The Qt key event is read when there is one (independent of the keyboard layout and of how matplotlib
+    spells the chord); a bare matplotlib event (tests, notebooks) is matched by its key string.  Without
+    Ctrl (Cmd on macOS) a key is never a zoom key."""
+    gui = getattr(event, "guiEvent", None)
+    if gui is not None and hasattr(gui, "modifiers") and hasattr(gui, "key"):
+        if gui.modifiers() & qtc.Qt.KeyboardModifier.ControlModifier:
+            if gui.key() in _QT_IN:
+                return 1
+            if gui.key() in _QT_OUT:
+                return -1
+            return 0
+        return 0
+    key = event.key or ""
+    return 1 if key in _ZOOM_IN_KEYS else -1 if key in _ZOOM_OUT_KEYS else 0
+
+
 def handleKey(self, id, event) -> bool:
     """Zoom keys; returns True if *event* was one of them (or a key ignored on image windows)."""
     key = event.key or ""
-    if key in ("+", "="):
-        zoomView(self, id, 1 / ZOOM_STEP)
-        return True
-    if key in ("-", "_"):
-        zoomView(self, id, ZOOM_STEP)
+    direction = zoomDirection(event)
+    if direction:
+        zoomView(self, id, 1 / ZOOM_STEP if direction > 0 else ZOOM_STEP)
         return True
     if key in mpl.rcParams["keymap.home"]:
         resetView(self, id)
@@ -231,6 +256,8 @@ def imageMenu(self, id, pos) -> None:
     assert action is not None
     action.setToolTip("Show the whole image (Home)")
     action.triggered.connect(lambda *_: resetView(self, id))
+    from .profile_tools import addToolActions  # noqa: E402
+    addToolActions(self, id, menu)              # Line profile, ...
     self._imageMenu = menu                      # keep a reference while it is shown
     menu.popup(fig.canvas.mapToGlobal(pos))
 

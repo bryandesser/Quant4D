@@ -4,6 +4,21 @@ Changelog
 Unreleased
 ----------
 
+- **FFT of a region** (right-click an image > FFT of region): drag a rectangle
+  (it moves, resizes and rotates like the other rectangles) on a real-space image
+  or a diffraction pattern and see its 2-D FFT live in its own window: log or
+  linear modulus, or phase in colour; mean subtracted and Hann-windowed (both
+  optional); clip percentiles, binning of the FFT; frequency, spacing and angle by
+  clicking; PNG and ``.npy`` export.  See :ref:`fft-tool`.
+- **Line profile** (right-click an image > Line profile): draw a line on any
+  image and read the mean intensity along it in its own window, calibrated or in
+  pixels, updating live.  ``+`` / ``-`` (line selected) change the width by one
+  pixel, Shift snaps an end to 45° steps, and the profile can be copied or saved
+  as CSV or ``.npy``.  See :ref:`line-profile`.
+- **Zoom keys changed** to ``Ctrl++`` / ``Ctrl+=`` (zoom in) and ``Ctrl+-``
+  (zoom out), as in Digital Micrograph.  The plain ``+`` and ``-`` keys no
+  longer zoom; they are reserved for the line-profile width.  The mouse wheel,
+  Home and the toolbar are unchanged.
 - **App icon**: a Q drawn as a diffraction disc, with "4D" in the disc; at
   24 px and smaller (title bars, small taskbar buttons) the plain disc, where
   the letters would be unreadable.  On Windows, Quant4D gets its own taskbar

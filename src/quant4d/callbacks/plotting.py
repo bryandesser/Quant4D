@@ -163,15 +163,18 @@ def plotImage(self, id):
     fig = self.Fig[id]  # ImageWindow
     ax = fig.ax         # AxesSubplot
 
+    from .profile_tools import refreshTools  # noqa: E402  (line profile, FFT: follow the image)
     # nothing computed yet (this check came after masked_invalid(None), which raised)
     if fig.Image is None:
         if id == self.SettingsWindow.DispImage.currentData():
             self.SettingsWindow.ImStatsNotes.setPlainText(fig.name)
+        refreshTools(self, id)
         return
     # one probe position wide (series, 1-D scan): a line plot instead of a 1-pixel strip
     from .line_scan import hideLineScan, isLineScan, showLineScan  # noqa: E402
     if fig.space == "Real" and fig.type != "Mask" and isLineScan(fig.Image):
         showLineScan(self, id)
+        refreshTools(self, id)
         return
     hideLineScan(fig)
 
@@ -262,6 +265,7 @@ def plotImage(self, id):
     # update plot (the diffraction window used to be skipped here, so brightness, contrast, gamma and
     # colour-map changes never showed on it; the annotations no longer paint stale backgrounds over it)
     fig.canvas.draw_idle()       # not flushed: rapid changes (a slider drag) coalesce into one redraw
+    refreshTools(self, id)       # the line profile / FFT of this window show the new image
 
 
 def fitAxesToImage(ax, shape) -> None:

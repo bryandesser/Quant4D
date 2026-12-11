@@ -33,6 +33,12 @@ All detector images are computed here.
 .. automodule:: quant4d.callbacks.compute.roi
    :members:
 
+.. automodule:: quant4d.callbacks.compute.profile
+   :members:
+
+.. automodule:: quant4d.callbacks.compute.fft
+   :members:
+
 .. automodule:: quant4d.callbacks.compute.custom
    :members:
 
@@ -183,6 +189,18 @@ quant4d.callbacks.scale_bar
 .. automodule:: quant4d.callbacks.scale_bar
    :members:
 
+quant4d.callbacks.profile_tools
+-----------------------------------
+
+.. automodule:: quant4d.callbacks.profile_tools
+   :members:
+
+quant4d.callbacks.fft_tools
+-----------------------------------
+
+.. automodule:: quant4d.callbacks.fft_tools
+   :members:
+
 quant4d.callbacks.py4dstem_bridge
 -----------------------------------
 
@@ -232,6 +250,11 @@ annotationsClasses
    :show-inheritance:
 
 .. automodule:: quant4d.annotationsClasses.interactivePoint
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. automodule:: quant4d.annotationsClasses.interactiveProfileLine
    :members:
    :undoc-members:
    :show-inheritance:

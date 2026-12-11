@@ -254,6 +254,8 @@ class ImageWindow(qtw.QMainWindow):
         self.axisArrows = []                # kx/ky (rx/ry) direction arrows
         self.menuAction = None              # the Window menu's show/hide action for this image
         self.zoomKeys = None                # view_zoom.handleKey for this window (set by connectZoom)
+        self.lineTool = None                # callbacks.profile_tools.LineProfileTool drawn on this image, if any
+        self.fftTool = None                 # callbacks.fft_tools.FFTTool of a region of this image, if any
 
         layout.addWidget(self.canvas)
 
@@ -387,7 +389,7 @@ class ImageWindow(qtw.QMainWindow):
         return super().resizeEvent(a0)
 
     def on_key_press(self, event):
-        # zoom keys (+, -, Home) and keys that make no sense on an image are handled first
+        # zoom keys (Ctrl++, Ctrl+-, Home) and keys that make no sense on an image are handled first
         zoom_keys = getattr(self, "zoomKeys", None)
         if zoom_keys is not None and zoom_keys(event):
             return

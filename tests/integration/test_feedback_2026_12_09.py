@@ -322,7 +322,9 @@ def test_right_click_resets_the_view(loaded_app, qapp, monkeypatch):
     shown = []
     monkeypatch.setattr(qtw.QMenu, "popup", lambda self, *a: shown.append(self))
     view_zoom.imageMenu(w, "Dfrn", fig.canvas.rect().center())
-    assert shown and [a.text() for a in shown[0].actions()] == ["Reset view"]
+    assert shown
+    texts = [a.text() for a in shown[0].actions() if a.text()]
+    assert texts[0] == "Reset view" and texts[1:] == ["Line profile", "FFT of region"]
     shown[0].actions()[0].trigger()
     assert fig.ax.get_xlim() == pytest.approx(full[0]) and fig.ax.get_ylim() == pytest.approx(full[1])
 
