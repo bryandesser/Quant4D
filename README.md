@@ -2,7 +2,9 @@
 <img src="https://raw.githubusercontent.com/bryandesser/Quant4D/main/src/quant4d/gui/appicons/app.svg" alt="Quant4D app icon: a Q drawn as a diffraction disc, with 4D inside" width="112" align="right">
 
 [![DOI](https://zenodo.org/badge/611474936.svg)](https://doi.org/10.5281/zenodo.24416072)
+[![Publish to PyPI](https://github.com/bryandesser/Quant4D/actions/workflows/publish.yml/badge.svg)](https://github.com/bryandesser/Quant4D/actions/workflows/publish.yml)
 [![CI](https://github.com/bryandesser/Quant4D/actions/workflows/ci.yml/badge.svg)](https://github.com/bryandesser/Quant4D/actions/workflows/ci.yml)
+
 
 A Python GUI application for quantitative 4D-STEM data visualisation and analysis, ported from the original MATLAB [Quant4D](https://github.com/bryandesser/Quant4D_matlab) application.
 
