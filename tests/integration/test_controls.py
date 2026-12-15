@@ -85,14 +85,12 @@ class TestCalculationPolicy:
         loaded_app.AnnRi.setValue((0, 4))
         qapp.processEvents()
         yield loaded_app
-        sw = loaded_app.SettingsWindow
-        sw.CalcPolicy.setCurrentIndex(sw.CalcPolicy.findData(2))
+        self._policy(loaded_app, qapp, 2)
         loaded_app.AnnRi.setValue((0, 4))
         qapp.processEvents()
 
     def _policy(self, app, qapp, value):
-        sw = app.SettingsWindow
-        sw.CalcPolicy.setCurrentIndex(sw.CalcPolicy.findData(value))
+        next(action for action in app.CalcPolicy.actions() if action.data() == value).trigger()
         qapp.processEvents()
 
     def test_passive_waits_for_update_images(self, ann, qapp):

@@ -39,7 +39,9 @@ class TestLayout:
         assert tabs.indexOf(sw.MiscTab) == -1
         for name in ("DCSys", "DCPos"):
             assert app.CustomDetectorTab.isAncestorOf(getattr(sw, name)), name
-        assert app.toolBar.isAncestorOf(sw.CalcPolicy), "calculation policy belongs in the main toolbar"
+        policy_menu = next(a.menu() for a in app.menuSettings.actions() if a.text() == "Calculation Policy")
+        assert [a.text() for a in policy_menu.actions()] == ["Active", "Reduced", "Passive"]
+        assert [a.text() for a in policy_menu.actions() if a.isChecked()] == ["Active"]
         assert [a.text() for a in app.menuDataset.actions()] == ["Swap Byte Order", "Swap Diffraction X/Y",
                                                                  "Swap Real-space X/Y"]
         # both calibrations live in Settings > Windows (Bryan, 2026-11-20)

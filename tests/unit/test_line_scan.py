@@ -78,6 +78,7 @@ def test_nan_positions_leave_gaps(app):
     img[0, 4:7] = np.nan                                           # not yet acquired
     app.Fig.Real.Image = img
     showLineScan(app, "Real")
+    assert app.Fig.Real.lineDirection.xy == (1, 0)    # toward increasing scan position
     y = np.asarray(app.Fig.Real.lineArtist.get_data()[1], float)
     assert np.isnan(y[4:7]).all() and np.isfinite(y[:4]).all()
     lo, hi = app.Fig.Real.lineAx.get_ylim()

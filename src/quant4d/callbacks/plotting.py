@@ -12,8 +12,10 @@ import matplotlib
 from .utils import isDiffToPrev
 from .signals import all_signals_blocked, signals_blocked  # noqa: E402
 from ..gui.theme import tokens  # noqa: E402
+from .._debug import debug_timed
 
 
+@debug_timed
 def displayCallbacks(self, source=None):
     """Display controls (Settings → Display) for the selected image.
 
@@ -555,16 +557,17 @@ def toUpdateImage(self) -> bool:
     """
     if self.sender() in (self.UpdateImages, self.DetrMode):
         return True
-    calc = self.SettingsWindow.CalcPolicy.currentData()
+    calc = self.CalcPolicy.checkedAction().data()
     return calc == 2 or (calc == 1 and not isChanging(self))
 
 
 def sliderReleased(self) -> None:
     """Reduced policy: a slider drag skipped the updates, so update once it is let go."""
-    if self.SettingsWindow.CalcPolicy.currentData() == 1:
+    if self.CalcPolicy.checkedAction().data() == 1:
         self.UpdateImages.trigger()
 
 
+@debug_timed
 def updateImagesCallbacks(self):
     from .alignment import transBeamCallbacks  # noqa: E402
     from .annularDetectorCallbacks import annularDetectorCallbacks  # noqa: E402
@@ -573,11 +576,6 @@ def updateImagesCallbacks(self):
     from .realSpaceROICallbacks import realSpaceROICallbacks  # noqa: E402
     from .virtualApertureCallbacks import virtualApertureCallbacks  # noqa: E402
     match self.sender():
-        case self.SettingsWindow.CalcPolicy:
-            # Update once if not passive
-            if self.SettingsWindow.CalcPolicy.currentData():
-                self.UpdateImages.trigger()
-
         case self.UpdateImages:  # Calculate and update all images
             # Trigger detector callbacks
             match self.DetrMode.currentData():

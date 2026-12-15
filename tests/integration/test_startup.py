@@ -5,7 +5,28 @@ All tests use the function-scoped `app` fixture so each test gets a clean
 window, even though it costs a bit more time.
 """
 
+import sys
+
 import pytest
+
+from quant4d import __version__
+from quant4d.app import main
+
+
+@pytest.mark.parametrize(("flag", "expected"), [
+    ("-h", "--debug"),
+    ("--help", "--version"),
+    ("--version", f"quant4d {__version__}\n"),
+])
+def test_cli_information_exits_before_gui_imports(flag, expected, monkeypatch, capsys):
+    monkeypatch.setitem(sys.modules, "PyQt5.QtWidgets", None)
+    monkeypatch.setitem(sys.modules, "torch", None)
+
+    with pytest.raises(SystemExit) as exc:
+        main([flag])
+
+    assert exc.value.code == 0
+    assert expected in capsys.readouterr().out
 
 
 class TestStartup:
@@ -63,3 +84,22 @@ class TestImports:
     def test_import(self, module):
         import importlib
         importlib.import_module(module)
+
+
+def _menu_titles(win):
+    return [a.text() for a in win.menubar.actions()]
+
+
+def test_debug_menu_is_hidden_without_debug_flag(app):
+    assert "Debug" not in _menu_titles(app)
+    # the shortcuts must not stay live (Ctrl+. would open a breakpoint)
+    for action in (app.enableAllUIs, app.breakpoint):
+        assert action.shortcut().isEmpty()
+
+
+def test_debug_menu_is_shown_with_debug_flag(qtbot):
+    from quant4d.callbacks.guiClass import MainWindow
+    win = MainWindow(debug=True)
+    qtbot.addWidget(win)
+    assert _menu_titles(win)[-1] == "Debug"
+    assert not win.breakpoint.shortcut().isEmpty()

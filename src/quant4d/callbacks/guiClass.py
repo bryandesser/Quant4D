@@ -75,10 +75,11 @@ def _startComputeThread(self) -> None:
 class MainWindow(MW_Base, MW_Ui):
     pointPickerRadius = qtc.pyqtSignal(float)
 
-    def __init__(self):
+    def __init__(self, debug: bool = False):
         from ..gui import theme
         theme.apply()                   # Fusion, palette and stylesheet; idempotent
         super().__init__()
+        self.debug = debug              # ``quant4d --debug``: the Debug menu and its shortcuts are only there then
         self.setupUi(self)
         self.setWindowIcon(window_icons.icon("app"))
         from .main_layout import buildChrome, finishLayout  # noqa: E402
@@ -88,7 +89,13 @@ class MainWindow(MW_Base, MW_Ui):
         # startup function
         from .startup import startupFcn  # noqa: E402  (startup imports this module)
         startupFcn(self)
-        finishLayout(self)              # calculation policy in the toolbar, page height from the common modes
+        finishLayout(self)              # Settings submenus and page height from the common modes
+        if not debug:
+            # Without --debug the Debug menu is not in the menu bar and its shortcuts (Ctrl+E, Ctrl+.)
+            # do nothing; the actions themselves stay, so Show all variables is still scriptable
+            self.menubar.removeAction(self.menuDebug.menuAction())
+            for action in (self.enableAllUIs, self.breakpoint):
+                action.setShortcut(qtg.QKeySequence())
         theme.polish_roles(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
 
         # place gui and show
@@ -419,6 +426,13 @@ class ImageWindow(qtw.QMainWindow):
         return super().resizeEvent(a0)
 
     def on_key_press(self, event):
+        if event.key == "delete":
+            if self.lineTool is not None and self.lineTool.line.selected and self.lineTool.line.line.get_visible():
+                self.lineTool.close()
+                return
+            delete_roi = getattr(self, "deleteSelectedROI", None)
+            if delete_roi is not None and delete_roi():
+                return
         # zoom keys (Ctrl++, Ctrl+-, Home) and keys that make no sense on an image are handled first
         zoom_keys = getattr(self, "zoomKeys", None)
         if zoom_keys is not None and zoom_keys(event):

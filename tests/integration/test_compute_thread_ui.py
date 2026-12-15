@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from conftest import set_mode, wait_until
+from quant4d._debug import debug_logging
 from quant4d.callbacks import compute
 from quant4d.callbacks.compute_thread import ComputeThread
 
@@ -31,6 +32,24 @@ def _direct(win, qapp, refresh):
         return np.array(win.Fig.Real.Image, copy=True)
     finally:
         ComputeThread.synchronous = False
+
+
+def test_debug_times_ui_callbacks_and_worker_calculations(loaded_app, qapp, qtbot,
+                                                         threaded_compute, capsys):
+    win = loaded_app
+    _idle(win, qtbot)
+    with debug_logging():
+        set_mode(win, qapp, "VrApMod")
+        _idle(win, qtbot)
+
+    log = capsys.readouterr().err
+    assert "[MainThread] quant4d.callbacks.detector.detectorModeCallbacks finished in " in log
+    assert any("[quant4d-compute] ComputeThread calculation 'real'" in line
+               and "finished in " in line for line in log.splitlines())
+
+    win.VrApR.setValue(win.VrApR.value() + 1)
+    _idle(win, qtbot)
+    assert "ComputeThread calculation" not in capsys.readouterr().err
 
 
 @pytest.fixture()

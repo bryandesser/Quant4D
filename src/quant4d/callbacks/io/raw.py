@@ -14,6 +14,7 @@ from typing import Callable, Literal, Optional
 
 import numpy as np
 
+from ..._debug import debug_timed
 from .export import Region, _iter_blocks, exported_shape
 
 #: Size of the blocks read from the file when importing a whole dataset, in bytes.
@@ -62,6 +63,7 @@ def memory_type_for(dtype, binned: bool = False) -> np.dtype:
     return float_type_for(dtype)
 
 
+@debug_timed
 def read_frames(frames_on_disk: np.ndarray, scan: tuple[int, int], detector: tuple[int, int],
                 frames: Optional[Region] = None, pixels: Optional[Region] = None,
                 progress: Optional[Callable[[float], None]] = None) -> np.ndarray:

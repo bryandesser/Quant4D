@@ -8,6 +8,7 @@ weighted mean of the patterns inside it.
 import numpy as np
 import pytest
 from matplotlib.backend_bases import KeyEvent
+from PyQt5.QtCore import Qt
 
 import quant4d.callbacks.realSpaceROICallbacks as rs
 from conftest import DET_X, DET_Y, SCAN_X, SCAN_Y, just_outside, turned
@@ -99,6 +100,21 @@ class TestShapeROIs:
         qapp.processEvents()
         assert np.array_equal(np.asarray(roi_app.Fig.RealMask.Image, bool), ~mask)
         assert np.allclose(roi_app.Fig.Dfrn.Image, _weighted_mean(roi_app, ~mask), rtol=1e-5)
+
+    def test_delete_resets_only_an_interacted_with_roi(self, roi_app, qapp, qtbot):
+        _select(roi_app, qapp, "ellipse")
+        fig = roi_app.Fig.Real
+        roi = roi_app.A.RealROI["Real"]
+        fig.canvas.draw()
+        qtbot.keyClick(fig.canvas, Qt.Key_Delete)
+        assert roi_app.RealROIShape.currentData() == "ellipse"
+
+        _click(fig, *roi.center)
+        qtbot.keyClick(fig.canvas, Qt.Key_Delete)
+        assert roi_app.RealROIShape.currentData() == "full"
+        assert np.asarray(roi_app.Fig.RealMask.Image, bool).all()
+        np.testing.assert_allclose(roi_app.Fig.Dfrn.Image,
+                                   _weighted_mean(roi_app, np.ones((SCAN_Y, SCAN_X))), rtol=1e-5)
 
 
 class TestPolygonROI:

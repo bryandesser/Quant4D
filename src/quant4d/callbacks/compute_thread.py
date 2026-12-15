@@ -35,6 +35,8 @@ from typing import Any, Callable, Hashable, Optional
 
 from PyQt5 import QtCore as qtc
 
+from .._debug import debug_operation
+
 __all__ = ["ComputeThread"]
 
 
@@ -111,7 +113,9 @@ class ComputeThread(qtc.QObject):
         forget that it asked for it.
         """
         if self.synchronous:
-            apply(fn())
+            with debug_operation(f"ComputeThread calculation {key!r}"):
+                result = fn()
+            apply(result)
             return True
         job = _Job(key, fn, apply, self._context(), discard)
         if self._current is None:
@@ -182,7 +186,7 @@ class ComputeThread(qtc.QObject):
         self._busyTimer.start(self.BUSY_DELAY_MS)
         self._poll.start()
         fn, job.fn = job.fn, None                 # the worker gets the calculation only
-        self._queue.put((job.serial, fn))
+        self._queue.put((job.serial, job.key, fn))
 
     def _loop(self) -> None:
         q, done, results, finished = self._queue, self._idle, self._results, self._finished
@@ -190,11 +194,12 @@ class ComputeThread(qtc.QObject):
             item = q.get()
             if item is None:
                 return
-            serial, fn = item
+            serial, key, fn = item
             del item
             result, error = None, ""
             try:
-                result = fn()
+                with debug_operation(f"ComputeThread calculation {key!r} (request {serial})"):
+                    result = fn()
             except BaseException:                 # reported on the GUI thread
                 error = traceback.format_exc() or "error"
             del fn

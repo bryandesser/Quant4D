@@ -9,6 +9,7 @@ from PyQt5 import QtGui as qtg
 from . import appClass
 from .appClass import *
 from .layout import dfrn_grids, dfrn_shape, real_shape
+from .._debug import debug_timed
 from ..annotationsClasses.interactiveCircle import InteractiveCircle
 from ..annotationsClasses.interactivePoint import InteractivePoint
 from .signals import all_signals_blocked, signals_blocked  # noqa: E402
@@ -329,6 +330,7 @@ def _setBeam(self, cx, cy, r=None):
     moveTransBeam(self, sender=None)
 
 
+@debug_timed
 def autoAlign(self, near=None):
     """
     Auto-detect the transmitted beam centre (and radius) using the

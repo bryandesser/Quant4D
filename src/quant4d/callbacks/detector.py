@@ -12,6 +12,7 @@ from PyQt5 import QtGui as qtg
 from . import appClass
 from .appClass import *
 from .layout import dfrn_grids, dfrn_shape, real_shape
+from .._debug import debug_timed
 from ..annotationsClasses.interactiveCircle import InteractiveCircle
 from ..annotationsClasses.interactiveAnnulus import InteractiveAnnulus
 from ..annotationsClasses.interactivePoint import InteractivePoint
@@ -59,6 +60,7 @@ def clearDetectors(self):
     # delete(findobj(self.ImageAx.Dfrn,'Tag','ScanDirAnnot')) #TODO
 
 
+@debug_timed
 def detectorModeCallbacks(self):
     # bypass execution if signals are actively being blocked (i.e. for programmatically updating UI values)
     from .alignment import moveTransBeam, transBeamCallbacks  # noqa: E402
@@ -257,6 +259,7 @@ def syncCoMActions(self) -> None:
         action.setEnabled(in_com)
 
 
+@debug_timed
 def detrCoordCallbacks(self, source=_SENDER):
     """Detector coordinate options changed, or the diffraction scale/beam moved (*source* None:
     called from :func:`callbacks.alignment.moveTransBeam`, possibly outside a slot)."""

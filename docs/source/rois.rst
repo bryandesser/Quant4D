@@ -26,9 +26,9 @@ ROI types
   to rotate it about its centre
 - **File** — load a boolean mask from a file
 
-Right-click a point, rectangle, ellipse or polygon ROI for **Delete ROI**,
-which removes it from every real-space window (the ROI shape returns to Full
-Image).  A rectangle or ellipse also offers **Fix aspect ratio** (resizing
+Click or drag a point, rectangle, ellipse or polygon ROI and press **Delete**
+in that image window to return to **Full Image**. **Delete ROI** in the
+right-click menu does the same. A rectangle or ellipse also offers **Fix aspect ratio** (resizing
 keeps its current width:height, as holding ``Shift`` does) and **Fix square**
 / **Fix circle** (the sides become equal and stay so).  Both apply to the ROI
 on every real-space window; untick to resize freely again.  The menu opens

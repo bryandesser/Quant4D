@@ -3,14 +3,11 @@
 * :func:`buildChrome` (after ``setupUi``, before ``startupFcn``) creates the detector-mode selector in
   the toolbar, the dataset summary and the busy indicator in the status bar, and a stretch under the
   controls so spare window height collects at the bottom.
-* :func:`finishLayout` (after ``startupFcn``) moves the Settings window's calculation-policy selector
-  into the toolbar beside *Update Images* and fixes the mode-page height to the tallest common mode;
-  Custom Detectors scrolls inside that height.
+* :func:`finishLayout` (after ``startupFcn``) adds the Settings submenus and fixes the mode-page
+  height to the tallest common mode. Custom Detectors scrolls inside that height.
 * :func:`updateStatusSummary` writes the loaded dataset's summary into the status bar.
 
-Object names stay as before (``DetrMode``, ``progressBarPanel``, ``progressBar``,
-``SettingsWindow.CalcPolicy``), so the callbacks that use them are unchanged.  A widget in a toolbar is
-shown and hidden through its action: ``DetrModeAction`` and ``CalcPolicyAction``.
+The toolbar's detector selector is shown and hidden through ``DetrModeAction``.
 """
 from __future__ import annotations
 
@@ -118,7 +115,6 @@ class _PageWatcher(qtc.QObject):
 
 
 def finishLayout(self) -> None:
-    _placeCalcPolicy(self)
     _previewPickerIcons(self)
     _settingsLayout(self)
     _realSpaceRow(self)
@@ -130,6 +126,8 @@ def finishLayout(self) -> None:
     icons.apply(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
     self.toolBar.setIconSize(qtc.QSize(icons.TOOLBAR_ICON, icons.TOOLBAR_ICON))
     _themeMenu(self)
+    from .menus import connectCalculationPolicy
+    connectCalculationPolicy(self)
     accessibleNames(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # after every tooltip and icon
     # empty state and Tab order follow the mode pages
     self._pageWatcher = _PageWatcher(self)
@@ -527,21 +525,6 @@ def pickerIcon(row: int, col: int, size: int = 22):
 def _previewPickerIcons(self) -> None:
     for name, (row, col) in PREVIEW_PICKER.items():
         getattr(self, name).setIcon(pickerIcon(row, col))
-
-
-def _placeCalcPolicy(self) -> None:
-    from .menus import POLICY_HELP
-    sw = self.SettingsWindow
-    combo = sw.CalcPolicy
-    actions = self.toolBar.actions()
-    i = actions.index(self.UpdateImages)
-    before = actions[i + 1] if i + 1 < len(actions) else None
-    combo.setParent(None)
-    combo.setToolTip(POLICY_HELP)
-    self.CalcPolicyAction = self.toolBar.insertWidget(before, combo) if before is not None \
-        else self.toolBar.addWidget(combo)
-    for leftover in (sw.CalcPolicyLabel, sw.LiveUpdateImageIcon):     # the Misc tab goes in Phase 3
-        leftover.hide()
 
 
 def _naturalHeight(page: qtw.QWidget) -> int:

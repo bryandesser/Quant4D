@@ -37,6 +37,10 @@ def _ensureAxes(fig):
         ax.tick_params(colors=_TEXT, labelsize=8)
         (fig.lineArtist,) = ax.plot([], [], color=_LINE, lw=1.2)
         fig.lineCursor = ax.axvline(0, color=_CURSOR, lw=1.0)
+        fig.lineDirection = ax.annotate(
+            "", xy=(1, 0), xytext=(0.92, 0), xycoords="axes fraction",
+            arrowprops=dict(arrowstyle="-|>", color=_TEXT, lw=1, shrinkA=0, shrinkB=0),
+        )
         fig.lineAx = ax
     return ax
 

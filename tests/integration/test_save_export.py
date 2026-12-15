@@ -223,11 +223,10 @@ class TestExportEmd:
     def test_normalise_off_by_default(self, annular, save_window):
         assert not save_window.ExpNormMasks.isChecked()
 
-    def test_py4dstem_reads_the_export(self, annular, qapp, save_window, tmp_path):
-        py4DSTEM = pytest.importorskip("py4DSTEM")
+    def test_py4dstem_reads_the_export(self, emd_py4dstem, annular, qapp, save_window, tmp_path):
         app = annular
         path, _ = self._export(save_window, qapp, tmp_path, ["Real"])
-        dc = py4DSTEM.read(path)
+        dc = emd_py4dstem.read(path)
         bx, by = (float(v) for v in app.B0)
         assert dc.calibration.get_origin_mean() == pytest.approx((by, bx))     # py4DSTEM (row, column)
         assert np.allclose(dc.tree("Real").data, app.Fig.Real.Image)

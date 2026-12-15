@@ -25,7 +25,7 @@ from typing import Any
 
 import numpy as np
 from matplotlib.backend_bases import MouseButton
-from matplotlib.patches import Polygon as MplPolygon
+from matplotlib.patches import FancyArrowPatch, Polygon as MplPolygon
 from PyQt5 import QtCore as qtc
 
 from ..callbacks.compute.profile import enforce_min_length, snap_angle
@@ -50,8 +50,12 @@ class ProfileLine(InteractiveLine):
         self._key_cid = None
         self.band = axis.add_patch(MplPolygon(np.zeros((4, 2)), closed=True, facecolor=color, edgecolor="none",
                                               alpha=0.25, zorder=8, visible=False))
+        self.direction = axis.add_patch(FancyArrowPatch(
+            tuple(self.ends[0]), tuple(self.ends[1]), arrowstyle="-|>", mutation_scale=13,
+            shrinkA=0, shrinkB=0, color=color, linewidth=1.5, zorder=10,
+        ))
         self.width = width
-        self._update_band()
+        self._draw_ends()
         self.select(selected)
 
     # ------------------------------------------------------------------ state
@@ -80,6 +84,7 @@ class ProfileLine(InteractiveLine):
         self.line.set_color(color)
         self.line.set_markeredgecolor(color)
         self.band.set_facecolor(color)
+        self.direction.set_color(color)
         changed = on != self._selected
         self._selected = on
         self.canvas.draw_idle()
@@ -118,11 +123,15 @@ class ProfileLine(InteractiveLine):
     def _draw_ends(self) -> None:
         super()._draw_ends()
         self._update_band()
+        start, end = self.ends
+        # Keep the tip clear of the endpoint handle.
+        self.direction.set_positions(tuple(start), tuple(start + 0.82 * (end - start)))
 
     def remove(self):
         super().remove()
         try:
             self.band.remove()
+            self.direction.remove()
         except (ValueError, NotImplementedError):
             pass
 

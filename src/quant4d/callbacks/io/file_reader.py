@@ -46,8 +46,10 @@ from ..layout import dfrn_grids, dfrn_shape, real_shape  # noqa: E402
 from .export import Region  # noqa: E402
 from .raw import open_frames  # noqa: E402
 from ..signals import all_signals_blocked  # noqa: E402
+from ..._debug import debug_timed  # noqa: E402
 
 
+@debug_timed
 def readFile(self):
     self.ImportWindow.hide()
     self.ShowImportWdw.setChecked(False)
@@ -255,6 +257,7 @@ def prepareData(self, keep_beam=False, keep_mode=False):
     # flashBackground(self, [self.DfrnCalibGrid self.TransBeamAlignGrid])
 
 
+@debug_timed
 def finishImport(self):
     # push annular integration to a worker threadpool #TODO
     # print("finishImport(self) on thread {}".format(int(qtc.QThread.currentThreadId())))

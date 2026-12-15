@@ -23,6 +23,7 @@ Replaced MATLAB-only constructs:
 from __future__ import annotations
 
 import numpy as np
+from matplotlib.backend_bases import MouseButton
 from matplotlib.widgets import PolygonSelector
 import PyQt5.QtWidgets as qtw
 import PyQt5.QtGui as qtg
@@ -91,7 +92,8 @@ def realSpaceROICallbacks(self):
         """
         # Remove all existing ROIs
         roi_dict = getattr(self.A, 'RealROI', {})
-        for roi in roi_dict.values():
+        for img_id, roi in roi_dict.items():
+            self.Fig[img_id].selectedRealROI = None
             if roi is not None:
                 try:
                     roi.remove()
@@ -541,6 +543,33 @@ def deleteRealROI(self) -> None:
     """Remove the real-space ROI: the ROI shape returns to Full Image (which redraws every window)."""
     combo = self.RealROIShape
     combo.setCurrentIndex(combo.findData("full"))
+
+
+def connectROIDelete(self) -> None:
+    """Track the ROI interacted with on each image canvas for its Delete key."""
+    def clear(event, fig):
+        if event.button == MouseButton.LEFT:
+            fig.selectedRealROI = None
+
+    def select(event, fig):
+        # Connected before the ROI itself, so its release handler has not reset dragging yet.
+        roi = getattr(self.A, "RealROI", {}).get(fig.id)
+        if event.button == MouseButton.LEFT and roi is not None and roi.dragging:
+            fig.selectedRealROI = roi
+
+    def delete(fig):
+        roi = getattr(self.A, "RealROI", {}).get(fig.id)
+        if roi is None or not fig.ax.get_visible() or not (roi.dragging or roi is fig.selectedRealROI):
+            return False
+        deleteRealROI(self)
+        return True
+
+    for fig in self.Fig.values():
+        if fig.space == "Real" and fig.type != "Mask":
+            fig.selectedRealROI = None
+            fig.canvas.mpl_connect("button_press_event", lambda event, f=fig: clear(event, f))
+            fig.canvas.mpl_connect("button_release_event", lambda event, f=fig: select(event, f))
+            fig.deleteSelectedROI = lambda f=fig: delete(f)
 
 
 def _onROI(roi, event) -> bool:

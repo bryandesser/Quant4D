@@ -64,8 +64,8 @@ dependencies = [
 # GPU acceleration via PyTorch.  pip installs PyPI's torch: CUDA on Linux, CPU-only on Windows and
 # macOS (install the CUDA build first, see docs/installation).  uv uses [tool.uv.sources] below.
 gpu  = ["torch>=2.0"]
-# py4DSTEM reader (legacy files) and quant4d.show(datacube); EMD files need only h5py
-py4dstem = ["py4DSTEM>=0.14"]
+# Optional reader and DataCube API. EMD export round trips require py4DSTEM 0.14.3 or later.
+py4dstem = ["py4DSTEM>=0.14.3"]
 # Full developer extras
 dev  = [
     "torch>=2.0",
@@ -76,7 +76,7 @@ dev  = [
     "sphinx>=7",
     "furo",
     "myst-parser",
-    "py4DSTEM>=0.14",
+    "py4DSTEM>=0.14.3",
     "ipykernel",
 ]
 docs = ["sphinx>=7", "furo", "myst-parser"]

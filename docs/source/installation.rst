@@ -31,14 +31,25 @@ before installing::
     conda create -n quant4d python=3.11
     conda activate quant4d
 
-Run all of the ``pip`` commands below inside this activated environment.
+From conda-forge
+----------------
+
+Install with::
+
+    conda install -c conda-forge quant4d
+
+This is the recommended route.  conda installs all dependencies, including
+PyQt5.
 
 From PyPI
 ---------
 
-Install with::
+Run ``pip`` inside the activated environment::
 
     pip install quant4d
+
+Do not mix the two in one environment: install Quant4D with conda **or** pip,
+not both.
 
 From source
 -----------
@@ -55,6 +66,12 @@ This installs all core dependencies automatically.
 
 GPU setup
 ---------
+
+If you installed from conda-forge, add PyTorch's CUDA build from conda-forge::
+
+    conda install -c conda-forge pytorch-gpu
+
+The rest of this section covers pip installs.
 
 By default, Quant4D runs on the CPU.  It uses an NVIDIA GPU through PyTorch,
 which needs PyTorch's CUDA build.

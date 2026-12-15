@@ -10,7 +10,7 @@ then carry the results back into the notebook and continue there.
 Requirements
 ------------
 
-``pip install quant4d[py4dstem]`` (py4DSTEM 0.14 or later), and Jupyter
+``pip install quant4d[py4dstem]`` (py4DSTEM 0.14.3 or later), and Jupyter
 running on the same computer (Quant4D opens desktop windows).
 
 The round trip

@@ -1,7 +1,6 @@
 """py4DSTEM-compatible EMD export/read (callbacks.io.emd).
 
-The py4DSTEM round trips pin the hand-written layout to what py4DSTEM
-actually reads; they are skipped when py4DSTEM is not installed.
+The round trips pin the hand-written layout to py4DSTEM's EMD 1.0 reader.
 """
 import h5py
 import numpy as np
@@ -9,12 +8,6 @@ import pytest
 
 from quant4d.callbacks.io.emd import EmdCalibration, EmdImage, is_emd, read_emd_info, write_emd
 from quant4d.callbacks.io.export import Region, full_region
-
-try:
-    import py4DSTEM
-except ImportError:          # optional dependency
-    py4DSTEM = None
-needs_py4dstem = pytest.mark.skipif(py4DSTEM is None, reason="py4DSTEM not installed")
 
 NFX, NFY, NPX, NPY = 5, 4, 8, 6          # scan (x, y) and detector (x, y), all different
 BEAM_XY = (2.0, 4.0)                       # column 2, row 4
@@ -42,6 +35,7 @@ def test_layout_and_data(tmp_path):
     _, full = _dataset()
     with h5py.File(path) as f:
         assert f.attrs["emd_group_type"] == "file"
+        assert (f.attrs["version_major"], f.attrs["version_minor"]) == (1, 0)
         np.testing.assert_array_equal(f["quant4d_root/datacube/data"][()], full)
         assert f["quant4d_root/datacube/data"].id.get_offset() is not None   # contiguous: re-importable by offset
     assert is_emd(path)
@@ -82,12 +76,11 @@ def test_partial_binned_export_and_images(tmp_path):
         np.testing.assert_array_equal(f["quant4d_root/datacube/Dfrn/data"][()], np.full((3, 4), 4.0))
 
 
-@needs_py4dstem
-def test_py4dstem_reads_datacube_and_calibration(tmp_path):
+def test_py4dstem_reads_datacube_and_calibration(tmp_path, emd_py4dstem):
     cal = EmdCalibration(beam_xy=BEAM_XY, q_pixel_size=0.5, q_units="mrad", probe_semiangle_mrad=21.4)
     path, _ = _write(tmp_path, calibration=cal, metadata={"source_file": "x.raw", "scan_sampling": 1})
-    dc = py4DSTEM.read(path)
-    assert isinstance(dc, py4DSTEM.DataCube)
+    dc = emd_py4dstem.read(path)
+    assert isinstance(dc, emd_py4dstem.DataCube)
     assert dc.data.shape == (NFY, NFX, NPY, NPX)
     c = dc.calibration
     assert c.get_Q_pixel_size() == 0.5 and c.get_Q_pixel_units() == "mrad"
@@ -99,21 +92,19 @@ def test_py4dstem_reads_datacube_and_calibration(tmp_path):
     assert c.get_probe_semiangle() == pytest.approx(21.4 / 0.5)
 
 
-@needs_py4dstem
-def test_py4dstem_centred_detector_lands_on_the_beam(tmp_path):
+def test_py4dstem_centred_detector_lands_on_the_beam(tmp_path, emd_py4dstem):
     """A centred bright-field detector in py4DSTEM must see the beam Quant4D set."""
     path, _ = _write(tmp_path, calibration=EmdCalibration(beam_xy=BEAM_XY))
-    dc = py4DSTEM.read(path)
+    dc = emd_py4dstem.read(path)
     bf = dc.get_virtual_image("circle", ((0, 0), 0.5), centered=True, verbose=False, returncalc=True)
     _, full = _dataset()
     np.testing.assert_allclose(bf.data, full[:, :, int(BEAM_XY[1]), int(BEAM_XY[0])])
 
 
-@needs_py4dstem
-def test_py4dstem_reads_child_images(tmp_path):
+def test_py4dstem_reads_child_images(tmp_path, emd_py4dstem):
     adf = np.random.default_rng(0).random((NFY, NFX))
     path, _ = _write(tmp_path, images={"ADF": EmdImage(adf)})
-    dc = py4DSTEM.read(path)
+    dc = emd_py4dstem.read(path)
     np.testing.assert_allclose(dc.tree("ADF").data, adf.astype(np.float32))
 
 
@@ -155,11 +146,10 @@ def test_describe_emd(tmp_path):
     assert "not used" in other and "applied" not in other
 
 
-@needs_py4dstem
-def test_reads_a_file_py4dstem_wrote(tmp_path):
+def test_reads_a_file_py4dstem_wrote(tmp_path, emd_py4dstem):
     """Our reader on py4DSTEM's own output: origin swapped back to (x, y), varying origin reported."""
     _, full = _dataset()
-    dc = py4DSTEM.DataCube(full)
+    dc = emd_py4dstem.DataCube(full)
     dc.calibration.set_Q_pixel_size(0.25)
     dc.calibration.set_Q_pixel_units("mrad")
     dc.calibration.set_probe_semiangle(18.0)            # pixels (what get_probe_size stores)
@@ -167,7 +157,7 @@ def test_reads_a_file_py4dstem_wrote(tmp_path):
     qx0[0, 0] = 4.5                                     # the origin moves (descan)
     dc.calibration.set_origin((qx0, np.full((NFY, NFX), 2.0)))
     path = str(tmp_path / "p4d.h5")
-    py4DSTEM.save(path, dc, mode="o")
+    emd_py4dstem.save(path, dc, mode="o")
     info = read_emd_info(path)
     assert info is not None and info.shape == (NFY, NFX, NPY, NPX)
     assert info.calibration.beam_xy == pytest.approx((2.0, float(qx0.mean())))   # (x, y) = (qy0, qx0)

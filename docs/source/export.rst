@@ -50,7 +50,7 @@ Formats:
   frame.  Tick **dimension suffix** to add ``_<NPxX>x<NPxY>x<NFrX>x<NFrY>``
   to the name, which the importer reads back.
 - **py4DSTEM EMD** (``.h5``) — an EMD 1.0 file that ``py4DSTEM.read`` opens
-  as a ``DataCube`` (py4DSTEM does not need to be installed to write it).
+  as a ``DataCube`` with py4DSTEM 0.14.3 or later. Writing uses h5py.
 
 py4DSTEM export
 ^^^^^^^^^^^^^^^

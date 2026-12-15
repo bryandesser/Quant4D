@@ -8,8 +8,10 @@ import numpy as np
 import h5py
 from .signals import all_signals_blocked  # noqa: E402
 from .io.raw import open_frames  # noqa: E402
+from .._debug import debug_timed
 
 
+@debug_timed
 def previewCallbacks(self):
     # bypass execution if signals are actively being blocked (i.e. for programmatically updating UI values)
     if self.blockAllSignals:

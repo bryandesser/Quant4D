@@ -57,17 +57,23 @@ conda create -n quant4d python=3.11
 conda activate quant4d
 ```
 
-All subsequent `pip` commands should be run inside this activated environment.
-
 ### 2. Install Quant4D
 
+#### From conda-forge (recommended)
+
+```bash
+conda install -c conda-forge quant4d
+```
+
 #### From PyPI
+
+Run `pip` inside the activated environment:
 
 ```bash
 pip install quant4d
 ```
 
-#### From source (recommended during development)
+#### From source (for development)
 
 ```bash
 git clone https://github.com/bryandesser/Quant4D.git
@@ -76,6 +82,14 @@ pip install -e .
 ```
 
 #### With GPU support
+
+For a conda-forge install, add PyTorch's CUDA build from conda-forge:
+
+```bash
+conda install -c conda-forge pytorch-gpu
+```
+
+For a pip install:
 
 PyPI's `torch` is a CPU-only build on Windows and macOS, and pip can't be told to fetch another, so install PyTorch's CUDA build **before** Quant4D (pip then keeps it). For CUDA 13.0 (NVIDIA driver 580 or newer):
 
@@ -111,6 +125,11 @@ or, equivalently:
 python -m quant4d
 ```
 
+Both commands accept `-h` or `--help` to list options and `--version` to print the installed
+version. Use `--debug` to send startup diagnostics, Python crash tracebacks, and timings for
+common UI operations and background calculations to standard error, and to show the **Debug** menu. Timing lines include the
+operation name and thread. For example, run `quant4d --debug 2> quant4d-debug.log` to save them.
+
 ### Loading a dataset
 
 1. Click **Import Data** (or press the import toolbar button) to open the import dialog.
@@ -120,10 +139,13 @@ python -m quant4d
 
 ### Analysing data
 
-- Use the **Detector Mode** selector to switch between alignment, annular integration, CoM/DPC, and segmented-DPC modes.
-- Adjust the annular inner/outer radii with the **Ri** / **Ro** sliders.
-- Real-space images update automatically as detector parameters change.
-- Open the **Save / Export** panel to save images as TIFF/PNG or export the dataset as HDF5.
+1. **Choose a detector mode** with the **Detector Mode** selector: alignment, annular integration, CoM/DPC, virtual aperture or custom masks.
+2. **Adjust the detector** by dragging it on the diffraction pattern or by using the sliders and numerical inputs.
+3. **View the real-space image**, which updates automatically as the detector changes.
+4. **Inspect individual patterns** by placing a real-space ROI (point, ellipse, rectangle, etc.); the diffraction window shows the pattern for the selected positions.
+5. **Save your results** from the **Save / Export** panel: images as TIFF/PNG, or the dataset as py4DSTEM-compatible EMD or HDF5.
+
+To use Quant4D inside a py4DSTEM notebook (align and explore interactively, then continue processing in Python), see the [notebook guide](https://quant4d.readthedocs.io/en/latest/notebook.html).
 
 ---
 

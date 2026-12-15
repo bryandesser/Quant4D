@@ -77,6 +77,12 @@ def synthetic_data() -> np.ndarray:
     return make_dataset()
 
 
+@pytest.fixture(scope="session")
+def emd_py4dstem():
+    """Optional py4DSTEM reader with EMD 1.0 support."""
+    return pytest.importorskip("py4DSTEM", minversion="0.14.3")
+
+
 def wait_until(qapp, condition, timeout=20.0):
     import time
     deadline = time.time() + timeout

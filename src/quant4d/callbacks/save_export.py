@@ -15,6 +15,7 @@ import numpy as np
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtWidgets as qtw
 
+from .._debug import debug_timed
 from .io import emd
 from .io import export as ex
 from .signals import signals_blocked
@@ -155,6 +156,7 @@ def imageFilename(self, id: str, ext: str) -> str:
     return f"{name}.{ext}"
 
 
+@debug_timed
 def saveImages(self):
     """Save the images selected in the list, in the formats ticked."""
     from .plotting import plotImage
@@ -485,6 +487,7 @@ def emdImages(self) -> tuple[dict, list]:
     return images, skipped
 
 
+@debug_timed
 def exportDataset(self):
     """Write the dataset (or the selected part of it) to HDF5, raw binary or py4DSTEM EMD."""
     sw = self.SaveWindow

@@ -107,6 +107,24 @@ class TestDrawing:
         assert tool.window.curve.get_ydata() == pytest.approx(v)
         assert pt.InteractiveLine.lock is None          # the press/drag/release left nothing locked
 
+    def test_arrow_follows_profile_direction_and_is_removed_on_delete(self, lp, qapp):
+        tool = _draw(lp, qapp, a=(13.0, 4.0), b=(3.0, 4.0))
+        fig = tool.fig
+        arrow = tool.line.direction
+        assert arrow.get_path().vertices[0, 0] > arrow.get_path().vertices[2, 0]
+        tool.line.set_ends([[3, 4], [13, 4]])
+        assert arrow.get_path().vertices[0, 0] < arrow.get_path().vertices[2, 0]
+
+        _press(fig, (5, 10))
+        _release(fig, (5, 10))
+        _key(fig, "delete")
+        assert fig.lineTool is tool
+        _press(fig, (8, 4))
+        _release(fig, (8, 4))
+        _key(fig, "delete")
+        assert fig.lineTool is None
+        assert not tool.window.isVisible() and arrow.axes is None
+
     def test_a_click_makes_a_default_horizontal_line(self, lp, qapp):
         fig = lp.Fig.Dfrn
         assert pt.armLineProfile(lp, "Dfrn")

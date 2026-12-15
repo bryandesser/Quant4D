@@ -8,7 +8,7 @@ as for the plain HDF5 export, at any dataset size), it is stored contiguously
 to be installed.  ``tests/unit/test_emd.py`` reads every file back with
 ``py4DSTEM.read`` whenever py4DSTEM is installed, which pins the layout.
 
-Layout (``emdfile`` 0.0.x / EMD 1.0, as written by py4DSTEM 0.14)::
+Layout (``emdfile`` 0.0.x / EMD 1.0, used by py4DSTEM 0.14.1 and later)::
 
     /                            emd_group_type=file, version 1.0
     /<root>                      emd_group_type=root

@@ -60,7 +60,7 @@ def variableGroups(self) -> list[tuple[str, list[tuple[str, Any]]]]:
                                             ("unit", sw.DCUnit.currentText()),
                                             ("annular integration step mrad", self.AnnStep.value())]))
     groups.append(("Mode", [("detector mode", self.DetrMode.currentText()),
-                            ("calculation policy", sw.CalcPolicy.currentText())]))
+                            ("calculation policy", self.CalcPolicy.checkedAction().text())]))
     return groups
 
 

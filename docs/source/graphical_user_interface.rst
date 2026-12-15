@@ -14,19 +14,19 @@ toolbar:
 
 - **Import Data** (Ctrl+O), **Save Images** (Ctrl+S) and **Auto Save Images**
   (Ctrl+Shift+S)
-- **Update All Images** (Ctrl+R) and the **calculation policy**: *Active*
-  recalculates on every change, including while dragging; *Reduced* when a
-  change is finished (on releasing a slider or annotation); *Passive* only
-  with Update All Images or a change of detector mode.  Calculations on the
-  dataset run in the background, so the windows stay responsive on large
-  datasets: while an annotation or slider is dragged faster than the images can
-  be computed, the positions in between are skipped and the latest one is
-  shown.  The busy bar in the status bar shows when a calculation takes longer
-  than a quarter of a second.
+- **Update All Images** (Ctrl+R) refreshes the images.
 - **Brightness and Contrast** and **Preferences** open the Settings window
 - the **detector mode** list, on the right: :ref:`alignment`,
   :ref:`annular_round`, :ref:`dpc_com`, :ref:`virtual_apertures`,
   :ref:`custom_apertures` and Import Preview
+
+Under **Settings > Calculation Policy**, **Active** recalculates on every
+change, including during a drag. **Reduced** waits for the drag to finish.
+**Passive** updates only with **Update All Images** or when the detector mode
+changes. Calculations run in the background. If a slider or annotation is
+dragged faster than the images can be computed, Quant4D skips straight to
+the latest position. The status bar shows a busy indicator after a quarter
+of a second.
 
 Below the toolbar are the mode's controls and the **real-space controls**
 on one row (the ROI shape, the Frame X / Y fields for a point ROI, Invert and
@@ -113,7 +113,7 @@ Folders are not accepted, and drops are ignored while an import is running.
    ``QUANT4D_DEBUG_DROP=1`` before starting it to print every drag event it
    sees.
 
-**py4DSTEM files.**  An EMD 1.0 file written by py4DSTEM (0.14 or later) or by
+**py4DSTEM files.**  An EMD 1.0 file written by py4DSTEM (0.14.1 or later) or by
 Quant4D's py4DSTEM export opens as HDF5 with its 4-D ``DataCube`` selected,
 and the file notes list its calibration.  After import, in Alignment mode,
 the calibration sets the transmitted beam:
@@ -193,14 +193,15 @@ tall, so its controls are never squeezed):
 
 - **Info** — dataset information, including both scan steps (e.g.
   ``Scan Step: 0.5 nm (file 0.25 nm × sampling 2)``).  Debug > **Show all
-  variables** adds a **Variables** tab listing the dataset parameters and
+  variables** (the Debug menu only appears when Quant4D is started with
+  ``quant4d --debug``) adds a **Variables** tab listing the dataset parameters and
   settings
 
 - **Math** — formula for custom-detector Math masks (shown in Custom Detectors
   mode while a Math mask exists)
 
 The options of the former **Misc** tab moved to where they are used: the
-calculation policy to the main toolbar, the detector coordinate options
+calculation policy to the main window's Settings menu, the detector coordinate options
 (polar/Cartesian, relative/absolute) to the Custom Detectors page, and the
 byte-order and X/Y swaps to File > Dataset Operations.
 
@@ -363,10 +364,12 @@ Controls, as in Digital Micrograph:
   spreadsheet); **CSV...** and **NPY...** save it (the CSV starts with comment
   lines giving the line's end points and width; the NumPy file is an N × 2
   array of distance and intensity, in the units on screen).
-- Closing the profile window removes the line.  There is one line per image
-  window; drawing another replaces it.  The line turns with the image when the
+- The arrow points in the direction of increasing profile distance. Click the
+  line and press **Delete**, or close the profile window, to remove it. Drawing
+  a new line replaces the previous one on that image. The line turns with the image when the
   view is flipped or rotated (Settings > Windows).  The tool is not available
-  on the line plot that stands in for a one-probe-position-wide real-space image.
+  on the line plot for a one-probe-position-wide real-space image. The arrow
+  on that plot's horizontal axis points toward increasing scan position.
 
 .. note::
    When a real-space ROI or another annotation lies under the first press of a
