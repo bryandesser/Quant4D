@@ -29,7 +29,7 @@ class TestMenus:
     def test_shortcuts_work_from_any_window(self, app):
         for name in ("actionShow_Diffraction_Pattern", "actionShow_Real_Space_Image", "ShowImportWdw", "ShowSaveWdw"):
             assert getattr(app, name).shortcutContext() == qtc.Qt.ApplicationShortcut, name
-        assert app.debugImport.shortcutContext() != qtc.Qt.ApplicationShortcut
+        assert app.enableAllUIs.shortcutContext() != qtc.Qt.ApplicationShortcut
 
 
 # ---------------------------------------------------------------------- swap dataset

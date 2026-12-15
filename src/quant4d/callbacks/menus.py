@@ -32,10 +32,6 @@ MATH_HELP = ("• MATLAB syntax and functions are used (evaluated safely, not by
              "• Functions: abs sqrt exp log log2 log10 sin cos tan round floor ceil fix sign mod rem "
              "max min sum mean any all rot90 fliplr flipud circshift transpose double single logical "
              "not and or xor zeros ones numel size isnan isinf; constants pi eps Inf NaN true false.")
-POLICY_HELP = ("Calculation policy\n"
-               "• Active: recalculate images on every change, including while dragging.\n"
-               "• Reduced: recalculate when a change is finished (on releasing a slider or annotation).\n"
-               "• Passive: recalculate only with Update Images or when changing the detector mode.")
 
 
 def version() -> str:
@@ -63,15 +59,36 @@ def connectMenus(self) -> None:
     # diffraction window forward, and Ctrl+2 must still work from there); debug actions excepted
     for action in self.findChildren(qtw.QAction):
         if not action.shortcut().isEmpty() and "debug" not in action.iconText().lower() \
-                and action.objectName() not in ("enableAllUIs", "debugImport", "breakpoint"):
+                and action.objectName() not in ("enableAllUIs", "breakpoint"):
             action.setShortcutContext(qtc.Qt.ShortcutContext.ApplicationShortcut)
 
     # icons beside controls: information only (MATLAB shows these as tooltips)
     sw.MathHelpIcon.setToolTip(MATH_HELP)
     sw.MathHelpIcon.clicked.connect(lambda *_: qtw.QToolTip.showText(qtg.QCursor.pos(), MATH_HELP, sw.MathHelpIcon))
-    sw.LiveUpdateImageIcon.setToolTip(POLICY_HELP)
-    sw.LiveUpdateImageIcon.clicked.connect(
-        lambda *_: qtw.QToolTip.showText(qtg.QCursor.pos(), POLICY_HELP, sw.LiveUpdateImageIcon))
+
+
+def connectCalculationPolicy(self) -> None:
+    menu = qtw.QMenu("Calculation Policy", self.menuSettings)
+    menu.setObjectName("menuCalculationPolicy")
+    menu.setToolTipsVisible(True)
+    self.CalcPolicy = qtw.QActionGroup(menu)
+    self.CalcPolicy.setExclusive(True)
+    policies = (
+        (2, "Active", "Recalculate on every change, including during a drag."),
+        (1, "Reduced", "Recalculate when a change is finished."),
+        (0, "Passive", "Recalculate with Update Images or when the detector mode changes."),
+    )
+    for value, name, tip in policies:
+        action = qtw.QAction(name, menu)
+        action.setData(value)
+        action.setCheckable(True)
+        action.setToolTip(tip)
+        self.CalcPolicy.addAction(action)
+        menu.addAction(action)
+        action.setChecked(value == 2)
+        if value:
+            action.toggled.connect(lambda checked: self.UpdateImages.trigger() if checked else None)
+    self.menuSettings.addMenu(menu)
 
 
 def openSettingsTab(self, tab) -> None:

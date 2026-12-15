@@ -1,5 +1,4 @@
 """App startup, slot/signal wiring, window enable, layout helpers."""
-import os
 import sys
 import traceback
 import psutil
@@ -51,7 +50,7 @@ from .virtualApertureCallbacks import virtualApertureCallbacks  # noqa: E402
 from .customDetectorCallbacks import connectCustomDetector  # noqa: E402
 from .axis_direction import connectAxisDirection  # noqa: E402
 from .menus import connectMenus  # noqa: E402
-from .realSpaceROICallbacks import connectPatternCombine, realSpaceROICallbacks  # noqa: E402
+from .realSpaceROICallbacks import connectPatternCombine, connectROIDelete, realSpaceROICallbacks  # noqa: E402
 from .utils import breakpoint  # noqa: E402,A001
 from .signals import signals_blocked  # noqa: E402
 from .window_manager import enableWindows  # noqa: E402,F401  (moved; re-exported)
@@ -68,21 +67,9 @@ def unlockScanDir(self):
         self.ScanDirUnlock.setIcon(self.lock)
 
 
-def debugImport(self):
-    self.fname = 'C:/Users/bess0001/Documents/dataStorage/research/code/testData/scan_x128_y128.raw'
-    if os.path.exists(self.fname):
-        self.ImportWindow.ImpFilePath.setText(self.fname)
-        self.ShowImportWdw.trigger()
-        for widget in self.ImportWindow.children():
-            widget.setEnabled(True)
-        importSelectFile(self)
-        self.ImportWindow.ImportDataButton.click()
-
-
 def slotsSignals(self):
     # debug
     self.enableAllUIs.triggered.connect(lambda: enableWindows(self, True))
-    self.debugImport.triggered.connect(lambda: debugImport(self))
     self.breakpoint.triggered.connect(lambda: breakpoint(self))
 
     # resize window callabcks
@@ -153,6 +140,7 @@ def slotsSignals(self):
     connectPy4DSTEM(self)         # File > Open with py4DSTEM Reader... (only with py4DSTEM installed)
     from .line_scan import connectLineScan  # noqa: E402
     connectLineScan(self)         # one-position-wide real-space images as line plots (series, 1-D scans)
+    connectROIDelete(self)
     from .file_drop import installFileDrop  # noqa: E402
     installFileDrop(self)         # drop a dataset file on any window to open it in the Import window
     connectAxisDirection(self)    # Settings: reverse X/Y, rotate view, axis-direction arrows
@@ -278,7 +266,6 @@ def slotsSignals(self):
     for w in (self.SettingsWindow.DispMaskOpa, self.SettingsWindow.DispMaskOpa_NF):
         w.setToolTip("Dims the parts of the selected image outside its mask (the detector or real-space ROI). "
                      "No effect where the mask covers everything: Align mode, or the full real-space ROI.")
-    self.SettingsWindow.CalcPolicy.currentIndexChanged.connect(lambda *_: updateImagesCallbacks(self))
     for slider in self.findChildren(qtw.QAbstractSlider):            # Reduced policy: update on release
         slider.sliderReleased.connect(lambda: sliderReleased(self))
     self.SettingsWindow.HistLog.clicked.connect(lambda: displayCallbacks(self))
@@ -713,12 +700,6 @@ def startupFcn(self):
         self.SettingsWindow.DCUnit.addItem('Pixel', 'px')
 
         # settings window, view rotation options: callbacks.axis_direction.connectAxisDirection
-
-        # settings window, calculation policy
-        self.SettingsWindow.CalcPolicy.clear()
-        self.SettingsWindow.CalcPolicy.addItem('Active', 2)
-        self.SettingsWindow.CalcPolicy.addItem('Reduced', 1)
-        self.SettingsWindow.CalcPolicy.addItem('Passive', 0)
 
         # main UI window, virtual aperture rotation options
         rotType = [90, 60, 45, 30, 22.5, 10, 5, 2, 1, 0.5, 0.25]

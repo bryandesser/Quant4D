@@ -2702,7 +2702,6 @@
     <property name="title">
      <string>Debug</string>
     </property>
-    <addaction name="debugImport"/>
     <addaction name="enableAllUIs"/>
     <addaction name="breakpoint"/>
    </widget>
@@ -3018,14 +3017,6 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+E</string>
-   </property>
-  </action>
-  <action name="debugImport">
-   <property name="text">
-    <string>debug: Import file</string>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+Return</string>
    </property>
   </action>
   <action name="breakpoint">

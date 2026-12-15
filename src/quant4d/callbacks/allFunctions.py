@@ -67,7 +67,6 @@ MOVED: dict[str, str] = {
     "updateImagesCallbacks": "callbacks.plotting",
     "previewCallbacks": "callbacks.previewCallbacks",
     "realSpaceROICallbacks": "callbacks.realSpaceROICallbacks",
-    "debugImport": "callbacks.startup",
     "enableWindows": "callbacks.startup",
     "getDecorSize": "callbacks.startup",
     "reinitializeUI": "callbacks.startup",
