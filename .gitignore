@@ -88,3 +88,4 @@ desktop.ini
 
 # Local docs screenshot-capture tooling (machine-specific dataset paths; never pushed)
 /docs/_capture/
+Claude outputs/
