@@ -111,6 +111,18 @@ def saveExportCallbacks(self):
     syncExportROIs(self)
 
 
+def prefillExportName(self, stem: str) -> None:
+    """Export > Filename starts as "<dataset>_export" for each new dataset; a name the user typed
+    is kept."""
+    sw = self.SaveWindow
+    current = sw.ExpFilename.text().strip()
+    if current and current != getattr(sw, "_autoExportName", None):
+        return
+    name = (stem or "dataset") + "_export"
+    sw._autoExportName = name
+    sw.ExpFilename.setText(name)
+
+
 def refreshExportNotes(self):
     """Redo the export summary (e.g. after the scan step was edited)."""
     if self.D is not None and self.Data is not None:

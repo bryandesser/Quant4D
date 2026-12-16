@@ -366,6 +366,63 @@ def _unitInside(line_edit, text: str) -> None:
     line_edit.setTextMargins(0, 0, label.sizeHint().width() + 8, 0)
 
 
+def _windowSizePage(sw, space: str) -> None:
+    """Lay out one page of Settings > Windows > Window size and orientation as the MATLAB app does:
+    the axis buttons (square, faint accent while ticked) and the rotation, then W and H with Set and
+    Set all, then the scale bar and grouping, then the scale (diffraction) or scan step (real space)."""
+    grid = sw.DfrnWindowGrid if space == "Dfrn" else sw.RealWindowGrid
+    if getattr(grid, "_matlabLayout", False):
+        return
+    while grid.count():                                  # empty the grid (the widgets stay on the page)
+        item = grid.takeAt(0)
+        inner = item.layout() if item is not None else None
+        if inner is not None:
+            while inner.count():
+                inner.takeAt(0)
+            inner.setParent(None)
+
+    def line(*items):
+        box = qtw.QHBoxLayout()
+        box.setSpacing(4)
+        for item in items:
+            if item is None:
+                box.addStretch(1)
+            else:
+                box.addWidget(item)
+        return box
+
+    buttons = [getattr(sw, name) for name in (f"Show{space}Axes", f"RvsX{space}", f"RvsY{space}")]
+    for button in buttons:                  # square (icons.sizeSquareButtons), faint accent while ticked
+        button.setProperty("role", "state")
+        button.style().unpolish(button)
+        button.style().polish(button)
+    grid.addLayout(line(None, *buttons, None, getattr(sw, f"Rot{space}"), None), 0, 0, 1, 6)
+
+    set_one, set_all = getattr(sw, f"WdwSet{space}"), getattr(sw, f"WdwSetAll{space}")
+    set_all.setText("Set all")
+    set_all.setToolTip("Set every " + ("diffraction" if space == "Dfrn" else "real-space") + " window to this size")
+    for button in (set_one, set_all):         # just wide enough for their text
+        button.setMinimumWidth(0)
+        button.setFixedWidth(button.fontMetrics().horizontalAdvance(button.text()) + 20)
+    for box in (getattr(sw, f"WdwW{space}"), getattr(sw, f"WdwH{space}")):
+        box.setMinimumWidth(64)
+        box.setSizePolicy(qtw.QSizePolicy.Policy.Preferred, qtw.QSizePolicy.Policy.Fixed)
+    for name in (f"WdwW{space}Label", f"WdwH{space}Label"):
+        getattr(sw, name).setMaximumWidth(16777215)
+    grid.addLayout(line(getattr(sw, f"WdwW{space}Label"), getattr(sw, f"WdwW{space}"),
+                        getattr(sw, f"WdwH{space}Label"), getattr(sw, f"WdwH{space}"),
+                        None, set_one, set_all), 1, 0, 1, 6)
+
+    grid.addWidget(getattr(sw, f"ScaleBar{space}"), 2, 0, 1, 3)
+    grid.addWidget(getattr(sw, f"Group{space}"), 2, 3, 1, 3)
+    label, value, units = ((sw.DfScaleLabel, sw.DfScale, sw.DfScaleUnits) if space == "Dfrn"
+                           else (sw.RsStepLabel, sw.RsStep, sw.RsUnits))
+    grid.addWidget(label, 3, 0, 1, 2)
+    grid.addWidget(value, 3, 2, 1, 2)
+    grid.addWidget(units, 3, 4, 1, 2)
+    grid._matlabLayout = True
+
+
 def startupFcn(self):
     from .guiClass import ImageWindow, SettingsWindow, SaveWindow, ImportWindow
 
@@ -801,6 +858,10 @@ def startupFcn(self):
 
     # populate all of the dropdowns
     populateDropdowns(self)
+
+    # Settings > Windows > Window size and orientation: laid out as in MATLAB
+    for space in ("Dfrn", "Real"):
+        _windowSizePage(self.SettingsWindow, space)
 
     # create other UI windows and Image figures
     createImageWindows(self)

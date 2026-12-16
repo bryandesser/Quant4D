@@ -313,6 +313,7 @@ class ImageWindow(qtw.QMainWindow):
         self.gamma = 1           # gamma value
         self.vecField = 0        # vector field display logical
         self.isShown = False     # help with hiding/showing groups of windows
+        self.userShown = None    # shown (True) or closed (False) by the user; None: the mode decides
         self.Image = None        # actual image data will be stored here; displayed data is modified by brightness/contrast/gamma
 
         # set defaul vector color for overlays
@@ -340,7 +341,7 @@ class ImageWindow(qtw.QMainWindow):
 
         # add custom keyboard shortcuts
         self.shortcut = qtw.QShortcut(qtg.QKeySequence("Ctrl+W"), self)
-        self.shortcut.activated.connect(lambda: self.hide())
+        self.shortcut.activated.connect(self._closeByUser)
 
         # activate native keyboard shortcuts
         self.canvas.mpl_connect('key_press_event', self.on_key_press)
@@ -366,8 +367,14 @@ class ImageWindow(qtw.QMainWindow):
             self._syncMenuAction(False)
         return super().hideEvent(a0)
 
+    def _closeByUser(self) -> None:
+        self.userShown = False
+        self.hide()
+
     # change closeEvent behavior to hide rather than close window
     def closeEvent(self, a0: qtg.QCloseEvent) -> None:
+        if a0 is not None and a0.spontaneous():         # the window's close button: the user's choice
+            self.userShown = False
         self.hide()
         self.isShown = False
         a0.ignore()

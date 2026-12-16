@@ -19,8 +19,8 @@ __all__ = ["ICONS", "FORM_ICON", "SQUARE_BUTTON", "TOOLBAR_ICON", "icon", "colou
 
 FORM_ICON = 18          # px, icons inside forms
 SQUARE_BUTTON = 30      # px, an icon-only button in a form (width and height)
-LARGE_ICON = 24         # px, the Custom Detectors mask types: detailed glyphs, hard to read smaller
-LARGE_BUTTON = 34
+LARGE_ICON = 22         # px, the Custom Detectors mask types: detailed glyphs, hard to read smaller
+LARGE_BUTTON = 32
 LARGE = ("CDNewCircle", "CDNewGrid", "CDNewGridNoCenter", "CDNewBandpass", "CDNewWedge", "CDNewPolygon",
          "CDNewFromFile", "CDNewMath")
 TOOLBAR_ICON = 20       # px, the main window's toolbar

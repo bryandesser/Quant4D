@@ -108,15 +108,18 @@ def detectorModeCallbacks(self):
         else:
             self.SettingsWindow.DispImage.clear()
             for itemText, itemID, itemType in zip(self.G.ImgName, self.G.ImgID, self.G.ImgType):
+                self.Fig[itemID].setWindowTitle(re.sub('DPC', 'CoM', itemText))      # CoM outside DPC mode
                 if "CoM" not in itemType:
                     self.SettingsWindow.DispImage.addItem(itemText, itemID)  # drop down items
                 else:
                     self.Fig[itemID].hide()  # Image windows
+            for btn in self.G.CoM_btns:
+                btn.setText(re.sub('DPC', 'CoM', btn.text()))
 
         # Show primary diffraction/real-space image when mode changes unless in Preview mode
         if dmod and dmod != "PrvwMod":      # (no mode at all, index -1: nothing to show)
-            self.Fig.Dfrn.show()
-            self.Fig.Real.show()
+            showModeWindow(self, "Dfrn", True, draw=False)      # unless the user closed them
+            showModeWindow(self, "Real", True, draw=False)
         else:
             self.Fig.Dfrn.hide()
             self.Fig.Real.hide()
@@ -222,16 +225,16 @@ def detectorModeCallbacks(self):
             self.comControls.setVisible(True)
             annularDetectorCallbacks(self)  # first visit per dataset: also AutoCurl
             plotImage(self, 'ColorWheel')  # Plot ColorWheel #TODO
-            # the phase/magnitude image and iCoM/dCoM always come up (even if hidden earlier); the
-            # others are a click away on Settings > Windows, which is brought forward
-            from .window_manager import showImageContent  # noqa: E402
-            for id in reversed(COM_WINDOWS):      # staggered behind Real: the nearer ones on top
-                self.Fig[id].show()
-                showImageContent(self, id)
+            # iCoM and dCoM come up with the real-space image, and any CoM/DPC window keeps the state
+            # the user gave it by hand; the others are a click away on Settings > Windows, which is
+            # brought forward
+            com_ids = [id for id, typ in zip(self.G.ImgID, self.G.ImgType) if typ == "CoM"]
+            for id in reversed(com_ids):            # staggered behind Real: the nearer ones on top
+                showModeWindow(self, id, id in COM_WINDOWS)
             # the real-space image comes up last, on top of the other real-space windows
-            self.Fig.Real.show()
-            self.Fig.Real.raise_()
-            self.Fig.Real.activateWindow()
+            if self.Fig.Real.isVisible():
+                self.Fig.Real.raise_()
+                self.Fig.Real.activateWindow()
             self.SettingsWindow.SettingsTabGroup.setCurrentWidget(self.SettingsWindow.WindowsTab)
         case "VrApMod":  # 'Virtual Aperture'
             self.DfrnDetrTabGroup.setCurrentIndex(3)
@@ -241,14 +244,32 @@ def detectorModeCallbacks(self):
             customDetectorCallbacks(self, source=self.DetrMode)
             from .customDetectorCallbacks import syncMathTab  # noqa: E402
             syncMathTab(self)                   # the Math tab, if there is a Math mask
-            self.Fig.DfrnMask.activateWindow()
+            # the diffraction and real-space images (above); the masks only if the user opened them
+            showModeWindow(self, "DfrnMask", False)
+            showModeWindow(self, "RealMask", False)
 
     enableWindows(self, True)
 
 
 _SENDER = object()
 
-COM_WINDOWS = ("CoMPhMag", "iCoM", "dCoM")       # shown on entering CoM/DPC mode
+COM_WINDOWS = ("iCoM", "dCoM")       # shown on entering CoM/DPC mode (with the real-space image)
+
+
+def showModeWindow(self, id, default: bool, draw: bool = True) -> None:
+    """Show or hide image window *id* on entering a detector mode: as the user last left it by hand
+    (``userShown``, see ``ImageWindow``), otherwise *default*."""
+    from .window_manager import showImageContent  # noqa: E402
+    fig = self.Fig[id]
+    choice = getattr(fig, "userShown", None)
+    shown = default if choice is None else choice
+    if shown:
+        if not fig.isVisible():
+            fig.show()
+        if draw:
+            showImageContent(self, id)
+    else:
+        fig.hide()
 
 
 def syncCoMActions(self) -> None:
@@ -311,11 +332,16 @@ def syncModeControls(self) -> None:
     com = dmod in ("CoMMod", "DPCMod")
     for btn in self.G.CoM_btns:
         btn.setEnabled(com)
-    if com:                         # the Settings window names the images as the mode does (like its buttons)
-        sw = self.SettingsWindow
-        dpc = dmod == "DPCMod"
-        sw.ShowWdwCoMLabel.setText("DPC" if dpc else "Center of Mass")
-        sw.BandpassFilterBox.setTitle("iDPC / dDPC bandpass filter" if dpc else "iCoM / dCoM bandpass filter")
+    # the Settings window names the images as the mode does (like its buttons): DPC in DPC mode,
+    # CoM / Center of Mass in every other mode
+    sw = self.SettingsWindow
+    dpc = dmod == "DPCMod"
+    sw.ShowWdwCoMLabel.setText("DPC" if dpc else "Center of Mass")
+    sw.BandpassFilterBox.setTitle("iDPC / dDPC bandpass filter" if dpc else "iCoM / dCoM bandpass filter")
+    # Save Images: the annular detector angles go into file names only in Annular/CoM/DPC modes
+    annular = dmod in ("AnnMod", "CoMMod", "DPCMod")
+    for box in (self.SaveWindow.SavePrfxRi, self.SaveWindow.SavePrfxRo):
+        box.setEnabled(annular)
     syncCoMActions(self)
     self.SettingsWindow.BandpassFilterBox.setEnabled(com)
     from .plotting import updateVecFieldUI  # noqa: E402

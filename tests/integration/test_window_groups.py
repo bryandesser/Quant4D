@@ -137,8 +137,9 @@ def test_ungroup_floats_everything_back(win, qapp):
 def test_mode_changes_add_and_remove_tabs(win, qapp):
     group = _group(win, qapp)
     set_mode(win, qapp, "CoMMod")
-    for id in ("CoMPhMag", "iCoM", "dCoM"):
+    for id in ("iCoM", "dCoM"):
         assert id in _tabs(group), id
+    assert "CoMPhMag" not in _tabs(group)
     set_mode(win, qapp, "AnnMod")
     assert not any(id in _tabs(group) for id in ("CoMPhMag", "iCoM", "dCoM"))
 

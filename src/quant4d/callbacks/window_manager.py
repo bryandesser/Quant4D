@@ -114,7 +114,7 @@ def modeWindowIds(self) -> list:
 def showAllWindows(self):
     """Window > Show All Windows: every window of the current mode (shown and drawn)."""
     for ii in modeWindowIds(self):
-        setWindowShown(self, ii, True)
+        setWindowShown(self, ii, True, by_user=False)       # all at once: not a choice per window
     self.actionShow_All_Windows.setChecked(True)
     self.actionHide_All_Windows.setChecked(False)
     self.activateWindow()
@@ -179,9 +179,12 @@ def setPreviewTabs(self, preview: bool) -> None:
                                                not preview)
 
 
-def setWindowShown(self, id, shown: bool) -> None:
-    """Show (and draw) or hide one image window, e.g. from the Window menu."""
+def setWindowShown(self, id, shown: bool, by_user: bool = True) -> None:
+    """Show (and draw) or hide one image window, e.g. from the Window menu (the user's choice:
+    mode changes keep it, see ``detector.showModeWindow``)."""
     fig = self.Fig[id]
+    if by_user:
+        fig.userShown = bool(shown)
     if shown:
         fig.show()
         fig.activateWindow()
@@ -194,6 +197,7 @@ def showWindowCallbacks(self):
     id = self.SettingsWindow.DispImage.currentData()
     match self.sender():
         case self.SettingsWindow.ShowImageWdw:  # Show selected image
+            self.Fig[id].userShown = True
             self.Fig[id].show()
             self.Fig[id].activateWindow()
             showImageContent(self, id)
@@ -201,12 +205,14 @@ def showWindowCallbacks(self):
             button = self.sender()
             id = button.accessibleName()
             if button.isCheckable() and id in self.G.ImgID and self.Fig[id].isVisible():
+                self.Fig[id].userShown = False
                 self.Fig[id].hide()                         # a second click closes the window
                 button.setChecked(False)
                 return
             if button.isCheckable():
                 button.setChecked(id in self.G.ImgID)      # unavailable in this mode: stays unticked
             if id in self.G.ImgID:
+                self.Fig[id].userShown = True
                 self.Fig[id].show()
                 self.Fig[id].activateWindow()
                 showImageContent(self, id)

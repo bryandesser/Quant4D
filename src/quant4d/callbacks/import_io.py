@@ -1065,6 +1065,8 @@ def importData(self):
         self.setWindowTitle(self.fileName)
         self.SaveWindow.SaveDir.setText(self.fileDir)
         self.SaveWindow.SaveImgPrefix.setText(self.fileName.replace(self.fileExt, "") + "_")
+        from .save_export import prefillExportName  # noqa: E402
+        prefillExportName(self, self.fileName.replace(self.fileExt, ""))
 
         # TODO
         # if self.T.fileKind == "medipix":

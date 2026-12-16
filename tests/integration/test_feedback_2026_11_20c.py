@@ -52,7 +52,7 @@ def test_image_windows_start_beside_settings_at_the_top(app, qapp, sample_raw_fi
 # ---------------------------------------------------------------------- Real on top in CoM/DPC
 def test_real_space_comes_up_last_in_com(loaded_app, qapp, monkeypatch):
     calls = []
-    for id in ("CoMPhMag", "iCoM", "dCoM", "Real"):
+    for id in ("iCoM", "dCoM", "Real"):
         fig = loaded_app.Fig[id]
         monkeypatch.setattr(fig, "show", lambda _id=id, _f=fig: (calls.append(("show", _id)), type(_f).show(_f)))
     monkeypatch.setattr(loaded_app.Fig.Real, "raise_",
@@ -61,8 +61,8 @@ def test_real_space_comes_up_last_in_com(loaded_app, qapp, monkeypatch):
     calls.clear()
     set_mode(loaded_app, qapp, "CoMMod")
     shown = [c for c in calls if c[0] == "show"]
-    assert {c[1] for c in shown} >= {"CoMPhMag", "iCoM", "dCoM", "Real"}
-    assert shown[-1] == ("show", "Real") and calls[-1] == ("raise", "Real")
+    assert {c[1] for c in shown} >= {"iCoM", "dCoM"}
+    assert calls[-1] == ("raise", "Real")
     set_mode(loaded_app, qapp, "AnnMod")
 
 

@@ -345,13 +345,7 @@ def matchWindowTabs(self) -> None:
         return out
 
     def match(a, b):
-        if isinstance(a, QLayout):                      # a nested layout (the W / H fields): pair by index
-            for i in range(min(a.count(), b.count())):
-                ia, ib = a.itemAt(i), b.itemAt(i)
-                wa = ia.widget() if ia is not None else None
-                wb = ib.widget() if ib is not None else None
-                if wa is not None and wb is not None:
-                    match(wa, wb)
+        if isinstance(a, QLayout):      # a row built alike on both pages (startup._windowSizePage)
             return
         if a.sizePolicy().horizontalPolicy() == QSizePolicy.Fixed:     # the axis buttons: already alike
             return

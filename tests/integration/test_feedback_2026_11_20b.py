@@ -120,7 +120,7 @@ def test_settings_minimum_height(app):
 def test_windows_tabs_alike(app):
     sw = app.SettingsWindow
     for a, b in (("DfScaleLabel", "RsStepLabel"), ("DfScale", "RsStep"), ("DfScaleUnits", "RsUnits"),
-                 ("ScaleBarDfrn", "ScaleBarReal"), ("RotDfrn", "RotReal")):
+                 ("ScaleBarDfrn", "ScaleBarReal")):
         ga, gb = sw.DfrnWindowGrid, sw.RealWindowGrid
         pa = ga.getItemPosition(ga.indexOf(getattr(sw, a)))
         pb = gb.getItemPosition(gb.indexOf(getattr(sw, b)))
@@ -154,7 +154,8 @@ class TestComEntry:
             fresh.Fig[id].hide()
         set_mode(fresh, qapp, "AnnMod")
         set_mode(fresh, qapp, "CoMMod")
-        assert all(fresh.Fig[id].isVisible() for id in ("CoMPhMag", "iCoM", "dCoM"))
+        assert all(fresh.Fig[id].isVisible() for id in ("iCoM", "dCoM", "Real"))    # hidden by code, not the user
+        assert not fresh.Fig.CoMPhMag.isVisible()
         assert fresh.SettingsWindow.SettingsTabGroup.currentWidget() is fresh.SettingsWindow.WindowsTab
 
 

@@ -238,7 +238,7 @@
        </item>
        <item row="3" column="0" colspan="4">
         <layout class="QHBoxLayout" name="ExportRangeGrid">
-         <item>
+         <item alignment="Qt::AlignTop">
           <widget class="QGroupBox" name="ExpPxPart">
            <property name="title">
             <string>Diffraction partial export</string>
@@ -266,7 +266,7 @@
                </size>
               </property>
               <property name="text">
-               <string>x1</string>
+               <string>x₀</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -345,7 +345,7 @@
                </size>
               </property>
               <property name="text">
-               <string>y1</string>
+               <string>y₀</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -372,7 +372,7 @@
            </layout>
           </widget>
          </item>
-         <item>
+         <item alignment="Qt::AlignTop">
           <widget class="QGroupBox" name="ExpFrPart">
            <property name="title">
             <string>Real-space partial export</string>
@@ -453,7 +453,7 @@
                </size>
               </property>
               <property name="text">
-               <string>y1</string>
+               <string>y₀</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -476,7 +476,7 @@
                </size>
               </property>
               <property name="text">
-               <string>x1</string>
+               <string>x₀</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -511,7 +511,7 @@
      <item>
       <widget class="QLineEdit" name="SaveDir">
        <property name="text">
-        <string>/path/to/dataset</string>
+        <string>/path/to/folder</string>
        </property>
       </widget>
      </item>

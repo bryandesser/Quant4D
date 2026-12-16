@@ -161,6 +161,8 @@ def loadDataCube(self, data, name: str = "py4DSTEM DataCube", calibration: Optio
     self.setWindowTitle(d.fileName or name)
     self.SaveWindow.SaveDir.setText(d.fileDir.rstrip(os.sep) or os.getcwd())
     self.SaveWindow.SaveImgPrefix.setText(stem + "_")
+    from .save_export import prefillExportName  # noqa: E402
+    prefillExportName(self, stem)
 
     flat = arr.reshape(ny * nx, py * px)
     self.Data = np.array(flat, order="C", copy=True) if copy else np.ascontiguousarray(flat)

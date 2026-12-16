@@ -129,6 +129,10 @@ def connectCustomDetector(self):
     for name, tip in tips.items():
         getattr(self, name).setToolTip(tip)
 
+    # narrow enough for the panel: no horizontal scroll bar (the tables and lists shrink instead)
+    self.CDNewMaskHGrid.setSpacing(2)
+    self.CDScrollArea.setHorizontalScrollBarPolicy(qtc.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+
     for name in ("CDNewCircle", "CDNewGrid", "CDNewGridNoCenter", "CDNewBandpass", "CDNewWedge", "CDNewPolygon",
                  "CDNewFromFile", "CDNewMath", "CDDelMask", "CDDuplicate", "CDColor", "CDRotCCW", "CDRotCW", "CDFlipHorz",
                  "CDFlipVert", "CDTranspose"):

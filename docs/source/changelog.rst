@@ -30,6 +30,24 @@ Keyboard shortcuts, menu wording and several layouts now match the MATLAB versio
   has a line profile (selected or not); Ctrl with the same keys still zooms.
 - **Faster point ROI drag:** only the windows that are shown are repainted
   while it moves (about four times faster with all windows open).
+- **Windows each mode opens.**  Center of Mass and DPC open the real-space,
+  iCoM and dCoM images (no longer the phase/magnitude image); Custom Detectors
+  opens the diffraction and real-space images (not the masks).  A window you
+  showed or closed by hand (Window menu, Settings > Windows, its close button
+  or Ctrl+W) stays that way when the mode changes.  Outside DPC mode the
+  windows, buttons and labels say CoM / Center of Mass again.
+- **Settings > Windows > Window size and orientation** is laid out as in MATLAB:
+  the axis buttons (square, a faint green background while on) and the
+  rotation, then W, H, **Set** and **Set all**, then the scale bar and tabs, then
+  the scale or scan step.
+- **Virtual aperture:** **Rotational symmetry** is left aligned.
+- **Export Dataset:** the file name starts as ``<dataset>_export`` (a name you
+  type is kept); the starts are labelled x₀, y₀; the rows of the diffraction
+  and real-space boxes line up.
+- **Save Images:** the annular angle boxes (Inner, Outer) are available only
+  in Annular, CoM and DPC modes, where they apply.
+- **Custom Detectors:** narrower mask buttons, so the page has no horizontal
+  scroll bar.
 
 - **Window shortcuts Ctrl+3 to Ctrl+9** follow the MATLAB order: CoM X, CoM Y,
   iCoM, dCoM, \|CoM\| φ, \|CoM\|, CoM φ.  The Center of Mass menu and the Settings >
