@@ -139,6 +139,16 @@ jobs:
       - name: Install quant4d + test dependencies
         run: pip install -e . --config-settings editable_mode=compat && pip install pytest pytest-qt pytest-cov pytest-mock tifffile h5py
 
+      # The Python 3.11 jobs measure coverage, so they also install the optional extras: without them the
+      # py4DSTEM bridge/notebook API tests and the torch backend tests are skipped and show as uncovered.
+      # torch is the CPU build (CUDA paths run on the self-hosted GPU runner).
+      - name: Install optional extras for coverage (py4DSTEM, CPU torch)
+        if: matrix.python-version == '3.11'
+        shell: bash
+        run: |
+          pip install -e ".[py4dstem]" --config-settings editable_mode=compat
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+
       - name: Run test suite (Linux)
         if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum pytest -m "not gpu" --junitxml=test-results-${{ matrix.os }}-py${{ matrix.python-version }}.xml
@@ -154,12 +164,13 @@ jobs:
           name: test-results-${{ matrix.os }}-py${{ matrix.python-version }}
           path: test-results-*.xml
 
+      # Linux and Windows both upload; Codecov merges them and shows each under its own flag
       - name: Upload coverage report
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+        if: matrix.python-version == '3.11'
         uses: codecov/codecov-action@v7
         with:
           files: coverage.xml
-          flags: python
+          flags: ${{ runner.os == 'Windows' && 'windows' || 'linux' }}
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 

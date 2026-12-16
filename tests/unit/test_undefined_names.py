@@ -14,7 +14,7 @@ import symtable
 import pytest
 
 _SRC = pathlib.Path(__file__).resolve().parents[2] / "src"
-_SKIP = {"quant4d.callbacks.moveHist"}          # deliberately raises ImportError (deprecated stub)
+_SKIP: set[str] = set()
 _MODULES = sorted(
     ".".join(p.relative_to(_SRC).with_suffix("").parts)
     for pkg in ("callbacks", "annotationsClasses")
