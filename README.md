@@ -4,6 +4,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24416072.svg)](https://doi.org/10.5281/zenodo.24416072)
 [![Publish to PyPI](https://github.com/bryandesser/Quant4D/actions/workflows/publish.yml/badge.svg)](https://github.com/bryandesser/Quant4D/actions/workflows/publish.yml)
 [![CI](https://github.com/bryandesser/Quant4D/actions/workflows/ci.yml/badge.svg)](https://github.com/bryandesser/Quant4D/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/bryandesser/Quant4D/graph/badge.svg)](https://codecov.io/gh/bryandesser/Quant4D)
 
 
 A Python GUI application for quantitative 4D-STEM data visualisation and analysis, ported from the original MATLAB [Quant4D](https://github.com/bryandesser/Quant4D_matlab) application.

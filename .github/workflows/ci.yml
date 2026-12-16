@@ -159,6 +159,8 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           files: coverage.xml
+          flags: python
+          token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
   # GPU tests run only on pushes to main, on a self-hosted runner with CUDA.
