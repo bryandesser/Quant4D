@@ -31,7 +31,7 @@ def _items(app):
 
 
 def test_detected_gpus_are_listed_and_largest_selected(fake_cuda, app):
-    assert _items(app) == [("Small GPU", 0), ("Big GPU", 1), ("GPU off", None)]
+    assert _items(app) == [("Small GPU 4.0 GiB", 0), ("Big GPU 8.0 GiB", 1), ("GPU off", None)]
     assert app.ImportWindow.ImpGPU.currentData() == 1
     assert type(app.ImportWindow.ImpGPU.currentData()) is int
 
@@ -42,7 +42,6 @@ def test_memory_note_never_switches_the_gpu_off(fake_cuda, app, qapp, sample_raw
     app.ShowImportWdw.trigger()
     iw.ImpFilePath.setText(str(sample_raw_file))
     iw.ImpFilePath.editingFinished.emit()
-    iw.CustomButton.click()
     iw.ImpDataType.setCurrentIndex(iw.ImpDataType.findData("f4"))
     for name, val in (("DNPxX", DET_X), ("DNPxY", DET_Y), ("DNFrX", SCAN_X), ("DNFrY", SCAN_Y)):
         getattr(iw, name).setValue(val)

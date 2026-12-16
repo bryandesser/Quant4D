@@ -35,7 +35,7 @@ def _open(win, qapp, path):
     iw.ImpFilePath.setText(str(path))
     iw.ImpFilePath.editingFinished.emit()
     qapp.processEvents()
-    assert iw.HDF5Button.isChecked()
+    assert win.T.fileKind == "hdf5"
     return iw
 
 
@@ -123,7 +123,7 @@ def test_plain_hdf5_is_unchanged(app, qapp, sample_hdf5_file):
     assert "py4DSTEM" not in iw.ImpFileMetaNotes.toPlainText()
     _import(app, qapp, (SCAN_X * SCAN_Y, DET_X * DET_Y))
     assert app.D.Calib is None
-    assert app.Alpha.value() == pytest.approx(12)              # the default angle
+    assert app.Alpha.value() == pytest.approx(1)              # the default angle
 
 
 def test_other_dataset_of_the_file_is_not_calibrated(app, qapp, emd_file):

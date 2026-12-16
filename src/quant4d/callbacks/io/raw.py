@@ -20,7 +20,7 @@ from .export import Region, _iter_blocks, exported_shape
 #: Size of the blocks read from the file when importing a whole dataset, in bytes.
 IMPORT_CHUNK_BYTES = 64 * 1024 ** 2
 
-__all__ = ["frame_record_dtype", "open_frames", "read_frames", "float_type_for", "memory_type_for"]
+__all__ = ["frame_record_dtype", "open_frames", "open_frames_ordered", "read_frames", "float_type_for", "memory_type_for"]
 
 
 def frame_record_dtype(dtype, n_pixels: int, header: int = 0, footer: int = 0,
@@ -36,6 +36,31 @@ def open_frames(path: str, offset: int, n_frames: int, n_pixels: int, dtype,
     """Memory-map the frames of a file as a read-only ``(n_frames, n_pixels)`` array (no data is read)."""
     rec = frame_record_dtype(dtype, n_pixels, header, footer, byte_order)
     return np.memmap(path, dtype=rec, mode="r", offset=offset, shape=(n_frames,))["data"]
+
+
+def open_frames_ordered(path: str, offset: int, scan: tuple[int, int], detector: tuple[int, int], dtype,
+                        header: int = 0, footer: int = 0, byte_order: str = "l", order: str = "kr"):
+    """Like :func:`open_frames`, for a file whose axes are stored in *order* (see :mod:`.axis_order`).
+
+    *scan* is (nx, ny) and *detector* (px, py), as the sizes of the dataset (not of the file's
+    slowest or fastest axis).  A frame header and footer exist only in the frame-by-frame orders
+    (``kr``, ``kr_inv``); with ``rk`` or ``rk_inv`` every pixel of every frame is interleaved with
+    the others, so there is nowhere for them to be.
+    """
+    from .axis_order import OrderedFrames, check_order, disk_shape, to_canonical
+    check_order(order)
+    n_frames, n_pixels = scan[0] * scan[1], detector[0] * detector[1]
+    if order == "kr":
+        return open_frames(path, offset, n_frames, n_pixels, dtype, header, footer, byte_order)
+    if order == "kr_inv":                # frames still follow each other, in the other pixel and scan order
+        frames = open_frames(path, offset, n_frames, n_pixels, dtype, header, footer, byte_order)
+        return OrderedFrames(to_canonical(frames.reshape(disk_shape(order, scan, detector)), order))
+    if header or footer:
+        raise ValueError("a frame header or footer needs frames stored one after the other: "
+                         "use the (kx ky rx ry) or (ky kx ry rx) axis ordering")
+    rec = frame_record_dtype(dtype, 1, 0, 0, byte_order)["data"].base       # the element type, with its byte order
+    flat = np.memmap(path, dtype=rec, mode="r", offset=offset, shape=(n_frames * n_pixels,))
+    return OrderedFrames(to_canonical(flat.reshape(disk_shape(order, scan, detector)), order))
 
 
 def float_type_for(dtype) -> np.dtype:

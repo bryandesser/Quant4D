@@ -73,7 +73,6 @@ def test_swap_byte_order_lazy(app, qapp, sample_raw_file, synthetic_data, monkey
     app.ShowImportWdw.trigger()
     iw.ImpFilePath.setText(str(sample_raw_file))
     iw.ImpFilePath.editingFinished.emit()
-    iw.CustomButton.click()
     qapp.processEvents()
     iw.ImpDataType.setCurrentIndex(iw.ImpDataType.findData("f4"))
     for name, val in (("DNPxX", DET_X), ("DNPxY", DET_Y), ("DNFrX", SCAN_X), ("DNFrY", SCAN_Y)):

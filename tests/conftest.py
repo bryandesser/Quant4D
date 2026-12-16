@@ -98,7 +98,6 @@ def open_for_preview(win, qapp, path, nfx=SCAN_X, nfy=SCAN_Y, npx=DET_X, npy=DET
     win.ShowImportWdw.trigger()
     iw.ImpFilePath.setText(str(path))
     iw.ImpFilePath.editingFinished.emit()
-    iw.CustomButton.click()
     qapp.processEvents()
     iw.ImpDataType.setCurrentIndex(iw.ImpDataType.findData(dtype))
     for name in ("DataOffset", "FrHead", "FrFoot"):
@@ -115,7 +114,6 @@ def import_raw(win, qapp, path, nfx, nfy, npx, npy, dtype="f4"):
     win.ShowImportWdw.trigger()
     iw.ImpFilePath.setText(str(path))
     iw.ImpFilePath.editingFinished.emit()      # as if typed: runs importSelectFile as a slot
-    iw.CustomButton.click()
     qapp.processEvents()
     iw.ImpDataType.setCurrentIndex(iw.ImpDataType.findData(dtype))
     for name in ("DataOffset", "FrHead", "FrFoot"):

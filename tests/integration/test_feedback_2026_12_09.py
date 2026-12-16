@@ -610,7 +610,7 @@ def test_raw_name_dims_are_read_for_non_empad_files(app, qapp, tmp_path, synthet
     iw.ImpFilePath.setText(str(path))
     iw.ImpFilePath.editingFinished.emit()
     qapp.processEvents()
-    assert iw.CustomButton.isChecked()
+    assert app.T.fileKind == "custom"
     assert (iw.DNPxX.value(), iw.DNPxY.value(), iw.DNFrX.value(), iw.DNFrY.value()) == (DET_X, DET_Y, SCAN_X, SCAN_Y)
 
 
@@ -622,7 +622,7 @@ def test_empad_raw_still_recognised(app, qapp, tmp_path):
     iw.ImpFilePath.setText(str(path))
     iw.ImpFilePath.editingFinished.emit()
     qapp.processEvents()
-    assert iw.EMPADButton.isChecked()
+    assert app.T.fileKind == "empad"
     assert (iw.DNPxX.value(), iw.DNPxY.value(), iw.DNFrX.value(), iw.DNFrY.value()) == (128, 128, 4, 2)
 
 

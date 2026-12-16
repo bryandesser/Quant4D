@@ -45,9 +45,10 @@ def chunk_cache_bytes(shape, chunks, itemsize: int) -> int:
     return min(need, MAX_CHUNK_CACHE) if need > 1024 ** 2 else 0
 
 
-def open_frames_h5(path: str, name: str) -> "H5Frames":
+def open_frames_h5(path: str, name: str, order: str = "kr") -> "H5Frames":
     """Open dataset *name* of the HDF5 file *path* for reading frames, with a chunk cache large enough
-    for one scan row of chunks (:func:`chunk_cache_bytes`).  Close it with :meth:`H5Frames.close`."""
+    for one scan row of chunks (:func:`chunk_cache_bytes`).  *order* is the dataset's axis order
+    (see :mod:`.axis_order`).  Close it with :meth:`H5Frames.close`."""
     import h5py
     with h5py.File(path, "r") as f:
         ds = f[name]
@@ -58,7 +59,7 @@ def open_frames_h5(path: str, name: str) -> "H5Frames":
         f = h5py.File(path, "r", rdcc_nbytes=cache, rdcc_nslots=100_003, rdcc_w0=1.0)
     else:
         f = h5py.File(path, "r")
-    return H5Frames(f[name])
+    return H5Frames(f[name], order)
 
 
 def dims4(shape: tuple[int, ...]) -> tuple[int, int, int, int]:
@@ -80,10 +81,13 @@ class H5Frames:
     for) come from a single hyperslab read.
     """
 
-    def __init__(self, dataset: Any):
+    def __init__(self, dataset: Any, order: str = "kr"):
+        from .axis_order import DISK_AXES, canonical_dims
         self.ds = dataset
-        ny, nx, py, px = dims4(dataset.shape)
-        self.scan_shape = tuple(int(s) for s in dataset.shape[:-2]) or (1,)
+        self.order = order if dataset.ndim == 4 else "kr"     # only a 4-D dataset has axes to reorder
+        self._axes = DISK_AXES[self.order]
+        ny, nx, py, px = canonical_dims(dataset.shape, self.order)
+        self.scan_shape = (ny, nx) if dataset.ndim == 4 else (tuple(int(s) for s in dataset.shape[:-2]) or (1,))
         self.shape = (ny * nx, py * px)
         self.dtype = np.dtype(dataset.dtype)
         self._pattern = (py, px)
@@ -105,12 +109,30 @@ class H5Frames:
             return self._read(np.arange(*idx.indices(self.shape[0])))
         return self._read(np.asarray(idx, dtype=np.int64).ravel())
 
+    def _read_reordered(self, flat: np.ndarray) -> np.ndarray:
+        """Frames of a 4-D dataset stored in another axis order: one hyperslab per scan row."""
+        nx = self.scan_shape[-1]
+        py, px = self._pattern
+        ry, rx = np.divmod(flat, nx)
+        out = np.empty((flat.size, py, px), self.dtype)
+        for r in np.unique(ry):
+            sel = np.flatnonzero(ry == r)
+            cols = rx[sel]
+            lo, hi = int(cols.min()), int(cols.max()) + 1
+            key = tuple(int(r) if a == "ry" else slice(lo, hi) if a == "rx" else slice(None) for a in self._axes)
+            left = [a for a in self._axes if a != "ry"]
+            block = np.asarray(self.ds[key]).transpose([left.index(a) for a in ("rx", "ky", "kx")])
+            out[sel] = block[cols - lo]
+        return out.reshape(flat.size, -1)
+
     def _read(self, flat: np.ndarray) -> np.ndarray:
         n = self.shape[0]
         if flat.size == 0:
             return np.empty((0, self.shape[1]), self.dtype)
         if flat.min() < 0 or flat.max() >= n:
             raise IndexError(f"frame index out of range 0..{n - 1}")
+        if self.order != "kr":
+            return self._read_reordered(flat)
         if self.ds.ndim == 2:                        # a single pattern
             return np.repeat(np.asarray(self.ds[()]).reshape(1, -1), flat.size, axis=0)
         multi = np.unravel_index(flat, self.scan_shape)

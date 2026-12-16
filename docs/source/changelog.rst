@@ -4,7 +4,32 @@ Changelog
 Unreleased
 ----------
 
-Keyboard shortcuts and menu wording now match the MATLAB version.
+Keyboard shortcuts, menu wording and several layouts now match the MATLAB version.
+
+- **Import: axis ordering.**  A new **Axis ordering** list says how the file
+  stores its axes, fastest first: (kₓ kᵧ rₓ rᵧ) is the usual layout (the
+  pixels of one pattern, pattern after pattern); (kᵧ kₓ rᵧ rₓ), (rₓ rᵧ kₓ kᵧ) and
+  (rᵧ rₓ kᵧ kₓ) read files written the other ways, raw or HDF5.  Frame header and
+  footer apply only where frames are stored one after the other, and a
+  reordered dataset is read into memory (not mapped).
+- **Import: no file-type buttons.**  The type comes from the extension (and,
+  for ``.raw``, the size); offset, header, footer, data type and byte order stay
+  editable.  The size boxes are labelled kₓ, kᵧ, rₓ, rᵧ, the partial-import
+  starts x₀, y₀, "bytes" sits inside the offset box, headings are left aligned,
+  and a GPU is listed with its memory (``NVIDIA ... 8.0 GiB``).  The preview
+  frame starts at 0.
+- **Settings menu:** Calculation Policy is above Theme, a separator on each side.
+  The toolbar's Preferences button is a state button: a faint green background
+  while the Settings window is open, click again to close it.
+- **Alignment** starts at a convergence semi-angle of 1 mrad (it was 12).
+  The virtual aperture's mrad fields show three decimals.
+- **Ellipse ROI** starts as a circle (it can still be stretched).  **Polygon
+  ROI:** right-click its outline for **Add Vertex**, a vertex for **Delete
+  Vertex**.
+- **Line profile:** the bare + - = _ keys change the width whenever the window
+  has a line profile (selected or not); Ctrl with the same keys still zooms.
+- **Faster point ROI drag:** only the windows that are shown are repainted
+  while it moves (about four times faster with all windows open).
 
 - **Window shortcuts Ctrl+3 to Ctrl+9** follow the MATLAB order: CoM X, CoM Y,
   iCoM, dCoM, \|CoM\| φ, \|CoM\|, CoM φ.  The Center of Mass menu and the Settings >

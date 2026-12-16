@@ -124,12 +124,12 @@
               <widget class="QLabel" name="IFrX1Label">
                <property name="maximumSize">
                 <size>
-                 <width>20</width>
+                 <width>30</width>
                  <height>16777215</height>
                 </size>
                </property>
                <property name="text">
-                <string>x1</string>
+                <string>x₀</string>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -153,12 +153,12 @@
               <widget class="QLabel" name="IFrY1Label">
                <property name="maximumSize">
                 <size>
-                 <width>20</width>
+                 <width>30</width>
                  <height>16777215</height>
                 </size>
                </property>
                <property name="text">
-                <string>y1</string>
+                <string>y₀</string>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -251,7 +251,7 @@
              <string>Import options</string>
             </property>
             <property name="alignment">
-             <set>Qt::AlignCenter</set>
+             <set>Qt::AlignLeft|Qt::AlignVCenter</set>
             </property>
            </widget>
           </item>
@@ -290,7 +290,7 @@ p, li { white-space: pre-wrap; }
              <string>Import summary</string>
             </property>
             <property name="alignment">
-             <set>Qt::AlignCenter</set>
+             <set>Qt::AlignLeft|Qt::AlignVCenter</set>
             </property>
            </widget>
           </item>
@@ -331,12 +331,12 @@ p, li { white-space: pre-wrap; }
               <widget class="QLabel" name="IPxX1Label">
                <property name="maximumSize">
                 <size>
-                 <width>20</width>
+                 <width>30</width>
                  <height>16777215</height>
                 </size>
                </property>
                <property name="text">
-                <string>x1</string>
+                <string>x₀</string>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -388,12 +388,12 @@ p, li { white-space: pre-wrap; }
               <widget class="QLabel" name="IPxY1Label">
                <property name="maximumSize">
                 <size>
-                 <width>20</width>
+                 <width>30</width>
                  <height>16777215</height>
                 </size>
                </property>
                <property name="text">
-                <string>y1</string>
+                <string>y₀</string>
                </property>
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -579,133 +579,9 @@ p, li { white-space: pre-wrap; }
              <string>Dataset info</string>
             </property>
             <property name="alignment">
-             <set>Qt::AlignCenter</set>
+             <set>Qt::AlignLeft|Qt::AlignVCenter</set>
             </property>
            </widget>
-          </item>
-          <item>
-           <layout class="QGridLayout" name="ImpFileTypeButtonGrid">
-            <property name="spacing">
-             <number>4</number>
-            </property>
-            <item row="0" column="0">
-             <widget class="QPushButton" name="EMPADButton">
-              <property name="enabled">
-               <bool>true</bool>
-              </property>
-              <property name="text">
-               <string>EMPAD</string>
-              </property>
-              <property name="checkable">
-               <bool>true</bool>
-              </property>
-              <property name="checked">
-               <bool>true</bool>
-              </property>
-              <property name="autoExclusive">
-               <bool>true</bool>
-              </property>
-              <property name="role" stdset="0">
-               <string>segment</string>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1">
-             <widget class="QPushButton" name="MedipixButton">
-              <property name="enabled">
-               <bool>true</bool>
-              </property>
-              <property name="text">
-               <string>Medipix</string>
-              </property>
-              <property name="checkable">
-               <bool>true</bool>
-              </property>
-              <property name="autoExclusive">
-               <bool>true</bool>
-              </property>
-              <property name="role" stdset="0">
-               <string>segment</string>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="2">
-             <widget class="QPushButton" name="MRCButton">
-              <property name="enabled">
-               <bool>true</bool>
-              </property>
-              <property name="text">
-               <string>MRC</string>
-              </property>
-              <property name="checkable">
-               <bool>true</bool>
-              </property>
-              <property name="autoExclusive">
-               <bool>true</bool>
-              </property>
-              <property name="role" stdset="0">
-               <string>segment</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="0">
-             <widget class="QPushButton" name="DM34Button">
-              <property name="enabled">
-               <bool>true</bool>
-              </property>
-              <property name="text">
-               <string>DM3/4</string>
-              </property>
-              <property name="checkable">
-               <bool>true</bool>
-              </property>
-              <property name="autoExclusive">
-               <bool>true</bool>
-              </property>
-              <property name="role" stdset="0">
-               <string>segment</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="1">
-             <widget class="QPushButton" name="HDF5Button">
-              <property name="enabled">
-               <bool>true</bool>
-              </property>
-              <property name="text">
-               <string>HDF5</string>
-              </property>
-              <property name="checkable">
-               <bool>true</bool>
-              </property>
-              <property name="autoExclusive">
-               <bool>true</bool>
-              </property>
-              <property name="role" stdset="0">
-               <string>segment</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="2">
-             <widget class="QPushButton" name="CustomButton">
-              <property name="enabled">
-               <bool>true</bool>
-              </property>
-              <property name="text">
-               <string>Custom</string>
-              </property>
-              <property name="checkable">
-               <bool>true</bool>
-              </property>
-              <property name="autoExclusive">
-               <bool>true</bool>
-              </property>
-              <property name="role" stdset="0">
-               <string>segment</string>
-              </property>
-             </widget>
-            </item>
-           </layout>
           </item>
           <item>
            <layout class="QFormLayout" name="ImpDatasetStructGrid">
@@ -834,6 +710,32 @@ p, li { white-space: pre-wrap; }
              </widget>
             </item>
             <item row="6" column="0">
+             <widget class="QLabel" name="ImpAxisOrderLabel">
+              <property name="text">
+               <string>Axis ordering</string>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+              </property>
+              <property name="buddy">
+               <cstring>ImpAxisOrder</cstring>
+              </property>
+             </widget>
+            </item>
+            <item row="6" column="1">
+             <widget class="QComboBox" name="ImpAxisOrder">
+              <property name="minimumSize">
+               <size>
+                <width>0</width>
+                <height>24</height>
+               </size>
+              </property>
+              <property name="toolTip">
+               <string>The order of the axes in the file, fastest first: k is a pixel of the diffraction pattern (x across, y down), r a position in the scan.  The usual layout is (kx ky rx ry): the pixels of one pattern, pattern after pattern.</string>
+              </property>
+             </widget>
+            </item>
+            <item row="7" column="0">
              <widget class="QLabel" name="ImpAccVoltLabel">
               <property name="text">
                <string>Accelerating voltage</string>
@@ -846,7 +748,7 @@ p, li { white-space: pre-wrap; }
               </property>
              </widget>
             </item>
-            <item row="6" column="1">
+            <item row="7" column="1">
              <widget class="QDoubleSpinBox" name="ImpAccVolt">
               <property name="minimumSize">
                <size>
@@ -880,7 +782,7 @@ p, li { white-space: pre-wrap; }
               </property>
              </widget>
             </item>
-            <item row="7" column="0">
+            <item row="8" column="0">
              <widget class="QLabel" name="ImpScanStepLabel">
               <property name="text">
                <string>Scan step</string>
@@ -893,7 +795,7 @@ p, li { white-space: pre-wrap; }
               </property>
              </widget>
             </item>
-            <item row="7" column="1">
+            <item row="8" column="1">
              <layout class="QHBoxLayout" name="ImpScanStepGrid" stretch="1,0">
               <item>
                <widget class="QDoubleSpinBox" name="ImpScanStep">
@@ -1012,13 +914,6 @@ p, li { white-space: pre-wrap; }
                 </property>
                </widget>
               </item>
-              <item>
-               <widget class="QLabel" name="DataOffsetUnits">
-                <property name="text">
-                 <string>bytes</string>
-                </property>
-               </widget>
-              </item>
              </layout>
             </item>
            </layout>
@@ -1029,12 +924,12 @@ p, li { white-space: pre-wrap; }
              <widget class="QLabel" name="DNFrYLabel">
               <property name="maximumSize">
                <size>
-                <width>22</width>
+                <width>30</width>
                 <height>16777215</height>
                </size>
               </property>
               <property name="text">
-               <string>Y</string>
+               <string>rᵧ</string>
               </property>
               <property name="buddy">
                <cstring>DNFrY</cstring>
@@ -1045,12 +940,12 @@ p, li { white-space: pre-wrap; }
              <widget class="QLabel" name="DNPxYLabel">
               <property name="maximumSize">
                <size>
-                <width>22</width>
+                <width>30</width>
                 <height>16777215</height>
                </size>
               </property>
               <property name="text">
-               <string>Y</string>
+               <string>kᵧ</string>
               </property>
               <property name="buddy">
                <cstring>DNPxY</cstring>
@@ -1061,12 +956,12 @@ p, li { white-space: pre-wrap; }
              <widget class="QLabel" name="DNFrXLabel">
               <property name="maximumSize">
                <size>
-                <width>22</width>
+                <width>30</width>
                 <height>16777215</height>
                </size>
               </property>
               <property name="text">
-               <string>X</string>
+               <string>rₓ</string>
               </property>
               <property name="buddy">
                <cstring>DNFrX</cstring>
@@ -1091,12 +986,12 @@ p, li { white-space: pre-wrap; }
              <widget class="QLabel" name="DNPxXLabel">
               <property name="maximumSize">
                <size>
-                <width>22</width>
+                <width>30</width>
                 <height>16777215</height>
                </size>
               </property>
               <property name="text">
-               <string>X</string>
+               <string>kₓ</string>
               </property>
               <property name="buddy">
                <cstring>DNPxX</cstring>
@@ -1282,7 +1177,7 @@ p, li { white-space: pre-wrap; }
              <string>Dataset info from metadata</string>
             </property>
             <property name="alignment">
-             <set>Qt::AlignCenter</set>
+             <set>Qt::AlignLeft|Qt::AlignVCenter</set>
             </property>
            </widget>
           </item>
@@ -1328,18 +1223,13 @@ p, li { white-space: pre-wrap; }
   <tabstop>ImportDataButton</tabstop>
   <tabstop>ImpKeepP</tabstop>
   <tabstop>ImportCancelButton</tabstop>
-  <tabstop>EMPADButton</tabstop>
-  <tabstop>MedipixButton</tabstop>
-  <tabstop>MRCButton</tabstop>
-  <tabstop>DM34Button</tabstop>
-  <tabstop>HDF5Button</tabstop>
-  <tabstop>CustomButton</tabstop>
   <tabstop>ImpSubImg</tabstop>
   <tabstop>DataOffset</tabstop>
   <tabstop>FrHead</tabstop>
   <tabstop>FrFoot</tabstop>
   <tabstop>ImpDataType</tabstop>
   <tabstop>ImpByteOrder</tabstop>
+  <tabstop>ImpAxisOrder</tabstop>
   <tabstop>ImpAccVolt</tabstop>
   <tabstop>ImpScanStep</tabstop>
   <tabstop>ImpScanUnits</tabstop>

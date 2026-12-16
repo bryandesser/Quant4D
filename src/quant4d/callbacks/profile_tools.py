@@ -4,7 +4,8 @@ Right-click an image > **Line profile**, then drag on the image to draw the line
 horizontal line).  The profile window shows the mean intensity across the line's width against distance along
 it, updating as the line is moved or the image changes.
 
-* **+ / -** (with the line selected - click it) change the width by one pixel; there is no limit.
+* **+ / -** (also = / _), without Ctrl, change the width by one pixel; there is no limit.  Ctrl with
+  the same keys still zooms the image.
 * Dragging an end moves that end; **Shift** snaps the line to multiples of 45°.  Dragging the line or its
   band moves the whole line.  The line is never shorter than a pixel.
 * The distance is calibrated (nm, mrad, ...) when the dataset has a scale; the box in the profile window
@@ -103,7 +104,7 @@ class ProfileWindow(qtw.QWidget):
         self.widthBox = qtw.QSpinBox()
         self.widthBox.setRange(1, 1_000_000)
         self.widthBox.setSuffix(" px")
-        self.widthBox.setToolTip("Pixels averaged across the line.  + / - change it too, with the line selected.")
+        self.widthBox.setToolTip("Pixels averaged across the line.  + / - change it too (Ctrl+ / Ctrl- zoom).")
         row.addWidget(self.widthBox)
         self.unitsBox = qtw.QCheckBox("Calibrated")
         self.unitsBox.setChecked(True)

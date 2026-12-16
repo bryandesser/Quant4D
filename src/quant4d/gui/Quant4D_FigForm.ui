@@ -650,13 +650,13 @@
                  <string/>
                 </property>
                 <property name="minimum">
-                 <number>1</number>
+                 <number>0</number>
                 </property>
                 <property name="maximum">
                  <number>1000</number>
                 </property>
                 <property name="value">
-                 <number>1</number>
+                 <number>0</number>
                 </property>
                </widget>
               </item>
@@ -692,13 +692,13 @@
                  <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                 </property>
                 <property name="minimum">
-                 <number>1</number>
+                 <number>0</number>
                 </property>
                 <property name="maximum">
                  <number>1000</number>
                 </property>
                 <property name="value">
-                 <number>1</number>
+                 <number>0</number>
                 </property>
                </widget>
               </item>
@@ -782,7 +782,7 @@
                 <string> mrad</string>
                </property>
                <property name="value">
-                <double>12.000000000000000</double>
+                <double>1.000000000000000</double>
                </property>
               </widget>
              </item>
@@ -1694,6 +1694,9 @@
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                </property>
+               <property name="decimals">
+                <number>3</number>
+               </property>
                <property name="suffix">
                 <string> mrad</string>
                </property>
@@ -1730,6 +1733,9 @@
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                </property>
+               <property name="decimals">
+                <number>3</number>
+               </property>
                <property name="suffix">
                 <string> mrad</string>
                </property>
@@ -1765,6 +1771,9 @@
               <widget class="QDoubleSpinBox" name="VrApY_NF">
                <property name="alignment">
                 <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+               </property>
+               <property name="decimals">
+                <number>3</number>
                </property>
                <property name="suffix">
                 <string> mrad</string>

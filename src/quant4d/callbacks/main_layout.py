@@ -132,9 +132,9 @@ def finishLayout(self) -> None:
     _toolbarTips(self)
     icons.apply(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
     self.toolBar.setIconSize(qtc.QSize(icons.TOOLBAR_ICON, icons.TOOLBAR_ICON))
-    _themeMenu(self)
     from .menus import connectCalculationPolicy
-    connectCalculationPolicy(self)
+    connectCalculationPolicy(self)      # Settings: Calculation Policy, then Theme, a separator before each
+    _themeMenu(self)
     accessibleNames(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # after every tooltip and icon
     # empty state and Tab order follow the mode pages
     self._pageWatcher = _PageWatcher(self)

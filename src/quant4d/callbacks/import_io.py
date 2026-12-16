@@ -85,6 +85,11 @@ def gatherImportOptions(self, preview):
     d.FrHead = self.ImportWindow.FrHead.value()
     d.FrFoot = self.ImportWindow.FrFoot.value()
 
+    # order of the axes in the file; a frame header/footer exists only when frames follow each other
+    d.AxisOrder = self.ImportWindow.ImpAxisOrder.currentData() or "kr"
+    if d.AxisOrder.startswith("rk"):
+        d.FrHead = d.FrFoot = 0
+
     # Endianness ('b' big / 'l' little), Data type, Byte size
     d.ByteOrder = self.ImportWindow.ImpByteOrder.currentData()
     d.DataType = self.ImportWindow.ImpDataType.currentData()
@@ -136,7 +141,7 @@ def gatherImportOptions(self, preview):
 
     # HDF5 dataset path within the file
     d.h5ds = []
-    if self.ImportWindow.HDF5Button.isChecked() and ("Physical Memory" in d.mem):
+    if self.T.fileKind == "hdf5" and ("Physical Memory" in d.mem):
         d.h5ds = d.subImg
 
     # Accelerating voltage (converts between mrad and 1/Å)
@@ -150,12 +155,12 @@ def gatherImportOptions(self, preview):
     # py4DSTEM calibration, when the dataset imported is the file's DataCube; a DM file's detector scale
     # (not its origin: the beam centre comes from auto-alignment)
     d.Calib = None
-    if self.ImportWindow.DM34Button.isChecked() and getattr(self.T.dm, "images", None):
+    if self.T.fileKind == "dm" and getattr(self.T.dm, "images", None):
         from .io.dm import dmCalibration  # noqa: E402
         images = self.T.dm.images
         image = images[min(max(0, self.ImportWindow.ImpSubImg.currentIndex()), len(images) - 1)]
         d.Calib = dmCalibration(self, image, d.kV)
-    if self.ImportWindow.HDF5Button.isChecked():
+    if self.T.fileKind == "hdf5":
         info = _emdInfo(d.filePath)
         if info is not None and info.dataset == d.subImg:
             from .io.emd import usable_calibration  # noqa: E402
@@ -235,32 +240,60 @@ def importSelectFile(self, path=None, source=None):
         self.PreviewTab.setVisible(True)
         self.PreviewTab.setEnabled(True)
 
-        # activate preset buttons if file extension matches a known filetype, else custom
-        match self.fileExt.casefold():
-            case ".raw":                # EMPAD only if it can be one; any other .raw is a custom import
-                if _looksLikeEmpad(self.ImportWindow.ImpFilePath.text(), self.T.FileSize):
-                    self.ImportWindow.EMPADButton.setChecked(True)
-                else:
-                    self.ImportWindow.CustomButton.setChecked(True)
-            case ".mib":
-                self.ImportWindow.MedipixButton.setChecked(True)
-            case ".mrc":
-                self.ImportWindow.MRCButton.setChecked(True)
-            case ".dm3" | ".dm4":
-                self.ImportWindow.DM34Button.setChecked(True)
-            case ".h5" | ".hdf5" | ".emd":
-                self.ImportWindow.HDF5Button.setChecked(True)
-            case other:
-                self.ImportWindow.CustomButton.setChecked(True)
+        # the file type, from the extension (and, for .raw, the size): anything else is a custom import
+        self.T.fileKind = inferFileKind(self.ImportWindow.ImpFilePath.text(), self.T.FileSize)
 
     # if filename is incorrect/does not exist...
     else:
+        self.T.fileKind = ""
         self.ImportWindow.ImpActualFilesize.clear()
         self.DfrnDetrTabGroup.setVisible(False)
         self.PreviewTab.setVisible(False)
         self.PreviewTab.setEnabled(False)
 
     importFileType(self, source, new_file=new_file)
+
+
+def inferFileKind(path: str, size: int) -> str:
+    """The kind of dataset file: ``empad`` (a .raw that fits an EMPAD layout), ``medipix`` (.mib), ``mrc``,
+    ``dm`` (.dm3/.dm4), ``hdf5`` (.h5/.hdf5/.emd), otherwise ``custom`` (geometry entered by hand)."""
+    match os.path.splitext(path)[1].casefold():
+        case ".raw":
+            return "empad" if _looksLikeEmpad(path, size) else "custom"
+        case ".mib":
+            return "medipix"
+        case ".mrc":
+            return "mrc"
+        case ".dm3" | ".dm4":
+            return "dm"
+        case ".h5" | ".hdf5" | ".emd":
+            return "hdf5"
+        case _:
+            return "custom"
+
+
+def axisOrderChanged(self):
+    """The axis ordering changed: a 4-D HDF5 dataset's sizes follow from its shape and the ordering."""
+    if self.blockAllSignals:
+        return
+    iw = self.ImportWindow
+    if self.T.fileKind == "hdf5" and iw.ImpSubImg.count() and os.path.isfile(iw.ImpFilePath.text()):
+        from .io.axis_order import canonical_dims  # noqa: E402
+        try:
+            with h5py.File(iw.ImpFilePath.text(), "r") as f:
+                shape = _h5dataset(f, iw.ImpSubImg.currentText()).shape
+        except (OSError, KeyError, TypeError):
+            shape = ()
+        if len(shape) == 4:
+            ny, nx, py, px = canonical_dims(shape, iw.ImpAxisOrder.currentData() or "kr")
+            with all_signals_blocked(self):
+                iw.DNPxX.setValue(px)
+                iw.DNPxY.setValue(py)
+                iw.DNFrX.setValue(nx)
+                iw.DNFrY.setValue(ny)
+            rangeImportExport(self, iw.DNPxX)
+            rangeImportExport(self, iw.DNFrX)
+    importBoxInput(self, None)
 
 
 def _looksLikeEmpad(path, size) -> bool:
@@ -330,7 +363,7 @@ def _emdNotes(self, dataset: str, adopt_kV: bool = False) -> str:
 
 def importVoltageChanged(self):
     """The accelerating voltage changed: redo the py4DSTEM part of the file notes (Å⁻¹ conversion)."""
-    if self.blockAllSignals or not self.ImportWindow.HDF5Button.isChecked():
+    if self.blockAllSignals or not self.T.fileKind == "hdf5":
         return
     notes = self.ImportWindow.ImpFileMetaNotes.toPlainText()
     if _EMD_MARK not in notes:
@@ -474,7 +507,7 @@ def importFileType(self, source=None, new_file=False):
         self.ImportWindow.ImpByteOrder.setCurrentIndex(0)
 
     if os.path.isfile(self.ImportWindow.ImpFilePath.text()):
-        if self.ImportWindow.EMPADButton.isChecked():
+        if self.T.fileKind == "empad":
             from .io.empad import EMPAD_PIXELS, detect_empad  # noqa: E402
             iw = self.ImportWindow
             layout = detect_empad(iw.ImpFilePath.text(), self.T.FileSize)
@@ -495,7 +528,7 @@ def importFileType(self, source=None, new_file=False):
                     '1024-byte footer after each frame' if layout.footer else 'no frame footer',
                     layout.scan[0], layout.scan[1], layout.n_frames))
 
-        elif self.ImportWindow.MedipixButton.isChecked():
+        elif self.T.fileKind == "medipix":
             # available data types and their plain text names - Medipix edition
             dataType = ['unknown', 'u1', 'u2', 'u4']
             dataTypeText = [
@@ -541,7 +574,7 @@ def importFileType(self, source=None, new_file=False):
                 notes = 'Unrecognizable as a Medipix/.mib file.'
                 err = -1
 
-        elif self.ImportWindow.MRCButton.isChecked():
+        elif self.T.fileKind == "mrc":
             # Read in MRC header - first 1024 bytes
             map = np.fromfile(self.ImportWindow.ImpFilePath.text(), count=212, dtype=np.uint8)
             map = ''.join(chr(let) for let in map[-4:])
@@ -600,9 +633,9 @@ def importFileType(self, source=None, new_file=False):
                 notes = 'Unrecognizable as MRC.\n\n"MAP " word missed.'
                 err = -1
                 return
-        elif self.ImportWindow.DM34Button.isChecked():
+        elif self.T.fileKind == "dm":
             notes = prepDM(self, source, adopt=new_file)
-        elif self.ImportWindow.HDF5Button.isChecked():
+        elif self.T.fileKind == "hdf5":
             try:
                 self.T.h5 = h5py.File(self.ImportWindow.ImpFilePath.text())
                 keys = returnKeys(self.T.h5)
@@ -630,8 +663,8 @@ def importFileType(self, source=None, new_file=False):
 
                 # Read dimensions (ry, rx, py, px); a 3-D stack (n, py, px) has n frames, a 2-D dataset one
                 # (the old padding discarded its result, so anything below 4-D raised IndexError)
-                from .io.hdf5 import dims4
-                dims = dims4(h5i.shape)
+                from .io.axis_order import canonical_dims
+                dims = canonical_dims(h5i.shape, self.ImportWindow.ImpAxisOrder.currentData() or "kr")
                 self.ImportWindow.DNPxX.setValue(dims[3])
                 self.ImportWindow.DNPxY.setValue(dims[2])
                 self.ImportWindow.DNFrX.setValue(dims[1])
@@ -816,13 +849,22 @@ def importBoxInput(self, source=_SENDER):
         # frame headers/footers, any data type and byte order, MRC, DM, contiguous HDF5): every
         # calculation converts the mapped data a block at a time.  Not for a partial (cropped, binned,
         # sampled) import, nor for chunked/compressed HDF5, which have no single data offset.
-        if (not self.ImportWindow.HDF5Button.isChecked() or self.ImportWindow.DataOffset.value() > 0) and (
+        if (not self.T.fileKind == "hdf5" or self.ImportWindow.DataOffset.value() > 0) and (
+                self.ImportWindow.ImpAxisOrder.currentData() == "kr") and (
                 str(self.ImportWindow.ImpDataType.currentData() or "unknown") != "unknown") and (
                 not self.ImportWindow.ImpPxPart.isChecked() and not self.ImportWindow.ImpFrPart.isChecked()):
             self.ImportWindow.ImpMemType.setEnabled(True)
         else:
             self.ImportWindow.ImpMemType.setEnabled(False)
             self.ImportWindow.ImpMemType.setCurrentIndex(0)  # Physical Memory
+
+        # A header or footer belongs to a frame stored in one piece: not with the pixels of all frames interleaved
+        interleaved = (self.ImportWindow.ImpAxisOrder.currentData() or "kr").startswith("rk")
+        for box in (self.ImportWindow.FrHead, self.ImportWindow.FrFoot):
+            box.setEnabled(not interleaved)
+            if interleaved and box.value():
+                with signals_blocked(box):
+                    box.setValue(0)
 
         # Calculate dataset size and memory usage
         if self.ImportWindow.ImpDataType.currentData() != "unknown":
@@ -1025,9 +1067,9 @@ def importData(self):
         self.SaveWindow.SaveImgPrefix.setText(self.fileName.replace(self.fileExt, "") + "_")
 
         # TODO
-        # if self.ImportWindow.MedipixButton.isChecked():
+        # if self.T.fileKind == "medipix":
         #     readMRC(self)
-        # elif self.ImportWindow.EMPADButton.isChecked():
+        # elif self.T.fileKind == "empad":
         try:
             readFile(self)
         except BaseException:

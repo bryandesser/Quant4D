@@ -49,6 +49,7 @@ MOVED: dict[str, str] = {
     "importBoxInput": "callbacks.import_io",
     "importData": "callbacks.import_io",
     "importFileType": "callbacks.import_io",
+    "axisOrderChanged": "callbacks.import_io",
     "importMask": "callbacks.import_io",
     "importSelectFile": "callbacks.import_io",
     "rangeImportExport": "callbacks.import_io",

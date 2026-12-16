@@ -253,7 +253,7 @@ def realSpaceROICallbacks(self):
                 roi = InteractiveEllipse(
                     ax,
                     center=p.copy(),
-                    semiaxes=float(np.min(0.1 * rg)) * np.array([1.5, 1.0]),   # MATLAB: 0.1 of the scan; visibly elliptical
+                    semiaxes=float(np.min(0.1 * rg)) * np.array([1.0, 1.0]),   # MATLAB: 0.1 of the scan; a circle, free to be stretched
                     color=c_mpl,
                 )
 
@@ -366,6 +366,7 @@ def realSpaceROICallbacks(self):
             for img_id, other_roi in roi_dict.items():
                 if other_roi is None or other_roi is roi:
                     continue
+                moved = False
                 for prop in ('center', 'size', 'semiaxes', 'rotation', 'vertices', 'position'):
                     if hasattr(roi, prop) and hasattr(other_roi, prop):
                         try:
@@ -373,9 +374,13 @@ def realSpaceROICallbacks(self):
                                     getattr(roi, prop).copy()
                                     if hasattr(getattr(roi, prop), 'copy')
                                     else getattr(roi, prop))
-                            other_roi.redraw()
+                            moved = True
                         except Exception:
                             pass
+                # one repaint of the copy, and only if its window is shown: a hidden window repaints when it
+                # is shown, and a repaint of every window on every move made a drag crawl
+                if moved and self.Fig[img_id].canvas.isVisible():
+                    other_roi.redraw()
 
         # --- Build the real-space mask -----------------------------------
         ny, nx = self.D.NFrY, self.D.NFrX
@@ -498,7 +503,7 @@ def connectPatternCombine(self) -> None:
     combo.currentIndexChanged.connect(lambda *_: realSpaceROICallbacks(self))
 
 
-def roiMenu(self, roi):
+def roiMenu(self, roi, event=None):
     """The right-click menu of a real-space ROI: **Delete ROI** (back to Full Image) for every shape and,
     for an ellipse or rectangle, **Fix aspect ratio** (keeps the current width:height, as holding Shift)
     and **Fix circle** / **Fix square** (makes the sides equal and keeps them so).  Both apply to the ROI
@@ -506,7 +511,28 @@ def roiMenu(self, roi):
     """
     from ..annotationsClasses.interactiveEllipse import InteractiveEllipse
     from ..annotationsClasses.interactiveRectangle import InteractiveRectangle
+    from ..annotationsClasses.interactivePolygon import InteractivePolygon
     menu = qtw.QMenu()
+    if isinstance(roi, InteractivePolygon) and event is not None:
+        polys = [r for r in self.A.RealROI.values() if isinstance(r, InteractivePolygon)]
+        vertex, edge = roi.vertex_at(event), roi.edge_at(event)
+
+        def edit(change):
+            for r in polys:
+                change(r)
+            roi.updatePoly.emit()                # moves the ROI's weights; the copies follow the vertices
+
+        if vertex is not None:
+            action = menu.addAction("Delete Vertex")
+            assert action is not None
+            action.setEnabled(len(roi.vertices) > 3)
+            action.triggered.connect(lambda *_, i=vertex: edit(lambda r: r.removeVertex(i)))
+            menu.addSeparator()
+        elif edge is not None:
+            action = menu.addAction("Add Vertex")
+            assert action is not None
+            action.triggered.connect(lambda *_, e=edge: edit(lambda r: r.insertVertex(e[0], e[1])))
+            menu.addSeparator()
     if isinstance(roi, (InteractiveEllipse, InteractiveRectangle)):
         rois = [r for r in self.A.RealROI.values() if type(r) is type(roi)]
         equal_name = "Fix Circle" if isinstance(roi, InteractiveEllipse) else "Fix Square"
@@ -575,6 +601,8 @@ def connectROIDelete(self) -> None:
 def _onROI(roi, event) -> bool:
     """Whether *event* is on *roi*: inside its outline or on one of its handles (a point ROI has already
     checked this itself)."""
+    if hasattr(roi, "edge_at") and (roi.vertex_at(event) is not None or roi.edge_at(event) is not None):
+        return True                 # a polygon: on a vertex or on its outline (the outline alone has no fill to hit)
     for artist in (getattr(roi, "patch", None), getattr(roi, "handles", None)):
         if artist is not None and artist.get_visible() and artist.contains(event)[0]:
             return True
@@ -585,7 +613,7 @@ def showROIMenu(self, roi, event) -> None:
     """Pop up :func:`roiMenu` at the cursor for a right click on the ROI."""
     if getattr(event, "inaxes", None) is not getattr(roi, "axis", event.inaxes) or not _onROI(roi, event):
         return
-    self._roiMenu = roiMenu(self, roi)          # keep a reference while it is shown
+    self._roiMenu = roiMenu(self, roi, event)          # keep a reference while it is shown
     self._roiMenu.popup(qtg.QCursor.pos())
 
 

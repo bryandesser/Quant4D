@@ -91,6 +91,7 @@ def connectCalculationPolicy(self) -> None:
         action.setChecked(value == 2)
         if value:
             action.toggled.connect(lambda checked: self.UpdateImages.trigger() if checked else None)
+    self.menuSettings.addSeparator()
     self.menuSettings.addMenu(menu)
 
 

@@ -282,7 +282,7 @@ def test_import_dialog_labels(app):
     assert iw.ImpFileSelect.text() == "Browse…"
     assert isinstance(iw.ImpEstFilesize, qtw.QLabel) and isinstance(iw.ImpActualFilesize, qtw.QLabel)
     assert iw.ImpPxPart.title() == "Diffraction partial import" and iw.ImpFrPart.title() == "Real-space partial import"
-    assert iw.DataOffsetUnits.text() == "bytes"
+    assert any(l.text() == "bytes" for l in iw.DataOffset.findChildren(qtw.QLabel))
 
 
 # ---------------------------------------------------------------------------

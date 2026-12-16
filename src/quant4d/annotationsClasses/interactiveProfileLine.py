@@ -175,7 +175,7 @@ class ProfileLine(InteractiveLine):
             self.finished.emit()
 
     def on_key(self, event):
-        if not self._selected or not self.line.get_visible():
+        if not self.line.get_visible():            # any line profile on this window, selected or not
             return
         key = event.key or ""
         if key in _WIDER_KEYS:

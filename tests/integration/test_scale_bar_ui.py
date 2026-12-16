@@ -122,7 +122,7 @@ def test_mrc_stays_uncalibrated(app, qapp, tmp_path, synthetic_data):
     path = tmp_path / "x.mrc"
     path.write_bytes(bytes(h) + synthetic_data.astype("<f4").tobytes())
     iw = _open(app, qapp, path)
-    assert iw.MRCButton.isChecked() and iw.ImpScanUnits.currentData() == "pixels"
+    assert app.T.fileKind == "mrc" and iw.ImpScanUnits.currentData() == "pixels"
 
 
 def test_dm_calibration_fills_scan_step_and_voltage(app, qapp, tmp_path, synthetic_data):
@@ -132,7 +132,7 @@ def test_dm_calibration_fills_scan_step_and_voltage(app, qapp, tmp_path, synthet
     path = tmp_path / "si.dm4"
     path.write_bytes(_DMWriter(4, True).file([("SI", cube, "f4", cals, 200000.0)]))
     iw = _open(app, qapp, path)
-    assert iw.DM34Button.isChecked()
+    assert app.T.fileKind == "dm"
     assert iw.ImpScanStep.value() == pytest.approx(0.023) and iw.ImpScanUnits.currentText() == "nm"
     assert iw.ImpAccVolt.value() == 200.0
     notes = iw.ImpFileMetaNotes.toPlainText()

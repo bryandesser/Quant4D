@@ -44,7 +44,7 @@ from ..utils import notifDLG, checkNaN  # noqa: E402
 from ..window_manager import enableWindows  # noqa: E402
 from ..layout import dfrn_grids, dfrn_shape, real_shape  # noqa: E402
 from .export import Region  # noqa: E402
-from .raw import open_frames  # noqa: E402
+from .raw import open_frames_ordered  # noqa: E402
 from ..signals import all_signals_blocked  # noqa: E402
 from ..._debug import debug_timed  # noqa: E402
 
@@ -68,15 +68,15 @@ def readFile(self):
     pixels = Region((d.PxX1, d.PxY1), (d.NPxX, d.NPxY), d.PxD)
     if d.h5ds:      # HDF5 into memory: read through h5py (chunked/compressed datasets have no data offset)
         from .hdf5 import open_frames_h5
-        on_disk = open_frames_h5(filename, d.h5ds)      # chunk cache sized for a row of chunks
+        on_disk = open_frames_h5(filename, d.h5ds, d.AxisOrder)      # chunk cache sized for a row of chunks
         if on_disk.shape != (scan[0] * scan[1], detector[0] * detector[1]):
             on_disk.close()
             importFailed(self, f"The dataset {d.h5ds} holds {on_disk.shape[0]} frames of {on_disk.shape[1]} pixels, "
                                f"not {scan[0]} x {scan[1]} frames of {detector[0]} x {detector[1]} pixels.")
             return
     else:
-        on_disk = open_frames(filename, d.Offset, scan[0] * scan[1], detector[0] * detector[1],
-                              d.DataType, d.FrHead, d.FrFoot, d.ByteOrder)
+        on_disk = open_frames_ordered(filename, d.Offset, scan, detector, d.DataType, d.FrHead, d.FrFoot,
+                                      d.ByteOrder, d.AxisOrder)
 
     # show progressbar to let user know things are happening
     self.progressBarPanel.setVisible(True)
@@ -176,7 +176,7 @@ def prepareData(self, keep_beam=False, keep_mode=False):
         self.P.DfCtr = (np.array([self.D.NPxX, self.D.NPxY]) - 1) / 2   # Diffraction image
         self.P.RsCtr = (np.array([self.D.NFrX, self.D.NFrY]) - 1) / 2   # Real-space image
         if not keep:
-            self.Alpha.setValue(12)             # initialize alpha to 12 mrad
+            self.Alpha.setValue(1)              # initialize alpha to 1 mrad (as the MATLAB app)
             self.P.VrApXY = self.P.DfCtr        # initialize virtual aperture to diffraction center
 
         # Axes limits, restrict to avoid rounding to pixels outside the image. Origin upper left as in raster scanning

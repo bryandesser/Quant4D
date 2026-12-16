@@ -2,7 +2,7 @@
 Integration tests: the line profile tool (right-click image > Line profile).
 
 A line is drawn by dragging on an image window; its profile appears in its own window and follows the line and
-the image.  Plain + / - change the width of the selected line (and no longer zoom: Ctrl++ / Ctrl+- do); Shift
+the image.  Plain + / - change the width of the line profile (and no longer zoom: Ctrl++ / Ctrl+- do); Shift
 snaps an end to 45° steps; the profile can be copied or saved.
 """
 from types import SimpleNamespace
@@ -263,17 +263,21 @@ class TestWidth:
         _key(fig, "_")
         assert tool.line.width == 1
 
-    def test_keys_do_nothing_when_the_line_is_not_selected(self, lp, qapp):
+    def test_keys_change_the_width_whether_or_not_the_line_is_selected(self, lp, qapp):
+        """As in the MATLAB app: with a line profile on the window, bare + - = _ set its width."""
         fig = lp.Fig.Dfrn
         tool = _draw(lp, qapp)
         _press(fig, (20, 14))                                       # a click elsewhere on the image
         _release(fig, (20, 14))
         assert not tool.line.selected
         view = (fig.ax.get_xlim(), fig.ax.get_ylim())
-        for key in ("+", "-", "=", "_"):
-            _key(fig, key)
+        _key(fig, "+")
+        _key(fig, "=")
+        assert tool.line.width == 3
+        _key(fig, "-")
+        _key(fig, "_")
         assert tool.line.width == 1
-        assert (fig.ax.get_xlim(), fig.ax.get_ylim()) == view       # and they do not zoom either
+        assert (fig.ax.get_xlim(), fig.ax.get_ylim()) == view       # and they do not zoom
 
     def test_clicking_the_line_selects_it_again(self, lp, qapp):
         fig = lp.Fig.Dfrn

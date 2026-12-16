@@ -250,16 +250,25 @@ class TestEscapeKeyBinding:
         assert len(bindings) == 1, f"{len(bindings)} Esc bindings in {name}: {bindings}"
 
 
-class TestImportFileTypeAtStartup:
-    TYPES = ("EMPADButton", "MedipixButton", "MRCButton", "DM34Button", "HDF5Button", "CustomButton")
+class TestImportFileType:
+    """The file type is inferred from the extension and size: there are no type buttons any more."""
 
-    def test_none_selected_before_a_file_is_chosen(self, app):
+    def test_none_before_a_file_is_chosen(self, app):
+        assert app.T.fileKind == ""
+
+    def test_no_type_buttons(self, app):
         iw = app.ImportWindow
-        assert [n for n in self.TYPES if getattr(iw, n).isChecked()] == []
+        for name in ("EMPADButton", "MedipixButton", "MRCButton", "DM34Button", "HDF5Button", "CustomButton"):
+            assert not hasattr(iw, name)
 
-    def test_choosing_a_file_selects_its_type_and_the_group_stays_exclusive(self, app, qapp, sample_raw_file):
+    def test_a_file_sets_its_type(self, app, qapp, sample_raw_file):
         from conftest import open_for_preview
-        iw = open_for_preview(app, qapp, sample_raw_file)
-        assert [n for n in self.TYPES if getattr(iw, n).isChecked()] == ["CustomButton"]
-        iw.EMPADButton.click()
-        assert [n for n in self.TYPES if getattr(iw, n).isChecked()] == ["EMPADButton"]
+        open_for_preview(app, qapp, sample_raw_file)
+        assert app.T.fileKind == "custom"
+
+    def test_inference(self, tmp_path):
+        from quant4d.callbacks.import_io import inferFileKind
+        for name, kind in (("a.mib", "medipix"), ("a.MRC", "mrc"), ("a.dm3", "dm"), ("a.dm4", "dm"), ("a.h5", "hdf5"),
+                           ("a.hdf5", "hdf5"), ("a.emd", "hdf5"), ("a.npy", "custom"), ("a.bin", "custom"),
+                           ("noext", "custom")):
+            assert inferFileKind(str(tmp_path / name), 10) == kind

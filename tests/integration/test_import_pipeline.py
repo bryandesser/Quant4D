@@ -17,7 +17,6 @@ def _open(app, qapp, path, button):
     app.ShowImportWdw.trigger()
     iw.ImpFilePath.setText(str(path))
     iw.ImpFilePath.editingFinished.emit()
-    getattr(iw, button).click()
     qapp.processEvents()
     return iw
 

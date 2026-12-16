@@ -34,7 +34,7 @@ from matplotlib.patches import Polygon as MplPolygon
 from matplotlib.path import Path
 from PyQt5 import QtCore as qtc
 
-from ._geometry import corner_action, rotation_matrix, rotate_cursor_angle, set_rotate_cursor, turn
+from ._geometry import HANDLE_PICK_PX, nearest_handle, corner_action, rotation_matrix, rotate_cursor_angle, set_rotate_cursor, turn
 
 
 class InteractivePolygon(qtc.QObject):
@@ -86,6 +86,55 @@ class InteractivePolygon(qtc.QObject):
             if what == 'rotate':
                 return 'rotate'
         return 'translate' if inside else None
+
+    def vertex_at(self, event) -> int | None:
+        """Index of the vertex under the mouse *event* (within the handle's pick distance), or None."""
+        i, d = nearest_handle(self.axis, self.vertices, event)
+        return i if d <= HANDLE_PICK_PX else None
+
+    def edge_at(self, event, tolerance: float = 6.0) -> tuple[int, np.ndarray] | None:
+        """``(i, point)``: the outline's edge from vertex *i* to the next one that the mouse *event* is on
+        (within *tolerance* screen pixels), and the nearest point on it in data coordinates, or None."""
+        if event.x is None or event.y is None:
+            return None
+        px = self.axis.transData.transform(self.vertices)
+        mouse = np.array([event.x, event.y], float)
+        best = None
+        for i in range(len(px)):
+            a, b = px[i], px[(i + 1) % len(px)]
+            ab = b - a
+            length2 = float(ab @ ab)
+            t = 0.0 if length2 == 0 else float(np.clip((mouse - a) @ ab / length2, 0.0, 1.0))
+            dist = float(np.hypot(*(a + t * ab - mouse)))
+            if dist <= tolerance and (best is None or dist < best[0]):
+                best = (dist, i, t)
+        if best is None:
+            return None
+        _, i, t = best
+        a, b = self.vertices[i], self.vertices[(i + 1) % len(self.vertices)]
+        return i, a + t * (b - a)
+
+    def insertVertex(self, after: int, point) -> None:
+        """Add a vertex at *point* between vertex *after* and the next one."""
+        self.vertices = np.insert(self.vertices, after + 1, np.asarray(point, float), axis=0)
+        self._resetHandles()
+
+    def removeVertex(self, index: int) -> None:
+        """Remove vertex *index* (a polygon keeps at least three)."""
+        if len(self.vertices) <= 3:
+            return
+        self.vertices = np.delete(self.vertices, index, axis=0)
+        self._resetHandles()
+
+    def _resetHandles(self) -> None:
+        # the handle collection has one colour per point: rebuild it for the new number of vertices
+        visible = self.handles.get_visible()
+        self.handles.remove()
+        self.handles = self.axis.scatter(self.vertices[:, 0], self.vertices[:, 1], color=[self.color], s=30,
+                                         zorder=5, animated=False)
+        self.handles.set_visible(visible)
+        self._update_artists()
+        self.canvas.draw_idle()
 
     def _set_cursor(self, hit, event=None):
         if hit == 'rotate':

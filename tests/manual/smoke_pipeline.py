@@ -94,7 +94,6 @@ def _import_from_file(w, data):
     w.ShowImportWdw.trigger()
     iw.ImpFilePath.setText(path)
     iw.ImpFilePath.editingFinished.emit()   # as if the path had been typed in; runs importSelectFile as a slot
-    iw.CustomButton.click()             # plain binary, geometry entered by hand
     qapp.processEvents()
     iw.ImpDataType.setCurrentIndex(iw.ImpDataType.findData("f4"))
     iw.DataOffset.setValue(0)
@@ -231,7 +230,6 @@ def _reimport(w, path, expected, hdf5, byte_order="l"):
     w.ShowImportWdw.trigger()
     iw.ImpFilePath.setText(path)
     iw.ImpFilePath.editingFinished.emit()   # as if the path had been typed in; runs importSelectFile as a slot
-    (iw.HDF5Button if hdf5 else iw.CustomButton).click()
     qapp.processEvents()
     ny, nx, py, px = expected.shape
     got_dims = tuple(getattr(iw, n).value() for n in ("DNPxX", "DNPxY", "DNFrX", "DNFrY"))

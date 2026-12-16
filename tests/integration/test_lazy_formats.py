@@ -30,7 +30,6 @@ def _import(win, qapp, path, lazy):
     win.ShowImportWdw.trigger()
     iw.ImpFilePath.setText(str(path))
     iw.ImpFilePath.editingFinished.emit()
-    iw.CustomButton.click()
     qapp.processEvents()
     iw.ImpDataType.setCurrentIndex(iw.ImpDataType.findData("u2"))
     iw.ImpByteOrder.setCurrentIndex(iw.ImpByteOrder.findData("b"))

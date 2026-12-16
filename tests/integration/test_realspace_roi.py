@@ -268,7 +268,7 @@ class TestRotatableShapes:
         from quant4d.callbacks import compute
         _select(roi_app, qapp, "ellipse")
         roi = roi_app.A.RealROI["Real"]
-        assert roi.semiaxes[0] != roi.semiaxes[1], "should start as an ellipse, not a circle"
+        assert roi.semiaxes[0] == roi.semiaxes[1], "starts as a circle (free to be stretched)"
         assert len(roi.handles.get_offsets()) == 2
         roi.semiaxes = np.array([2.5, 1.0])
         roi.center = np.array([2.5, 1.5])

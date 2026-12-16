@@ -73,6 +73,7 @@ class D:
     ScanStep: float = 1.0           # size of one imported scan step (source step x import sampling) ...
     ScanUnits: str = 'pixels'       # ... in these units ('pixels' = scan positions of the source file)
     ScanStepFile: float = 1.0       # the file's scan step (Import window), in ScanUnits
+    AxisOrder: str = 'kr'           # order of the axes in the file (io.axis_order): kr, kr_inv, rk or rk_inv
     ByteOrder: str = 'l'
     ByteSize: int = 4
     DataType: str = 'single'
@@ -138,6 +139,7 @@ class T:
     dm: Any = field(default_factory=list)
     h5: Any = field(default_factory=list)
     fileTail: int = 0
+    fileKind: str = ""              # inferred from the file: empad, medipix, mrc, dm, hdf5 or custom ("" = no file)
     EstSize: int = 0
     EstMem: float = 0
     Preview: D = field(default_factory=D)

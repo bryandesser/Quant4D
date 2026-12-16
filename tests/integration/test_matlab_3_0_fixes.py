@@ -61,7 +61,6 @@ def test_set_nans_to_zero_applies_to_the_preview(app, qapp, tmp_path, monkeypatc
     app.ShowImportWdw.trigger()
     iw.ImpFilePath.setText(str(path))
     iw.ImpFilePath.editingFinished.emit()
-    iw.CustomButton.click()
     qapp.processEvents()
     iw.ImpDataType.setCurrentIndex(iw.ImpDataType.findData("f4"))
     for name in ("DataOffset", "FrHead", "FrFoot"):

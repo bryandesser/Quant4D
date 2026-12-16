@@ -39,7 +39,7 @@ from .plotting import displayCallbacks, sliderReleased, updateImagesCallbacks  #
 from .detector import detectorModeCallbacks, detrCoordCallbacks  # noqa: E402
 from .annularDetectorCallbacks import annularDetectorCallbacks  # noqa: E402
 from .importCallbacks import cancelImport, importCallbacks  # noqa: E402
-from .import_io import importSelectFile, importBoxInput, importFileType, importVoltageChanged  # noqa: E402
+from .import_io import importSelectFile, importBoxInput, importFileType, importVoltageChanged, axisOrderChanged  # noqa: E402
 from .window_manager import (  # noqa: E402
     resizeWindowCallbacks, showAllWindows, hideAllWindows, showWindowCallbacks,
 )
@@ -117,10 +117,7 @@ def slotsSignals(self):
     self.ImportWindow.ImpSubImg.currentIndexChanged.connect(
         lambda: importFileType(self, self.ImportWindow.ImpSubImg))
     self.ImportWindow.ImpAccVolt.valueChanged.connect(lambda *_: importVoltageChanged(self))
-    # file-type radio buttons: re-read the file's header/geometry for the chosen type
-    for button in (self.ImportWindow.EMPADButton, self.ImportWindow.MedipixButton, self.ImportWindow.MRCButton,
-                   self.ImportWindow.DM34Button, self.ImportWindow.HDF5Button, self.ImportWindow.CustomButton):
-        button.clicked.connect(lambda: importFileType(self))
+    self.ImportWindow.ImpAxisOrder.currentIndexChanged.connect(lambda: axisOrderChanged(self))
 
     # save window slots/signals
     self.SaveWindow.SaveImgSelectAll.clicked.connect(
@@ -177,8 +174,13 @@ def slotsSignals(self):
         action.triggered.connect(lambda checked, _id=id: setWindowShown(self, _id, checked))
     self.actionShow_All_Windows.triggered.connect(lambda: showAllWindows(self))
     self.actionHide_All_Windows.triggered.connect(lambda: hideAllWindows(self))
-    self.ShowSettingsWdw.triggered.connect(lambda: self.SettingsWindow.show())
-    self.ShowSettingsWdw.triggered.connect(lambda: self.SettingsWindow.activateWindow())
+    # the toolbar's Preferences button shows whether the window is open: ticked while it is, click to close
+    self.ShowSettingsWdw.setCheckable(True)
+    button = self.toolBar.widgetForAction(self.ShowSettingsWdw)
+    if button is not None:
+        button.setProperty("role", "state")
+    self.ShowSettingsWdw.triggered.connect(lambda checked: toggleSettingsWindow(self, checked))
+    self._settingsWatcher = _WindowShownWatcher(self.SettingsWindow, self.ShowSettingsWdw)
     self.ShowSaveWdw.triggered.connect(lambda: self.SaveWindow.show())
     self.ShowSaveWdw.triggered.connect(lambda: self.SaveWindow.activateWindow())
 
@@ -324,6 +326,46 @@ def slotsSignals(self):
     self.RealROIInvert.clicked.connect(lambda: realSpaceROICallbacks(self))
 
 
+class _WindowShownWatcher(qtc.QObject):
+    """Keeps *action* ticked exactly while *window* is shown (however it was opened or closed)."""
+
+    def __init__(self, window, action):
+        super().__init__(window)
+        self._action = action
+        window.installEventFilter(self)
+        action.setChecked(window.isVisible())
+
+    def eventFilter(self, obj, event):
+        if event.type() in (qtc.QEvent.Type.Show, qtc.QEvent.Type.Hide):
+            try:
+                with signals_blocked(self._action):
+                    self._action.setChecked(event.type() == qtc.QEvent.Type.Show)
+            except RuntimeError:        # the action is already deleted (the window is closing with the app)
+                pass
+        return False
+
+
+def toggleSettingsWindow(self, checked: bool) -> None:
+    """Preferences: show the Settings window, or hide it when the (ticked) button is clicked again."""
+    if checked:
+        self.SettingsWindow.show()
+        self.SettingsWindow.activateWindow()
+    else:
+        self.SettingsWindow.hide()
+
+
+def _unitInside(line_edit, text: str) -> None:
+    """Show *text* (a unit) at the right end of *line_edit*, inside it, as a spin box suffix does."""
+    label = qtw.QLabel(text, line_edit)
+    label.setAttribute(qtc.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+    label.setStyleSheet("background: transparent;")
+    layout = qtw.QHBoxLayout(line_edit)
+    layout.setContentsMargins(0, 0, 5, 0)
+    layout.addStretch(1)
+    layout.addWidget(label)
+    line_edit.setTextMargins(0, 0, label.sizeHint().width() + 8, 0)
+
+
 def startupFcn(self):
     from .guiClass import ImageWindow, SettingsWindow, SaveWindow, ImportWindow
 
@@ -347,7 +389,8 @@ def startupFcn(self):
             for i in np.arange(0, self.C.nGPU):
                 self.C.GPUmem.append(torch.cuda.get_device_properties(i).total_memory)
                 self.C.GPUname.append(torch.cuda.get_device_name(i))
-                self.ImportWindow.ImpGPU.addItem(self.C.GPUname[i], int(i))     # plain int for torch.device
+                self.ImportWindow.ImpGPU.addItem(f"{self.C.GPUname[i]} {self.C.GPUmem[i] / 1024**3:.1f} GiB",
+                                                 int(i))     # name and memory; the data is a plain int for torch.device
                 # Select GPU with max memory
                 if self.C.GPUmem[i] > maxmem:
                     maxmem = self.C.GPUmem[i]
@@ -617,6 +660,15 @@ def startupFcn(self):
         self.ImportWindow.ImpByteOrder.addItem("Little Endian", 'l')
         self.ImportWindow.ImpByteOrder.addItem("Big Endian", 'b')
 
+        # import window, "bytes" inside the data offset (a large-integer box has no suffix of its own)
+        _unitInside(self.ImportWindow.DataOffset.lineEdit(), "bytes")
+
+        # import window, order of the axes in the file (fastest first)
+        from .io.axis_order import AXIS_ORDERS, AXIS_ORDER_LABELS
+        self.ImportWindow.ImpAxisOrder.clear()
+        for key in AXIS_ORDERS:
+            self.ImportWindow.ImpAxisOrder.addItem(AXIS_ORDER_LABELS[key], key)
+
         # export window, byte order
         self.SaveWindow.ExpByteOrder.clear()
         self.SaveWindow.ExpByteOrder.addItem("Little Endian", 'l')
@@ -658,12 +710,8 @@ def startupFcn(self):
         self.ImportWindow.ImpMemType.clear()
         self.ImportWindow.ImpMemType.addItems(['Physical Memory', 'Virtual Mapping'])
 
-        # no file chosen yet, so no file type either (the .ui checks EMPAD): choosing a file selects its type
-        iw = self.ImportWindow
-        for button in (iw.EMPADButton, iw.MedipixButton, iw.MRCButton, iw.DM34Button, iw.HDF5Button, iw.CustomButton):
-            button.setAutoExclusive(False)      # an exclusive group cannot be left with nothing checked
-            button.setChecked(False)
-            button.setAutoExclusive(True)
+        # no file chosen yet, so no file type either: choosing a file sets it from the extension and size
+        self.T.fileKind = ""
 
         # settings window, colormap options
         self.SettingsWindow.DispCMap.clear()

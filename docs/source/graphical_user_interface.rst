@@ -78,6 +78,12 @@ button or the frame fields.  Lets you:
   EMPAD v1, integer data and either byte order, but not for a partial import
   or a compressed HDF5 dataset).  A mapped file is never written to, so **Set
   NaNs to 0** needs Physical Memory.
+- Say how the file stores its axes with **Axis ordering**, fastest first:
+  (kₓ kᵧ rₓ rᵧ) is the usual layout, one pattern after another; the other three
+  read files written with the pixels or the scan in the other order.  A frame
+  header and footer exist only where frames follow each other, and a reordered
+  dataset is read into memory.  The file type itself (EMPAD, Medipix, MRC,
+  DM3/DM4, HDF5 or custom) is taken from the extension and size.
 - Estimate memory requirements before loading
 - Enable GPU loading when a compatible device is present
 - Set the **Accelerating Voltage** (kV, default 300), used to convert a
@@ -319,8 +325,8 @@ a window by hand shows its display area in the fields.
   and ``Ctrl+-`` zoom about the centre of the view, as in Digital Micrograph;
   ``Home`` (or the toolbar's Home, or right-click > **Reset View**) shows the
   whole image again.  Views never extend past the image.  The plain ``+`` and
-  ``-`` keys are not zoom keys: they change the width of a selected line
-  profile (see :ref:`line-profile`).
+  ``-`` keys (also ``=`` and ``_``) are not zoom keys: they change the width of
+  the window's line profile (see :ref:`line-profile`).
 - **One view per space**: zooming or panning one diffraction-space image applies
   the same view to the other (pattern and mask); likewise for all real-space
   images (image, mask, CoM/DPC images).

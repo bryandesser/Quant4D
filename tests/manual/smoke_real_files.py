@@ -39,8 +39,6 @@ ComputeThread.synchronous = True        # the checks read the images straight af
 
 _utils.notifDLG = lambda *a, **k: ''
 
-BUTTONS = {".dm3": "DM34Button", ".dm4": "DM34Button", ".mrc": "MRCButton", ".h5": "HDF5Button",
-           ".hdf5": "HDF5Button", ".mib": "MedipixButton", ".raw": "EMPADButton"}   # .raw files are taken to be EMPAD
 NAMES = ("DNPxX", "DNPxY", "DNFrX", "DNFrY", "DataOffset", "FrHead", "FrFoot")
 
 
@@ -64,7 +62,6 @@ def select(w, path):
     w.ShowImportWdw.trigger()
     iw.ImpFilePath.setText(path)
     iw.ImpFilePath.editingFinished.emit()   # as if the path had been typed in; runs importSelectFile as a slot
-    getattr(iw, BUTTONS[os.path.splitext(path)[1].lower()]).click()
     qapp.processEvents()
     geo = {n: getattr(iw, n).value() for n in NAMES}
     print(f"     {geo}, {iw.ImpDataType.currentData()}, byte order {iw.ImpByteOrder.currentData()}")

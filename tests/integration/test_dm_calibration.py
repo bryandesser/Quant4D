@@ -23,7 +23,7 @@ def _import(win, qapp, path, binning=1):
     iw.ImpFilePath.setText(str(path))
     iw.ImpFilePath.editingFinished.emit()
     qapp.processEvents()
-    assert iw.DM34Button.isChecked()
+    assert win.T.fileKind == "dm"
     npx = DET_X * DET_Y
     if binning > 1:
         iw.ImpPxPart.setChecked(True)
@@ -76,7 +76,7 @@ def test_binned_import_doubles_the_scale(app, qapp, tmp_path, synthetic_data):
 def test_unusable_units_ignored(app, qapp, tmp_path, synthetic_data):
     notes = _import(app, qapp, _dm(tmp_path / "u.dm4", synthetic_data, [(5.0, "um", 0.0), (5.0, "um", 0.0)]))
     assert "not used" in notes and app.D.Calib is None
-    assert app.Alpha.value() == pytest.approx(12)
+    assert app.Alpha.value() == pytest.approx(1)
 
 
 def test_diffraction_scale_bar_in_mrad(app, qapp, tmp_path, synthetic_data):

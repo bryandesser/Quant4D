@@ -72,7 +72,7 @@ class TestDropOpensImport:
         iw = app.ImportWindow
         assert iw.isVisible()
         assert iw.ImpFilePath.text() == str(sample_hdf5_file)
-        assert iw.HDF5Button.isChecked()
+        assert app.T.fileKind == "hdf5"
         assert _hdf5_geometry(iw) == (SCAN_X, SCAN_Y, DET_X, DET_Y)
         assert iw.ImportDataButton.isEnabled()
 
@@ -93,7 +93,7 @@ class TestDropOpensImport:
         p = tmp_path / f"copy{ext}"
         p.write_bytes(sample_hdf5_file.read_bytes())
         _drop(qapp, app.SettingsWindow, p)
-        assert app.ImportWindow.HDF5Button.isChecked()
+        assert app.T.fileKind == "hdf5"
         assert _hdf5_geometry(app.ImportWindow) == (SCAN_X, SCAN_Y, DET_X, DET_Y)
 
     def test_py4dstem_file_selects_the_datacube(self, app, qapp, sample_hdf5_file, emd_file):
@@ -144,7 +144,7 @@ def test_select_and_typed_path_still_work(app, qapp, sample_hdf5_file, monkeypat
     monkeypatch.setattr(io, "_chooseFile", lambda self: str(sample_hdf5_file))
     iw.ImpFileSelect.click()
     qapp.processEvents()
-    assert iw.ImpFilePath.text() == str(sample_hdf5_file) and iw.HDF5Button.isChecked()
+    assert iw.ImpFilePath.text() == str(sample_hdf5_file) and app.T.fileKind == "hdf5"
     monkeypatch.setattr(io, "_chooseFile", lambda self: None)      # cancelled: nothing changes
     iw.ImpFileSelect.click()
     assert iw.ImpFilePath.text() == str(sample_hdf5_file)

@@ -7,7 +7,7 @@ from .importCallbacks import previewImportOptions
 import numpy as np
 import h5py
 from .signals import all_signals_blocked  # noqa: E402
-from .io.raw import open_frames  # noqa: E402
+from .io.raw import open_frames_ordered  # noqa: E402
 from .._debug import debug_timed
 
 
@@ -74,10 +74,10 @@ def showPreviewFrame(self, warn: bool = False):
         if d.h5ds:                          # HDF5: through h5py (any layout, chunked or compressed)
             from .io.hdf5 import H5Frames
             with h5py.File(d.filePath, "r") as f:
-                frame = np.asarray(H5Frames(f[d.h5ds])[ify * d.DNFrX + ifx], dtype=float).reshape(d.DNPxY, d.DNPxX)
+                frame = np.asarray(H5Frames(f[d.h5ds], d.AxisOrder)[ify * d.DNFrX + ifx], dtype=float).reshape(d.DNPxY, d.DNPxX)
         else:                              # any file read by offset
-            frames = open_frames(d.filePath, d.Offset, d.DNFrX * d.DNFrY, d.DNPxX * d.DNPxY,
-                                 d.DataType, d.FrHead, d.FrFoot, d.ByteOrder)
+            frames = open_frames_ordered(d.filePath, d.Offset, (d.DNFrX, d.DNFrY), (d.DNPxX, d.DNPxY),
+                                         d.DataType, d.FrHead, d.FrFoot, d.ByteOrder, d.AxisOrder)
             frame = np.asarray(frames[ify * d.DNFrX + ifx], dtype=float).reshape(d.DNPxY, d.DNPxX)
             del frames
     except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:

@@ -74,7 +74,6 @@ class TestSwapDataset:
         w.actionSwap_Dataset.trigger()
         iw.ImpFilePath.setText(str(other))
         iw.ImpFilePath.editingFinished.emit()
-        iw.CustomButton.click()
         qapp.processEvents()
         iw.ImpDataType.setCurrentIndex(iw.ImpDataType.findData("f4"))
         for name, val in (("DNPxX", DET_X), ("DNPxY", DET_Y), ("DNFrX", SCAN_X // 2), ("DNFrY", SCAN_Y)):

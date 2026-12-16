@@ -80,6 +80,11 @@ QPushButton[role="segment"]:disabled, QPushButton[role="toggle"]:disabled {
     background-color: $window;
 }
 
+/* A toolbar button that shows a window's state (role "state"): the accent, faintly, while the window is shown */
+QToolButton[role="state"] { border: 1px solid transparent; border-radius: 3px; padding: 2px; }
+QToolButton[role="state"]:hover { border-color: $rule; }
+QToolButton[role="state"]:checked { background-color: $phosphor_soft; border-color: $phosphor; }
+
 /* States set with theme.set_state() */
 *[state="ok"]    { color: $ok; }
 *[state="warn"]  { color: $warn; }
