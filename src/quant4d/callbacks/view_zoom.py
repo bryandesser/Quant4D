@@ -252,7 +252,7 @@ def imageMenu(self, id, pos) -> None:
         return
     fig = self.Fig[id]
     menu = qtw.QMenu(fig.canvas)
-    action = menu.addAction("Reset view")
+    action = menu.addAction("Reset View")
     assert action is not None
     action.setToolTip("Show the whole image (Home)")
     action.triggered.connect(lambda *_: resetView(self, id))

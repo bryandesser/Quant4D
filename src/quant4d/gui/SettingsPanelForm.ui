@@ -636,7 +636,7 @@
             </property>
            </widget>
           </item>
-          <item row="3" column="0">
+          <item row="4" column="0">
            <widget class="QPushButton" name="ShowCoMPhMagWdw">
             <property name="accessibleName">
              <string>CoMPhMag</string>
@@ -655,7 +655,7 @@
             </property>
            </widget>
           </item>
-          <item row="3" column="1">
+          <item row="4" column="2">
            <widget class="QPushButton" name="ShowCoMPhWdw">
             <property name="accessibleName">
              <string>CoMPh</string>
@@ -674,7 +674,7 @@
             </property>
            </widget>
           </item>
-          <item row="3" column="2">
+          <item row="4" column="1">
            <widget class="QPushButton" name="ShowCoMMagWdw">
             <property name="accessibleName">
              <string>CoMMag</string>
@@ -693,7 +693,7 @@
             </property>
            </widget>
           </item>
-          <item row="3" column="3">
+          <item row="4" column="3">
            <widget class="QPushButton" name="ShowColorWheelWdw_2">
             <property name="accessibleName">
              <string>ColorWheel</string>
@@ -712,7 +712,7 @@
             </property>
            </widget>
           </item>
-          <item row="4" column="0">
+          <item row="3" column="0">
            <widget class="QPushButton" name="ShowCoMXWdw">
             <property name="accessibleName">
              <string>CoMX</string>
@@ -731,7 +731,7 @@
             </property>
            </widget>
           </item>
-          <item row="4" column="1">
+          <item row="3" column="1">
            <widget class="QPushButton" name="ShowCoMYWdw">
             <property name="accessibleName">
              <string>CoMY</string>
@@ -750,7 +750,7 @@
             </property>
            </widget>
           </item>
-          <item row="4" column="2">
+          <item row="3" column="3">
            <widget class="QPushButton" name="ShowdCoMWdw">
             <property name="accessibleName">
              <string>dCoM</string>
@@ -769,7 +769,7 @@
             </property>
            </widget>
           </item>
-          <item row="4" column="3">
+          <item row="3" column="2">
            <widget class="QPushButton" name="ShowiCoMWdw">
             <property name="accessibleName">
              <string>iCoM</string>

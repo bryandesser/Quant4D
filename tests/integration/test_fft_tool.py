@@ -62,7 +62,7 @@ class TestDrawing:
     def test_menu_entry_arms_the_tool(self, fx):
         menu = qtw.QMenu()
         pt.addToolActions(fx, "Dfrn", menu)
-        action = [a for a in menu.actions() if a.text() == "FFT of region"][0]
+        action = [a for a in menu.actions() if a.text() == "FFT of Region"][0]
         assert action.isEnabled()
         action.trigger()
         assert getattr(fx, "_toolArm", None) is not None
@@ -375,5 +375,5 @@ class TestUnavailable:
         app = SimpleNamespace(Fig={"Real": SimpleNamespace(Image=np.zeros((1, 12)), space="Real", type="Primary")})
         menu = qtw.QMenu()
         pt.addToolActions(app, "Real", menu)
-        action = [a for a in menu.actions() if a.text() == "FFT of region"][0]
+        action = [a for a in menu.actions() if a.text() == "FFT of Region"][0]
         assert not action.isEnabled()

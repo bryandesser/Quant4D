@@ -55,6 +55,9 @@ def connectMenus(self) -> None:
     self.actionQuant4D_Manual.triggered.connect(lambda *_: qtg.QDesktopServices.openUrl(qtc.QUrl(MANUAL_URL)))
     self.actionAbout_Quant4D.triggered.connect(lambda *_: about(self))
 
+    # F5 updates the images as Ctrl+R does (the MATLAB app's key); both work from every window
+    self.UpdateImages.setShortcuts([qtg.QKeySequence("Ctrl+R"), qtg.QKeySequence("F5")])
+
     # keyboard shortcuts work whichever Quant4D window has the focus (Ctrl+1 brings the
     # diffraction window forward, and Ctrl+2 must still work from there); debug actions excepted
     for action in self.findChildren(qtw.QAction):

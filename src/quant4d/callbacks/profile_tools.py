@@ -343,12 +343,12 @@ def addToolActions(self, id, menu) -> None:
     from .fft_tools import armFFT  # noqa: E402
     menu.addSeparator()
     enabled = toolImage(self, id) is not None
-    action = menu.addAction("Line profile")
+    action = menu.addAction("Line Profile")
     assert action is not None
     action.setEnabled(enabled)
     action.setToolTip("Draw a line on the image and plot the intensity along it (+/- change its width)")
     action.triggered.connect(lambda *_: armLineProfile(self, id))
-    action = menu.addAction("FFT of region")
+    action = menu.addAction("FFT of Region")
     assert action is not None
     action.setEnabled(enabled)
     action.setToolTip("Draw a rectangle on the image and show the FFT of what is inside it")

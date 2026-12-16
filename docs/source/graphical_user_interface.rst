@@ -14,7 +14,7 @@ toolbar:
 
 - **Import Data** (Ctrl+O), **Save Images** (Ctrl+S) and **Auto Save Images**
   (Ctrl+Shift+S)
-- **Update All Images** (Ctrl+R) refreshes the images.
+- **Update All Images** (Ctrl+R or F5, from any Quant4D window) refreshes the images.
 - **Brightness and Contrast** and **Preferences** open the Settings window
 - the **detector mode** list, on the right: :ref:`alignment`,
   :ref:`annular_round`, :ref:`dpc_com`, :ref:`virtual_apertures`,
@@ -45,10 +45,14 @@ Reader, **Dataset Operations** (Swap Byte Order, Swap Diffraction X/Y and Swap
 Real-space X/Y of the loaded data) and the save commands.  **Settings** has
 Preferences, **Dataset Info** (the Settings window's Info tab) and **Theme**.
 **Window** shows any image window; **Show All Windows** shows those of the
-current mode (the CoM/DPC images and colour wheel only in CoM and DPC).
+current mode (the CoM/DPC images and colour wheel only in CoM and DPC).  The
+window shortcuts are the same in the MATLAB version: Ctrl+1 diffraction pattern,
+Ctrl+2 real-space image (add Shift for the mask), then Ctrl+3 CoM X, Ctrl+4 CoM Y,
+Ctrl+5 iCoM, Ctrl+6 dCoM, Ctrl+7 \|CoM\| φ, Ctrl+8 \|CoM\|, Ctrl+9 CoM φ and Ctrl+0
+the colour wheel.
 
-**Theme.**  Settings > Theme > **Match system**, **Light** or **Dark**.
-Match system (the default) follows the operating system's light or dark mode
+**Theme.**  Settings > Theme > **Match System**, **Light** or **Dark**.
+Match System (the default) follows the operating system's light or dark mode
 when Quant4D starts (Windows, macOS and GNOME).  The choice applies at once
 and is kept for next time.  Image windows keep a black surround in both
 themes, as in exported images.  The ``QUANT4D_THEME`` environment variable
@@ -313,7 +317,7 @@ a window by hand shows its display area in the fields.
 - **Pan**: drag the image (anywhere that is not an annotation) when zoomed in.
 - **Zoom**: the mouse wheel zooms about the cursor; ``Ctrl++`` (or ``Ctrl+=``)
   and ``Ctrl+-`` zoom about the centre of the view, as in Digital Micrograph;
-  ``Home`` (or the toolbar's Home, or right-click > **Reset view**) shows the
+  ``Home`` (or the toolbar's Home, or right-click > **Reset View**) shows the
   whole image again.  Views never extend past the image.  The plain ``+`` and
   ``-`` keys are not zoom keys: they change the width of a selected line
   profile (see :ref:`line-profile`).
@@ -334,7 +338,7 @@ Line profile
 The intensity along a line on any image (diffraction pattern, real-space
 image, CoM/DPC images, masks).
 
-1. Right-click the image and choose **Line profile**; the cursor becomes a
+1. Right-click the image and choose **Line Profile**; the cursor becomes a
    cross.
 2. Drag on the image to draw the line (a plain click makes a horizontal line
    of a default length).  The **Line profile** window opens with the profile.
@@ -383,7 +387,7 @@ FFT of a region
 The 2-D Fourier transform of a rectangle on any image: the periodicities of a
 real-space image (lattice fringes, moiré) or of a diffraction pattern.
 
-1. Right-click the image and choose **FFT of region**.
+1. Right-click the image and choose **FFT of Region**, or press **Ctrl+F** (Cmd+F on macOS) in the image window.
 2. Drag a rectangle on the image (a click makes a default square, half the
    short side of the image, at least 8 pixels).  The **FFT** window opens.
 3. Move the rectangle (drag inside it), resize it (drag a corner) or **rotate**

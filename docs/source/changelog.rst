@@ -1,6 +1,19 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+Keyboard shortcuts and menu wording now match the MATLAB version.
+
+- **Window shortcuts Ctrl+3 to Ctrl+9** follow the MATLAB order: CoM X, CoM Y,
+  iCoM, dCoM, \|CoM\| φ, \|CoM\|, CoM φ.  The Center of Mass menu and the Settings >
+  Windows buttons are in the same order.
+- **F5** updates the images from every window, as Ctrl+R does.
+- **Ctrl+F** (Cmd+F) in an image window starts **FFT of Region** on that image.
+- **Menu wording:** no trailing ellipses; major words capitalised (Line Profile,
+  FFT of Region, Reset View, Fix Aspect Ratio, Match System, ...).
+
 1.2.0 (2026-12-16)
 ------------------
 

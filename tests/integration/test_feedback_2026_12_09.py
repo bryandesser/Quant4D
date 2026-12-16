@@ -60,7 +60,7 @@ def test_ellipse_menu_keeps_aspect_options_then_delete(annular, qapp):
     _shape(annular, qapp, "ellipse")
     menu = roiMenu(annular, annular.A.RealROI["Real"])
     texts = [a.text() for a in menu.actions() if not a.isSeparator()]
-    assert texts == ["Fix aspect ratio", "Fix circle", "Delete ROI"]
+    assert texts == ["Fix Aspect Ratio", "Fix Circle", "Delete ROI"]
 
 
 def test_menu_only_on_the_roi(annular, qapp, monkeypatch):
@@ -179,7 +179,7 @@ def test_swap_byte_order_and_back(loaded_app, qapp, monkeypatch):
 
 
 def test_dataset_menu_name(app):
-    assert app.menuDataset.title() == "Dataset Operations..."
+    assert app.menuDataset.title() == "Dataset Operations"
 
 
 # ---------------------------------------------------------------------- Import: Settings and Preview
@@ -324,7 +324,7 @@ def test_right_click_resets_the_view(loaded_app, qapp, monkeypatch):
     view_zoom.imageMenu(w, "Dfrn", fig.canvas.rect().center())
     assert shown
     texts = [a.text() for a in shown[0].actions() if a.text()]
-    assert texts[0] == "Reset view" and texts[1:] == ["Line profile", "FFT of region"]
+    assert texts[0] == "Reset View" and texts[1:] == ["Line Profile", "FFT of Region"]
     shown[0].actions()[0].trigger()
     assert fig.ax.get_xlim() == pytest.approx(full[0]) and fig.ax.get_ylim() == pytest.approx(full[1])
 

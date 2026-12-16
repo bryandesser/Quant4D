@@ -509,10 +509,10 @@ def roiMenu(self, roi):
     menu = qtw.QMenu()
     if isinstance(roi, (InteractiveEllipse, InteractiveRectangle)):
         rois = [r for r in self.A.RealROI.values() if type(r) is type(roi)]
-        equal_name = "Fix circle" if isinstance(roi, InteractiveEllipse) else "Fix square"
+        equal_name = "Fix Circle" if isinstance(roi, InteractiveEllipse) else "Fix Square"
         sides = roi.semiaxes if isinstance(roi, InteractiveEllipse) else roi.size
         is_equal = bool(np.isclose(sides[0], sides[1]))
-        aspect = menu.addAction("Fix aspect ratio")
+        aspect = menu.addAction("Fix Aspect Ratio")
         equal = menu.addAction(equal_name)
         assert aspect is not None and equal is not None
         aspect.setCheckable(True)

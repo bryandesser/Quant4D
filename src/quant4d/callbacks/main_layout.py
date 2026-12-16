@@ -149,13 +149,13 @@ def finishLayout(self) -> None:
     compactWindows(self)            # and as narrow as their contents allow
 
 
-THEME_ACTIONS = {"system": ("actionThemeSystem", "Match system"),
+THEME_ACTIONS = {"system": ("actionThemeSystem", "Match System"),
                  "light": ("actionThemeLight", "Light"),
                  "dark": ("actionThemeDark", "Dark")}
 
 
 def _themeMenu(self) -> None:
-    """Settings → Theme: Match system, Light or Dark, one ticked; the choice is saved for next time."""
+    """Settings → Theme: Match System, Light or Dark, one ticked; the choice is saved for next time."""
     from ..gui import theme  # noqa: E402
     menu = qtw.QMenu("Theme", self.menuSettings)
     menu.setObjectName("menuTheme")
@@ -305,7 +305,7 @@ def _settingsLayout(self) -> None:
     body.insertLayout(body.indexOf(self.CDDTable), row)
 
     # dataset options: File > Dataset Operations (the Misc tab's buttons stay as the controls the callbacks know)
-    menu = qtw.QMenu("Dataset Operations...", self)
+    menu = qtw.QMenu("Dataset Operations", self)
     menu.setObjectName("menuDataset")
     for name, text in (("SwapByteOrder", "Swap Byte Order"), ("SwapDfrnXY", "Swap Diffraction X/Y"),
                        ("SwapRealXY", "Swap Real-space X/Y")):

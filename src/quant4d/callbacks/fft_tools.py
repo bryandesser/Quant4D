@@ -341,3 +341,20 @@ def _startFFT(self, id, event) -> None:
 def armFFT(self, id) -> bool:
     """Wait for a press on image window *id*; the drag from there draws the region."""
     return arm(self, id, _startFFT)
+
+
+def _arm(self, id) -> None:
+    armFFT(self, id)
+
+
+def connectFFTShortcut(self) -> None:
+    """**Ctrl+F** (Cmd+F on macOS) in any image or diffraction window arms the FFT-of-region tool on that image,
+    as **FFT of Region** in its right-click menu does; called once from ``slotsSignals``."""
+    for id in self.G.ImgID:
+        fig = self.Fig[id]
+        if fig is None:
+            continue
+        shortcut = qtw.QShortcut(qtg.QKeySequence("Ctrl+F"), fig)
+        shortcut.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        shortcut.activated.connect(lambda _id=id: _arm(self, _id))
+        fig.fftShortcut = shortcut

@@ -185,7 +185,7 @@ class TestROIMenu:
         roi = w.A.RealROI["Real"]
         menu = roiMenu(w, roi)
         aspect, circle = menu.actions()[:2]
-        assert (aspect.text(), circle.text()) == ("Fix aspect ratio", "Fix circle")
+        assert (aspect.text(), circle.text()) == ("Fix Aspect Ratio", "Fix Circle")
         aspect.setChecked(True)
         assert all(r.keep_aspect for r in w.A.RealROI.values())
         circle.setChecked(True)
@@ -220,7 +220,7 @@ class TestROIMenu:
         try:
             roi = w.A.RealROI["Real"]
             menu = roiMenu(w, roi)
-            assert menu.actions()[1].text() == "Fix square"
+            assert menu.actions()[1].text() == "Fix Square"
             menu.actions()[1].setChecked(True)
             qapp.processEvents()
             assert roi.size[0] == pytest.approx(roi.size[1]) and roi.keep_aspect

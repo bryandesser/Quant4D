@@ -2669,13 +2669,13 @@
      <property name="title">
       <string>Center of Mass</string>
      </property>
-     <addaction name="actionShow_Phase_Magnitude"/>
-     <addaction name="actionShow_Phase_Vector_Image"/>
-     <addaction name="actionShow_Center_of_Mass_Magnitude_CoM"/>
      <addaction name="actionShow_Center_of_Mass_X"/>
      <addaction name="actionShow_Center_of_Mass_Y"/>
-     <addaction name="actionShow_Differential_Center_of_Mass_dCoM"/>
      <addaction name="actionShow_Integrated_Center_of_Mass_iCoM"/>
+     <addaction name="actionShow_Differential_Center_of_Mass_dCoM"/>
+     <addaction name="actionShow_Phase_Magnitude"/>
+     <addaction name="actionShow_Center_of_Mass_Magnitude_CoM"/>
+     <addaction name="actionShow_Phase_Vector_Image"/>
      <addaction name="separator"/>
      <addaction name="actionShow_Colorwheel"/>
     </widget>
@@ -2758,7 +2758,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>Import Data...</string>
+    <string>Import Data</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+O</string>
@@ -2766,7 +2766,7 @@
   </action>
   <action name="actionSwap_Dataset">
    <property name="text">
-    <string>Swap Dataset...</string>
+    <string>Swap Dataset</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+Shift+O</string>
@@ -2774,7 +2774,7 @@
   </action>
   <action name="actionOpen_with_py4DSTEM">
    <property name="text">
-    <string>Open with py4DSTEM Reader...</string>
+    <string>Open with py4DSTEM Reader</string>
    </property>
    <property name="toolTip">
     <string>Read a file with py4DSTEM (including legacy py4DSTEM files) and load its 4-D DataCube</string>
@@ -2848,7 +2848,7 @@
     <string>Show Phase Magnitude Image - |CoM| φ</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+3</string>
+    <string>Ctrl+7</string>
    </property>
   </action>
   <action name="actionShow_Phase_Vector_Image">
@@ -2859,7 +2859,7 @@
     <string>Show Phase Vector Image - CoM φ</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+4</string>
+    <string>Ctrl+9</string>
    </property>
   </action>
   <action name="actionShow_Center_of_Mass_X">
@@ -2870,7 +2870,7 @@
     <string>Show Center of Mass X</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+6</string>
+    <string>Ctrl+3</string>
    </property>
   </action>
   <action name="actionShow_Center_of_Mass_Y">
@@ -2881,7 +2881,7 @@
     <string>Show Center of Mass Y</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+7</string>
+    <string>Ctrl+4</string>
    </property>
   </action>
   <action name="actionShow_Differential_Center_of_Mass_dCoM">
@@ -2892,7 +2892,7 @@
     <string>Show Differential Center of Mass (dCoM)</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+8</string>
+    <string>Ctrl+6</string>
    </property>
   </action>
   <action name="actionShow_Integrated_Center_of_Mass_iCoM">
@@ -2903,7 +2903,7 @@
     <string>Show Integrated Center of Mass (iCoM)</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+9</string>
+    <string>Ctrl+5</string>
    </property>
   </action>
   <action name="actionShow_Center_of_Mass_Magnitude_CoM">
@@ -2914,7 +2914,7 @@
     <string>Show Center of Mass Magnitude - |CoM|</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+5</string>
+    <string>Ctrl+8</string>
    </property>
   </action>
   <action name="actionAbout_Quant4D">
@@ -2948,7 +2948,7 @@
   </action>
   <action name="ShowSaveWdw">
    <property name="text">
-    <string>Save Images...</string>
+    <string>Save Images</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+S</string>
@@ -2978,7 +2978,7 @@
   </action>
   <action name="AutoSaveImg">
    <property name="text">
-    <string>Auto Save Images...</string>
+    <string>Auto Save Images</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+Shift+S</string>

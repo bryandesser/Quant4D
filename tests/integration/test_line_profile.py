@@ -86,7 +86,7 @@ class TestDrawing:
     def test_menu_entry_arms_the_tool(self, lp):
         menu = qtw.QMenu()
         pt.addToolActions(lp, "Dfrn", menu)
-        action = [a for a in menu.actions() if a.text() == "Line profile"][0]
+        action = [a for a in menu.actions() if a.text() == "Line Profile"][0]
         assert action.isEnabled()
         action.trigger()
         assert getattr(lp, "_toolArm", None) is not None
@@ -451,5 +451,5 @@ class TestUnavailable:
         app = self._app(Real=np.zeros((1, 12)))
         menu = qtw.QMenu()
         pt.addToolActions(app, "Real", menu)
-        action = [a for a in menu.actions() if a.text() == "Line profile"][0]
+        action = [a for a in menu.actions() if a.text() == "Line Profile"][0]
         assert not action.isEnabled()

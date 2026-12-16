@@ -94,7 +94,7 @@ class TearOffTabBar(qtw.QTabBar):
         if index < 0:
             return
         menu = qtw.QMenu(self)
-        floating = menu.addAction("Float in its own window")
+        floating = menu.addAction("Float in Its Own Window")
         close = menu.addAction("Close")
         chosen = menu.exec_(e.globalPos())
         if chosen is floating:

@@ -258,7 +258,7 @@ class TestCentreAxis:
         xy = cust.Fig.Dfrn.ax.transData.transform(start + [3, -2])
         canvas.callbacks.process("button_press_event", MouseEvent("button_press_event", canvas, *xy, button=3))
         menu = cust._axisMenu
-        reset = [a for a in menu.actions() if a.text() == "Reset to beam centre"][0]
+        reset = [a for a in menu.actions() if a.text() == "Reset to Beam Centre"][0]
         assert reset.isEnabled()
         reset.trigger()
         qapp.processEvents()
