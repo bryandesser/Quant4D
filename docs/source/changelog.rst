@@ -1,6 +1,43 @@
 Changelog
 =========
 
+1.2.0 (2026-12-16)
+------------------
+
+Windows that fit their contents at any display scale, a calmer toolbar, and
+smaller fixes.
+
+- **Window sizes follow the contents.**  The main, Settings, Import and Export
+  Data windows open at the narrowest width their controls need at the running
+  font and display scale, instead of a width drawn for one font.
+
+  - Main: the real-space ROI row sets the width; the detector-mode selector is
+    at the right end of the toolbar, a gap away from the Settings button.
+  - Settings: the image-window buttons are one width, set by the widest
+    (**Wheel**, icon and text), and no longer clip.
+  - Import: the GPU box is short and a long GPU name is cut off in the box and
+    shown in full in the drop-down list.
+  - Export Data opens at its minimum width.
+
+- **Fix: toolbar icons at 125-200 % display scaling.**  The matplotlib icons at
+  the bottom of image windows shrank into a corner of their buttons.  They fill
+  their buttons at every scale.
+- **Fix: histogram log button** stays in the histogram's top-right corner
+  instead of sliding out of view when the Settings window is narrow.
+- **Import path field** is editable from first launch (paste a path), shows
+  ``/path/to/dataset`` as a placeholder, and switches the rest of the window on
+  when the path is a real file.
+- **Calculation policy** (Active, Reduced, Passive) moved from the Settings
+  window to **Settings > Calculation Policy**.
+- **Delete a real-space ROI** by selecting it (click or drag) and pressing
+  **Delete** in its image window, as well as from the right-click menu.
+- **Line profile** shows an arrow for the direction of the line.
+- **Debug:** the Debug menu and its shortcuts are only there with
+  ``quant4d --debug``, which also prints operation timings, crash tracebacks and
+  the display scale and font in use.
+- **Dependencies:** ``py4dstem`` extra requires 0.14.3 or later (needed for EMD
+  export round trips).
+
 1.1.0 (2026-12-12)
 ------------------
 
