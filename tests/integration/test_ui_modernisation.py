@@ -55,7 +55,7 @@ def _has_tooltip(button):
 
 def _qt_internal(button):
     """Buttons Qt creates inside composite widgets (tab-bar scrollers, toolbar extension)."""
-    return isinstance(button.parent(), (qtw.QTabBar, qtw.QAbstractSpinBox)) \
+    return isinstance(button.parent(), (qtw.QTabBar, qtw.QAbstractSpinBox, qtw.QLineEdit)) \
         or button.objectName().startswith("qt_")
 
 

@@ -23,8 +23,13 @@ def test_image_windows_start_beside_settings_at_the_top(app, qapp, sample_raw_fi
     import_raw(app, qapp, sample_raw_file, SCAN_X, SCAN_Y, DET_X, DET_Y)
     qapp.processEvents()
     sw, F = app.SettingsWindow, app.Fig
-    top = sw.screen().availableGeometry().top()
-    assert F.Dfrn.frameGeometry().left() > sw.frameGeometry().right() - 5          # right of Settings
+    avail = sw.screen().availableGeometry()
+    top = avail.top()
+    room = sw.frameGeometry().right() + 1 + F.Dfrn.frameGeometry().width() <= avail.right() + 1
+    if room:                                           # (a wide font can fill an 800 px screen with Settings)
+        assert F.Dfrn.frameGeometry().left() > sw.frameGeometry().right() - 5      # right of Settings
+    else:
+        assert F.Dfrn.frameGeometry().left() == avail.left()                       # else from the screen's left edge
     assert F.Real.frameGeometry().left() > F.Dfrn.frameGeometry().left() + 100     # then real space
     # (side by side when the screen is wide enough; this offscreen one is 800 px)
     assert F.Dfrn.frameGeometry().top() <= top + 5 and F.Real.frameGeometry().top() <= top + 5
