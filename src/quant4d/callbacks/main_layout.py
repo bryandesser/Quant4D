@@ -32,7 +32,13 @@ def buildChrome(self) -> None:
     self.DetrMode.setToolTip("Detector mode")
     self.DetrMode.setSizeAdjustPolicy(qtw.QComboBox.AdjustToContents)
     self.DetrMode.setMinimumContentsLength(14)
-    tb.addSeparator()
+    # the selector sits at the toolbar's right end, a gap away from the last button
+    from ..gui.sizing import gap
+    spacer = qtw.QWidget()
+    spacer.setObjectName("DetrModeSpacer")
+    spacer.setSizePolicy(qtw.QSizePolicy.Policy.Expanding, qtw.QSizePolicy.Policy.Preferred)
+    spacer.setMinimumWidth(2 * gap(tb))
+    self.DetrModeSpacerAction = tb.addWidget(spacer)
     self.DetrModeAction = tb.addWidget(self.DetrMode)
 
     # status bar: dataset summary on the left, busy indicator on the right
@@ -117,6 +123,7 @@ class _PageWatcher(qtc.QObject):
 def finishLayout(self) -> None:
     _previewPickerIcons(self)
     _settingsLayout(self)
+    _pinHistogramLog(self)
     _realSpaceRow(self)
     _customSplitter(self)
     from ..gui import icons  # noqa: E402
@@ -139,6 +146,7 @@ def finishLayout(self) -> None:
     from .detector import syncModeControls  # noqa: E402
     syncModeControls(self)          # the app opens in Import Preview: no mode change set these
     matchSettingsHeight(self)       # from the start, as tall as the Settings window it sits beside
+    compactWindows(self)            # and as narrow as their contents allow
 
 
 THEME_ACTIONS = {"system": ("actionThemeSystem", "Match system"),
@@ -453,6 +461,100 @@ def detailsHeight(self) -> int:
         w = item.widget()
         heights.append(rows if w is table else item.sizeHint().height())
     return m.top() + m.bottom() + sum(heights) + lay.spacing() * max(len(heights) - 1, 0)
+
+
+class _CornerPin(qtc.QObject):
+    """Keeps *button* a fixed distance from the top-right corner of *parent* as it is resized."""
+
+    def __init__(self, parent: qtw.QWidget, button: qtw.QWidget, margin: int = 6, top: int = 10):
+        super().__init__(parent)
+        self.parent_, self.button, self.margin, self.top = parent, button, margin, top
+        parent.installEventFilter(self)
+        self.place()
+
+    def place(self) -> None:
+        b = self.button
+        b.move(max(0, self.parent_.width() - b.width() - self.margin), self.top)
+        b.raise_()
+
+    def eventFilter(self, a0, a1):
+        if a1 is not None and a1.type() in (qtc.QEvent.Type.Resize, qtc.QEvent.Type.Show):
+            self.place()
+        return False
+
+
+def _pinHistogramLog(self) -> None:
+    """The histogram's "log" button sits at the top-right of the histogram whatever the window's width
+    (the .ui form placed it at a fixed x for one width)."""
+    sw = self.SettingsWindow
+    sw.histLogPin = _CornerPin(sw.HistAxes, sw.HistLog)
+
+
+def compactWindows(self) -> None:
+    """Default widths: each window as narrow as its contents allow at the running font and display scale
+    (the .ui forms' widths were drawn at one font and scale).  Heights are not touched."""
+    from ..gui import sizing
+    if getattr(self, "debug", False):
+        import sys
+        print(sizing.describeDisplay(qtw.QApplication.instance()), file=sys.stderr, flush=True)
+    _compactSettings(self)
+    _compactImport(self)
+    sizing.releaseWidth(self.SaveWindow)
+    sizing.sizeTo(self.SaveWindow, sizing.layoutWidth(self.SaveWindow))
+    sizing.sizeTo(self, mainWidth(self))
+
+
+def mainWidth(self) -> int:
+    """The main window's narrowest width: its widest row of controls (the real-space ROI row, or a mode page,
+    whichever needs more), or the toolbar, plus the margins around them."""
+    from ..gui import sizing
+    central = self.centralWidget()
+    central.ensurePolished()
+    grid = self.Quant4D_FigGrid
+    m_grid, m_central = grid.contentsMargins(), central.layout().contentsMargins()
+    extra = m_grid.left() + m_grid.right() + m_central.left() + m_central.right()
+    rows = [self.DfrnDetrTabGroup.minimumSizeHint().width(),
+            self.RealSpacePanelGrid.parentWidget().minimumSizeHint().width()]
+    shown = self.DetrModeAction.isVisible()             # the selector is hidden until a dataset is loaded:
+    self.DetrModeAction.setVisible(True)                # the toolbar must still have room for it
+    toolbar = self.toolBar.sizeHint().width()
+    self.DetrModeAction.setVisible(shown)
+    return max(max(rows) + extra, toolbar, sizing.layoutWidth(self))
+
+
+def _compactSettings(self) -> None:
+    """Settings: the four-column grid of image-window buttons sets the width, with every button as wide as
+    the widest ("Wheel", icon and text); the other controls on the Windows tab are made narrow enough to fit
+    in the same width."""
+    from ..gui import sizing
+    sw = self.SettingsWindow
+    sizing.equalMinimumWidth(sw.ShowImageWindowsBox.findChildren(qtw.QPushButton))
+    segments = (sw.WindowResizeDfrnButton, sw.WindowResizeRealButton)
+    sizing.equalMinimumWidth(segments)
+    # bandpass limits: the number and its arrows, not the widest possible text
+    for spin in (sw.BandpassFilterLow, sw.BandpassFilterHigh):
+        fm = spin.fontMetrics()
+        spin.setMinimumWidth(fm.horizontalAdvance("100.00") + 28)
+        policy = spin.sizePolicy()
+        policy.setHorizontalPolicy(qtw.QSizePolicy.Policy.Ignored)
+        spin.setSizePolicy(policy)
+    sizing.releaseWidth(sw)
+    tabs = sw.SettingsTabGroup
+    margins = sw.layout().contentsMargins() if sw.layout() is not None else qtc.QMargins()
+    width = tabs.minimumSizeHint().width() + margins.left() + margins.right()
+    sw.setMinimumWidth(width)                       # narrower would clip the buttons
+    sizing.sizeTo(sw, width)
+
+
+def _compactImport(self) -> None:
+    """Import: the GPU list is as wide as a short label ("No GPU found."); a long GPU name is cut off in the
+    box and shown in full in the drop-down list."""
+    from ..gui import sizing
+    iw = self.ImportWindow
+    sizing.compactCombo(iw.ImpGPU, 12)
+    iw.ImpGPU.setToolTip(iw.ImpGPU.toolTip() or "GPU used for the calculations")
+    sizing.releaseWidth(iw)
+    sizing.sizeTo(iw, sizing.layoutWidth(iw))
 
 
 def _realSpaceRow(self) -> None:

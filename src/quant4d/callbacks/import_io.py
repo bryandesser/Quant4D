@@ -212,6 +212,9 @@ def importSelectFile(self, path=None, source=None):
         typed = self.ImportWindow.ImpFilePath.text()
         new_file = typed != getattr(self, "fname", None)
         self.fname = typed
+        if os.path.isfile(typed):         # a real file: the rest of the window comes on, as after Browse
+            for widget in self.ImportWindow.children():
+                widget.setEnabled(True)
 
     # get file directory, name, extension, and size. display in filesize field
     if os.path.isfile(self.ImportWindow.ImpFilePath.text()):

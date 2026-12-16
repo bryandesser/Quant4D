@@ -515,7 +515,11 @@ class NavigationToolbar(NavigationToolbar2QT):
             icon = action.icon()
             if icon.isNull():
                 continue
-            pm = icon.pixmap(qtc.QSize(2 * self.ICON, 2 * self.ICON))
+            # work in device pixels: a pixmap that carries a device-pixel ratio (any display scale but 100 %)
+            # would be drawn at its logical size into a larger canvas and end up small and off to one side
+            pm = icon.pixmap(qtc.QSize(2 * self.ICON, 2 * self.ICON))     # twice the size, scaled down when drawn
+            actual = pm.width() / self.ICON                    # the icon may have no pixmap as large as asked
+            pm.setDevicePixelRatio(1.0)
             tinted = qtg.QPixmap(pm.size())
             tinted.fill(qtc.Qt.GlobalColor.transparent)
             p = qtg.QPainter(tinted)
@@ -523,7 +527,7 @@ class NavigationToolbar(NavigationToolbar2QT):
             p.setCompositionMode(qtg.QPainter.CompositionMode.CompositionMode_SourceIn)
             p.fillRect(tinted.rect(), colour)
             p.end()
-            tinted.setDevicePixelRatio(2.0)
+            tinted.setDevicePixelRatio(actual)
             action.setIcon(qtg.QIcon(tinted))
 
     def addControl(self, widget: qtw.QWidget):
