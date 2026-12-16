@@ -22,12 +22,16 @@ def fitPopup(combo: qtw.QComboBox) -> None:
     when items are added later."""
     def fit(*_):
         view = combo.view()
+        if view is None:
+            return
         fm = view.fontMetrics()
         text = max((fm.horizontalAdvance(combo.itemText(i)) for i in range(combo.count())), default=0)
         icon = combo.iconSize().width() + 6 if any(not combo.itemIcon(i).isNull() for i in range(combo.count())) else 0
         view.setMinimumWidth(text + icon + 2 * view.frameWidth() + 32)       # padding and a scroll bar
     fit()
     model = combo.model()
+    if model is None:
+        return
     for signal in (model.rowsInserted, model.modelReset, model.dataChanged):
         signal.connect(fit)
 
@@ -70,11 +74,15 @@ def sizeTo(window: qtw.QWidget, width: int) -> None:
     window.resize(qtc.QSize(int(width), window.height()))
 
 
-def describeDisplay(app: qtw.QApplication) -> str:
+def describeDisplay(app: qtc.QCoreApplication | None) -> str:
     """Display scaling and the interface font in two lines, for ``quant4d --debug`` and for reports of
     mis-sized windows at 125 % / 150 % scaling."""
     import os
+    if not isinstance(app, qtw.QApplication):
+        return "Display: no QApplication"
     screen = app.primaryScreen()
+    if screen is None:
+        return "Display: no screen"
     font = app.font()
     return (f"Display: {screen.name()} | devicePixelRatio {screen.devicePixelRatio():.3f} | "
             f"logical DPI {screen.logicalDotsPerInch():.1f} | physical DPI {screen.physicalDotsPerInch():.1f} | "

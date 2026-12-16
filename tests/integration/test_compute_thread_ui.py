@@ -35,7 +35,7 @@ def _direct(win, qapp, refresh):
 
 
 def test_debug_times_ui_callbacks_and_worker_calculations(loaded_app, qapp, qtbot,
-                                                         threaded_compute, capsys):
+                                                          threaded_compute, capsys):
     win = loaded_app
     _idle(win, qtbot)
     with debug_logging():
