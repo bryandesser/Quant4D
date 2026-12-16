@@ -1,0 +1,26 @@
+# Codecov settings. Overall coverage is ~89%; the aim is to keep it there and to make sure new code is tested.
+coverage:
+  precision: 1
+  round: down
+  range: "80...95"        # badge scale: red at 80 %, green at 95 %
+  status:
+    project:
+      default:
+        target: auto      # compare with the base commit
+        threshold: 1%     # allow a drop of up to 1 point before the check fails
+    patch:
+      default:
+        target: 85%       # lines added or changed in a PR
+        threshold: 5%
+
+ignore:
+  - "tests/"
+  - "docs/"
+  - "paper/"
+  - "tools/"
+  - "docker/"
+  - "build/"
+
+comment:
+  layout: "condensed_header, diff, files"
+  require_changes: true   # only comment when coverage changes
