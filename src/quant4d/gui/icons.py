@@ -89,7 +89,6 @@ ICONS = {
     "RvsYDfrn": "ph.arrows-down-up",
     "RvsYReal": "ph.arrows-down-up",
     "MathHelpIcon": "ph.question",
-    "LiveUpdateImageIcon": "ph.arrows-clockwise",
 }
 # drawn rather than taken from a font: the colour wheel is the point of the icon
 COLOUR_WHEEL = ("actionShow_Colorwheel", "ShowColorWheelWdw_2")

@@ -183,7 +183,9 @@ class TestMenus:
 
     def test_help_icons(self, loaded_app):
         sw = loaded_app.SettingsWindow
-        assert "MATLAB syntax" in sw.MathHelpIcon.toolTip() and "Reduced" in sw.LiveUpdateImageIcon.toolTip()
+        assert "MATLAB syntax" in sw.MathHelpIcon.toolTip()
+        reduced = next(a for a in loaded_app.CalcPolicy.actions() if a.text() == "Reduced")
+        assert "finished" in reduced.toolTip()
 
 
 def test_no_unit_unaware_ui_links():
