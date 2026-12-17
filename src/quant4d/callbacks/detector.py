@@ -153,7 +153,7 @@ def detectorModeCallbacks(self):
         for ii in range(self.SettingsWindow.DispImage.count()):
             id = self.SettingsWindow.DispImage.itemData(ii)
             item = QListWidgetItem(id.replace("Dfrn", "Diffraction"))   # shown as in MATLAB; the id stays the data
-            item.setData(Qt.UserRole, id)
+            item.setData(Qt.ItemDataRole.UserRole, id)
             self.SaveWindow.SaveImgList.addItem(item)
     self.SaveWindow.SaveImgPrefix.textChanged.emit(self.SaveWindow.SaveImgPrefix.text())  # Update Image saving prefix
     from .axis_direction import axisDirectionCallbacks  # noqa: E402

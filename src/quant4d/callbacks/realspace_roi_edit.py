@@ -23,6 +23,8 @@ Conventions (the same in the MATLAB version)
 """
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 import PyQt5.QtCore as qtc
 import PyQt5.QtWidgets as qtw
@@ -41,7 +43,7 @@ def _spin(name, tip, angle=False):
     s.setObjectName(name)
     s.setKeyboardTracking(False)            # apply a typed number when it is finished
     s.setButtonSymbols(qtw.QAbstractSpinBox.ButtonSymbols.NoButtons)
-    s.setAlignment(qtc.Qt.AlignmentFlag.AlignRight | qtc.Qt.AlignmentFlag.AlignVCenter)
+    s.setAlignment(cast(qtc.Qt.Alignment, qtc.Qt.AlignmentFlag.AlignRight | qtc.Qt.AlignmentFlag.AlignVCenter))
     s.setToolTip(tip)
     if angle:
         s.setRange(-720.0, 720.0)
@@ -123,7 +125,9 @@ def setup(self) -> None:
     self.RoiVertices = qtw.QTableWidget(0, 2)
     self.RoiVertices.setObjectName("RoiVertices")
     self.RoiVertices.setHorizontalHeaderLabels(["X", "Y"])
-    self.RoiVertices.horizontalHeader().setSectionResizeMode(qtw.QHeaderView.ResizeMode.Stretch)
+    header = self.RoiVertices.horizontalHeader()
+    if header is not None:
+        header.setSectionResizeMode(qtw.QHeaderView.ResizeMode.Stretch)
     self.RoiVertices.setMaximumHeight(130)
     self.RoiVertices.setToolTip("The polygon's vertices: edit a number to move one")
     lay.addWidget(self.RoiVertices, 4, 0, 1, 4)
@@ -266,7 +270,7 @@ def refresh(self) -> None:
     sc = realScale(self) if self.D is not None else None
     can_calibrate = sc is not None and sc[1] != "px"
     self.RoiCalibrated.setEnabled(can_calibrate)
-    if not can_calibrate:
+    if sc is None or not can_calibrate:
         self.RoiUnitsNote.setText('<a href="scanstep">No scan step: set one…</a>')
         self.RoiUnitsNote.setToolTip("Opens Settings > Windows > Real-space at the scan step")
     else:
@@ -310,7 +314,7 @@ def apply(self, which: str) -> None:
         size = np.array([self.RoiW.value(), self.RoiH.value()]) / step
         angle = self.RoiAngle.value()
     else:
-        size, angle = g.get("size"), g.get("angle")
+        size, angle = g.get("size"), float(g.get("angle") or 0.0)
     center = g["center"]
     if which == "centre":
         center = np.array([self.RoiCx.value(), self.RoiCy.value()]) / step

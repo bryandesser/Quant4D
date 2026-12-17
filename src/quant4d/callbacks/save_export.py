@@ -153,7 +153,7 @@ def _number(value: float) -> str:
 def _item_id(item) -> str:
     """Image id of a Save Images list item (its text is the display name, e.g. Diffraction for Dfrn)."""
     from PyQt5.QtCore import Qt
-    return item.data(Qt.UserRole) or item.text()
+    return item.data(Qt.ItemDataRole.UserRole) or item.text()
 
 
 def imageFilename(self, id: str, ext: str) -> str:
