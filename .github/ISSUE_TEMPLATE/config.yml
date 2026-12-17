@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://quant4d.readthedocs.io
+    about: Installation and usage guides
+  - name: Report a security vulnerability
+    url: https://github.com/bryandesser/Quant4D/security/advisories/new
+    about: Please report security problems privately

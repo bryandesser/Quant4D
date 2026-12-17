@@ -1,0 +1,73 @@
+name: Bug report
+description: Something is broken or gives a wrong result
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not attach unpublished or confidential data. Report security problems privately (see the security policy).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Import ...
+        2. Choose detector mode ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: dataset
+    attributes:
+      label: Dataset
+      description: File type, data type, scan size and detector size. Write "not relevant" if no data is involved.
+      placeholder: "DM4, uint16, 256 x 256 scan, 128 x 128 detector"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Quant4D version
+      description: "Output of `quant4d --version`"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux
+        - macOS
+    validations:
+      required: true
+  - type: input
+    id: install
+    attributes:
+      label: Python version and install method
+      description: "For example: Python 3.11, installed with conda, pip or from source"
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU
+      description: "GPU model and PyTorch version, or \"CPU only\". The status bar shows which is in use."
+  - type: textarea
+    id: log
+    attributes:
+      label: Error messages or debug log
+      description: "Run `quant4d --debug 2> quant4d-debug.log` and paste the relevant lines. Remove any private paths."
+      render: shell
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or other context

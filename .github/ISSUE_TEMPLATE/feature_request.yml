@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest a new feature or an improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The analysis or workflow that is difficult or impossible at the moment.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: precedent
+    attributes:
+      label: Existing examples or references
+      description: Similar features in other software (for example DigitalMicrograph, py4DSTEM or the MATLAB version), or a paper describing the method.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would be willing to help implement or test this
