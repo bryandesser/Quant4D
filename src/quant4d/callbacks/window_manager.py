@@ -177,6 +177,7 @@ def setPreviewTabs(self, preview: bool) -> None:
         tabs.setTabVisible(tabs.indexOf(sw.VariablesTab), sw.ShowVariables.isChecked())
     self.SaveWindow.SaveTabGroup.setTabVisible(self.SaveWindow.SaveTabGroup.indexOf(self.SaveWindow.ExportTab),
                                                not preview)
+    self.RealSpacePanel.setVisible(not preview)          # real-space controls do not apply to a preview
 
 
 def setWindowShown(self, id, shown: bool, by_user: bool = True) -> None:

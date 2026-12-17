@@ -148,8 +148,13 @@ def detectorModeCallbacks(self):
     # Define images in the saving list
     with signals_blocked(self.SaveWindow.SaveImgList):
         self.SaveWindow.SaveImgList.clear()
-        self.SaveWindow.SaveImgList.addItems([self.SettingsWindow.DispImage.itemData(ii)
-                                             for ii in range(self.SettingsWindow.DispImage.count())])
+        from PyQt5.QtWidgets import QListWidgetItem  # noqa: E402
+        from PyQt5.QtCore import Qt  # noqa: E402
+        for ii in range(self.SettingsWindow.DispImage.count()):
+            id = self.SettingsWindow.DispImage.itemData(ii)
+            item = QListWidgetItem(id.replace("Dfrn", "Diffraction"))   # shown as in MATLAB; the id stays the data
+            item.setData(Qt.UserRole, id)
+            self.SaveWindow.SaveImgList.addItem(item)
     self.SaveWindow.SaveImgPrefix.textChanged.emit(self.SaveWindow.SaveImgPrefix.text())  # Update Image saving prefix
     from .axis_direction import axisDirectionCallbacks  # noqa: E402
     axisDirectionCallbacks(self)  # orientation and direction arrows (scan arrows depend on the mode)

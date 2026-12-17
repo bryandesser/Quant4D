@@ -237,17 +237,19 @@ class TestInteractiveEllipse:
     def test_two_handles_at_the_semiaxis_ends(self):
         np.testing.assert_allclose(self.ell.handles.get_offsets(), [CENTRE + [6, 0], CENTRE + [0, 3]])
 
-    def test_major_handle_resizes_and_rotates(self):
-        _mouse(self.ax, CENTRE + [6, 0], CENTRE + [4, 4], CENTRE + [0, 8])
+    def test_major_handle_only_resizes(self):
+        """A handle sets its semi-axis to the cursor's distance along that axis; the ellipse does not turn
+        (2026-12-17: pure resizing; turning is the rotation cursor's job)."""
+        _mouse(self.ax, CENTRE + [6, 0], CENTRE + [4, 4], CENTRE + [8, 5])
         np.testing.assert_allclose(self.ell.semiaxes, [8.0, 3.0])
-        assert self.ell.rotation % 360 == pytest.approx(90.0)
-        np.testing.assert_allclose(self.ell.handles.get_offsets()[0], CENTRE + [0, 8], atol=1e-9)
+        assert self.ell.rotation % 360 == pytest.approx(0.0)
+        np.testing.assert_allclose(self.ell.handles.get_offsets()[0], CENTRE + [8, 0], atol=1e-9)
         assert self.moves, "no update signal"
 
-    def test_minor_handle_resizes_and_rotates(self):
-        _mouse(self.ax, CENTRE + [0, 3], CENTRE + [-5, 0])
+    def test_minor_handle_only_resizes(self):
+        _mouse(self.ax, CENTRE + [0, 3], CENTRE + [-4, 5])
         np.testing.assert_allclose(self.ell.semiaxes, [6.0, 5.0])
-        assert self.ell.rotation % 360 == pytest.approx(90.0)
+        assert self.ell.rotation % 360 == pytest.approx(0.0)
 
     def test_drag_inside_translates(self):
         _mouse(self.ax, CENTRE + [1, 1], CENTRE + [3, 2])
@@ -434,8 +436,8 @@ class TestShiftKeepsTheAspectRatio:
         assert r.size[0] / r.size[1] == pytest.approx(10.0 / 6.0)
 
     @pytest.mark.parametrize("handle, target, expected", [
-        (0, [0, 8], [8.0, 4.0]),           # major handle out to 8: minor follows 3 -> 4
-        (1, [-6, 0], [12.0, 6.0]),         # minor handle out to 6: major follows 6 -> 12
+        (0, [8, 2], [8.0, 4.0]),           # major handle out to 8 along its axis: minor follows 3 -> 4
+        (1, [1, 6], [12.0, 6.0]),          # minor handle out to 6 along its axis: major follows 6 -> 12
     ])
     def test_ellipse_handle(self, roi_ax, handle, target, expected):
         from quant4d.annotationsClasses.interactiveEllipse import InteractiveEllipse

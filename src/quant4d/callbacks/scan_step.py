@@ -121,6 +121,8 @@ def scanStepChanged(self) -> None:
     refreshScaleBars(self, "Real")
     from .annularDetectorCallbacks import showBandpass  # noqa: E402
     showBandpass(self)                  # 1/Å and mrad of the bandpass filter follow the step
+    from .realspace_roi_edit import refresh as _refreshRoiNumbers  # noqa: E402
+    _refreshRoiNumbers(self)            # the ROI flap's Calibrated units box and link
 
 
 def connectScanStep(self) -> None:

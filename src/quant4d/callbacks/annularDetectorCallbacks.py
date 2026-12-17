@@ -98,7 +98,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
           self.A.SegDetrL  : list of Line2D — one per segment divider
           self.A.SegDetrL0 : Line2D — the thicker reference divider at DetRot
           self.A.SegDetrCir: list of Line2D — the NRung-1 interior circles
-          self.A.SegDetrP0 : InteractivePoint — rotation handle at the outer tip of the reference line
+          self.A.SegDetrP0 : InteractivePoint — rotation handle midway along the reference line
 
         Existing artists are updated in place (the handle may be the one being dragged: replacing it
         would end the drag); only a change of the number of segments/rungs makes new lines.
@@ -133,7 +133,9 @@ def annularDetectorCallbacks(self, source=_SENDER):
         for circ, r in zip(self.A.SegDetrCir, rung_radii):
             circ.set_data(b0[0] + r * np.cos(theta), b0[1] + r * np.sin(theta))
 
-        tip = b0 + ro_px * np.array([np.cos(np.radians(dr)), np.sin(np.radians(dr))])
+        # the rotation handle sits midway along the 0-degree divider, off the outer ring's handle, so it
+        # turns the detector without resizing it (it used to sit on the outer radius, where a drag could grab either)
+        tip = b0 + 0.5 * (ri_px + ro_px) * np.array([np.cos(np.radians(dr)), np.sin(np.radians(dr))])
         if self.A.SegDetrP0 is None:
             pt_artist = ax.scatter(tip[0], tip[1], color='w', s=60, zorder=6, animated=False)
             self.A.SegDetrP0 = InteractivePoint(pt_artist)
@@ -348,6 +350,12 @@ def annularDetectorCallbacks(self, source=_SENDER):
                     moveScan()
 
         # --- image updates ---
+        # the radii as they are now: moveAnnR has just applied a typed or clicked value (reading them
+        # before the dispatch left every radius-box edit one step behind: the image of the previous
+        # radius, which made the outer radius look inclusive of one more ring than MATLAB)
+        ri, ro = self.AnnRi.value()
+        dr, sd = self.DetRot.value(), self.ScanDir.value()     # (the same for the rotation and scan direction)
+        syf = 1 - 2 * self.ScanDirYFlip.isChecked()
         if toUpdateImage(self):
             # Recompute BF/DF only if annular radii changed
             if isDiffToPrev(self, 'AnnR', [ri, ro]):

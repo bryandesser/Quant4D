@@ -150,6 +150,12 @@ def _number(value: float) -> str:
     return f"{float(value):g}"
 
 
+def _item_id(item) -> str:
+    """Image id of a Save Images list item (its text is the display name, e.g. Diffraction for Dfrn)."""
+    from PyQt5.QtCore import Qt
+    return item.data(Qt.UserRole) or item.text()
+
+
 def imageFilename(self, id: str, ext: str) -> str:
     """``<prefix><id>[_ri<inner><unit>][_ro<outer><unit>].<ext>``.
 
@@ -175,7 +181,7 @@ def saveImages(self):
 
     sw = self.SaveWindow
     folder = sw.SaveDir.text()
-    ids = [item.text() for item in sw.SaveImgList.selectedItems()]
+    ids = [_item_id(item) for item in sw.SaveImgList.selectedItems()]
     as_tif, as_png, annotated = sw.SaveImgTIF.isChecked(), sw.SaveImgPNG.isChecked(), sw.SaveImgPNGAnnot.isChecked()
 
     if not os.path.isdir(folder):
@@ -385,7 +391,7 @@ def _updateExportNotes(self):
         return
     shape = ex.exported_shape(frames, pixels)
     dtype = ex.exported_dtype(self.Data.dtype, pixels)
-    size = np.prod(shape) * dtype.itemsize
+    size = int(np.prod(shape, dtype=np.int64)) * dtype.itemsize     # int64: np.prod is 32-bit on Windows
 
     def describe(r: ex.Region, what: str, unit: str, verb: str) -> str:
         line = f"{what}: {r.count[0]} x {r.count[1]} {unit}, from (x, y) = {r.start}"
@@ -488,7 +494,7 @@ def emdImages(self) -> tuple[dict, list]:
     shapes = {"Real": (self.D.NFrY, self.D.NFrX), "Dfrn": (self.D.NPxY, self.D.NPxX)}
     images, skipped = {}, []
     for item in sw.SaveImgList.selectedItems():
-        id = item.text()
+        id = _item_id(item)
         fig = self.Fig[id]
         image = None if fig is None else fig.Image
         if space.get(id) not in shapes or image is None or np.shape(image) != shapes[space[id]]:

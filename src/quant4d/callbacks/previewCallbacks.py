@@ -67,9 +67,6 @@ def showPreviewFrame(self, warn: bool = False):
     ifx = min(self.PvFrX.value(), d.DNFrX - 1)  # frame indices in the GUI are 0-based
     ify = min(self.PvFrY.value(), d.DNFrY - 1)
 
-    self.P.PreviewAxLim = np.array([0, d.DNPxX, d.DNPxY, 0]) - 0.5
-    self.Fig.Preview.ax.set_xlim(self.P.PreviewAxLim[0:2])
-    self.Fig.Preview.ax.set_ylim(self.P.PreviewAxLim[2:])
     try:
         if d.h5ds:                          # HDF5: through h5py (any layout, chunked or compressed)
             from .io.hdf5 import H5Frames
@@ -85,6 +82,16 @@ def showPreviewFrame(self, warn: bool = False):
                  f"Errors occurred during preview! Maybe reached end-of-file.\n\n{exc}",
                  'Error during Preview!')
         return
+
+    # the diffraction partial import (region and binning) as set in the Import window, as MATLAB does
+    x0, y0, cx, cy, b = d.PxX1, d.PxY1, d.NPxX, d.NPxY, max(1, d.PxD)
+    if (x0, y0, cx, cy, b) != (0, 0, d.DNPxX, d.DNPxY, 1) and y0 + cy * b <= frame.shape[0] and x0 + cx * b <= frame.shape[1]:
+        frame = frame[y0:y0 + cy * b, x0:x0 + cx * b]
+        if b > 1:
+            frame = frame.reshape(cy, b, cx, b).sum(axis=(1, 3))
+    self.P.PreviewAxLim = np.array([0, frame.shape[1], frame.shape[0], 0]) - 0.5
+    self.Fig.Preview.ax.set_xlim(self.P.PreviewAxLim[0:2])
+    self.Fig.Preview.ax.set_ylim(self.P.PreviewAxLim[2:])
 
     self.Fig.Preview.Image = frame
     plotImage(self, "Preview")  # Plot image

@@ -1,11 +1,11 @@
 """
 InteractiveEllipse — a draggable, resizable, rotatable ellipse annotation.
 
-Two handles sit at the ends of the semi-axes.  Dragging either sets that semi-axis' length
-and turns the ellipse so the axis points at the cursor (the other axis
-follows, staying perpendicular); with Shift held the other semi-axis scales with it, keeping the
-aspect ratio.  Dragging just outside a handle only turns the ellipse about its centre (the rotation
-cursor shows there).  Dragging inside the ellipse moves it.
+Two handles sit at the ends of the semi-axes.  Dragging either only resizes: it sets that
+semi-axis' length (the cursor's distance along the axis) and the ellipse does not turn; with Shift
+held the other semi-axis scales with it, keeping the aspect ratio.  Dragging just outside a handle,
+where the rotation cursor shows, only turns the ellipse about its centre.  So a drag is a pure resize
+or a pure rotation.  Dragging inside the ellipse moves it.
 
 Signals
 -------
@@ -204,13 +204,11 @@ class InteractiveEllipse(qtc.QObject):
             self._rotateCursor(event)
         else:
             k = int(str(self._transform)[-1])
-            v = p - center0
+            local = to_local(p, center0, rotation0)[0]      # along the ellipse's own x (k=0) and y (k=1) axes
             self.semiaxes = semiaxes0.copy()
-            self.semiaxes[k] = max(float(np.hypot(*v)), _MIN_SEMIAXIS)
+            self.semiaxes[k] = max(abs(float(local[k])), _MIN_SEMIAXIS)    # resize only: the rotation stays
             if shift_held(event) or self.keep_aspect:   # keep the aspect ratio (both semi-axes scale)
                 self.semiaxes[1 - k] = max(semiaxes0[1 - k] * self.semiaxes[k] / semiaxes0[k], _MIN_SEMIAXIS)
-            # handle k points along the ellipse's own x (k=0) or y (k=1) axis
-            self.rotation = float(np.degrees(np.arctan2(v[1], v[0]))) - 90.0 * k
         self._update_artists()
         self.restoreBackground()
         self.updateEllipse.emit()

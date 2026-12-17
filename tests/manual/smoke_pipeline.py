@@ -129,7 +129,7 @@ def _save_images(w, folder):
     sw.SaveDir.setText(folder)
     sw.SaveImgPrefix.setText("smoke_")
     sw.SaveImgList.selectAll()
-    ids = [it.text() for it in sw.SaveImgList.selectedItems()]
+    ids = [it.data(0x0100) or it.text() for it in sw.SaveImgList.selectedItems()]   # Qt.UserRole: the image id (the text is its display name)
     assert "Real" in ids and "Dfrn" in ids, f"image list is {ids}"
     sw.SavePrfxRi.setChecked(True)
     sw.SavePrfxRo.setChecked(True)

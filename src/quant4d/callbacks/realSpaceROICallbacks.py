@@ -421,6 +421,9 @@ def realSpaceROICallbacks(self):
         self.computeThread.submit("pattern", patternJob(self, mask_real), show)
         plotAllPatterns(self, skip=("Dfrn",))       # the pattern is drawn by show()
 
+        from .realspace_roi_edit import refresh as _refreshNumbers  # noqa: E402
+        _refreshNumbers(self)                       # the ROI's numbers in the row and the flap
+
     # ======================================================================
     # Dispatch to inner functions based on UI sender
     # ======================================================================
@@ -464,6 +467,8 @@ def realSpaceROICallbacks(self):
         setPatternModesFor(self, is_point and not self.RealROIInvert.isChecked())
 
         drawRealROI(val)
+        from .realspace_roi_edit import refresh as _refreshNumbers  # noqa: E402
+        _refreshNumbers(self)                       # fields of the new shape (a polygon still being drawn: none yet)
 
     # -- Probe-position spinboxes ----------------------------------------
     elif sender is self.FrameX:

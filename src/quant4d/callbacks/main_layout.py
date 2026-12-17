@@ -125,6 +125,8 @@ def finishLayout(self) -> None:
     _settingsLayout(self)
     _pinHistogramLog(self)
     _realSpaceRow(self)
+    from .realspace_roi_edit import setup as _roiNumbers  # noqa: E402
+    _roiNumbers(self)                               # the ROI's size fields, Edit button and flap
     _customSplitter(self)
     from ..gui import icons  # noqa: E402
     icons.sizeSquareButtons(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # before page heights
@@ -625,8 +627,18 @@ def pickerIcon(row: int, col: int, size: int = 22):
 
 
 def _previewPickerIcons(self) -> None:
+    # the icon fills the button and the button draws no outline of its own, as in MATLAB;
+    # hover and press still show a faint background
+    from PyQt5 import QtCore as qtc
     for name, (row, col) in PREVIEW_PICKER.items():
-        getattr(self, name).setIcon(pickerIcon(row, col))
+        button = getattr(self, name)
+        size = button.maximumWidth()
+        button.setIcon(pickerIcon(row, col, size))
+        button.setIconSize(qtc.QSize(size, size))
+        button.setFlat(True)
+        button.setStyleSheet("QPushButton{border:none;background:transparent;padding:0}"
+                             "QPushButton:hover{background:rgba(127,127,127,0.12)}"
+                             "QPushButton:pressed{background:rgba(127,127,127,0.25)}")
 
 
 def _naturalHeight(page: qtw.QWidget) -> int:

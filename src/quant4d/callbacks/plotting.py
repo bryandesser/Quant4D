@@ -309,8 +309,13 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
             nanwarn = ""
         # from the finite values: nanmean/nanstd of a fully masked array fail (read-only result)
         avg, std, total = (finite.mean(), finite.std(), finite.sum()) if finite.size else (np.nan,) * 3
-        self.SettingsWindow.ImStatsNotes.setPlainText(
-            "min:{:< 14.7g}\tavg:{:< 14.7g}\nmax:{:< 14.7g}\tstd:{:< 14.7g}\nsum:{:< 14.7g}\t{:s}".format(
+        notes = self.SettingsWindow.ImStatsNotes
+        # one line per row whatever the numbers: no wrapping, and the second column starts one tab stop in,
+        # just past the widest number of the first (-1.234567e-17), so an exponent never pushes it down a line
+        notes.setLineWrapMode(qtw.QPlainTextEdit.NoWrap)
+        notes.setTabStopDistance(notes.fontMetrics().horizontalAdvance("min: -0.000000e-00 "))
+        notes.setPlainText(
+            "min: {:.7g}\tavg: {:.7g}\nmax: {:.7g}\tstd: {:.7g}\nsum: {:.7g}\t{:s}".format(
                 minVal, avg, maxVal, std, total, nanwarn))
 
         # clear the histogram (and its box: cla() removes the box's artists, so it is recreated)
@@ -331,7 +336,7 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
         if values.size == 0:
             values = np.zeros(1)
         binCounts, binEdges = np.histogram(values, bins=128)
-        self.A.hist = hax.stairs(binCounts, binEdges, fill=True, facecolor="C0", edgecolor="k", linewidth=0.5)
+        self.A.hist = hax.stairs(binCounts, binEdges, fill=True, facecolor="C0", edgecolor="none")   # no outline, as MATLAB
         styleHistogram(self)
 
         # Set histogram limits, with a margin so the edges of the default display window (the data

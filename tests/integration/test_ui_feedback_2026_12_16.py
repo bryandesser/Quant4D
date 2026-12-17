@@ -125,7 +125,11 @@ def test_no_file_type_buttons_and_new_labels(app):
     iw = app.ImportWindow
     assert iw.ImpFileSelect.text().startswith("Browse")
     assert iw.ImpFilePath.placeholderText() == "/path/to/dataset"
-    assert (iw.DNPxXLabel.text(), iw.DNPxYLabel.text(), iw.DNFrXLabel.text(), iw.DNFrYLabel.text()) == ("kₓ", "kᵧ", "rₓ", "rᵧ")
+    # one label per row, the two boxes side by side in the column of the inputs above (2026-12-17)
+    assert iw.DNPxLabel.text() == "Pixels (k<sub>x</sub>, k<sub>y</sub>)"
+    assert iw.DNFrLabel.text() == "Frames (r<sub>x</sub>, r<sub>y</sub>)"
+    assert not hasattr(iw, "DNPxXLabel")
+    assert iw.DNPxX.parentWidget() is iw.FrFoot.parentWidget()
     assert iw.IFrX1Label.text() == "x₀" and iw.IPxY1Label.text() == "y₀"
     assert iw.DataOffset.lineEdit().findChild(qtw.QLabel).text() == "bytes"
 

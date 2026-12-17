@@ -60,6 +60,9 @@ QPushButton[role="primary"]:hover    { background-color: $phosphor_hover; }
 QPushButton[role="primary"]:pressed  { background-color: $phosphor_ink; color: $field; }
 QPushButton[role="primary"]:disabled { color: $ink_disabled; background-color: $button; border-color: $rule; }
 
+/* Any other on/off button (lock, link, flip, ...): the accent, faintly, while it is on - as in MATLAB */
+QPushButton:checked, QToolButton:checked { background-color: $phosphor_soft; border: 1px solid $phosphor; border-radius: 3px; }
+
 /* One choice of several (file formats, Diffraction / Real-space) and on/off toggles (image windows):
    the checked state must read at a glance. */
 QPushButton[role="segment"], QPushButton[role="toggle"] {
@@ -70,11 +73,13 @@ QPushButton[role="segment"], QPushButton[role="toggle"] {
     padding: 3px 8px;
 }
 QPushButton[role="segment"]:hover, QPushButton[role="toggle"]:hover { border-color: $phosphor_ink; }
-QPushButton[role="segment"]:checked, QPushButton[role="toggle"]:checked {
+QPushButton[role="segment"]:checked {
     color: $on_highlight;                 /* no weight change: a bolder label would no longer fit */
     background-color: $phosphor;
     border-color: $phosphor_ink;
 }
+/* on/off toggles (image windows) are state buttons: the faint accent, as every other state button and MATLAB */
+QPushButton[role="toggle"]:checked { background-color: $phosphor_soft; border-color: $phosphor; }
 QPushButton[role="segment"]:disabled, QPushButton[role="toggle"]:disabled {
     color: $ink_disabled;
     background-color: $window;

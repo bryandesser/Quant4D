@@ -24,11 +24,14 @@ def save_window(loaded_app, qapp, tmp_path):
     return sw
 
 
+from PyQt5.QtCore import Qt  # noqa: E402
+
+
 def _select_images(sw, ids):
     sw.SaveImgList.clearSelection()
     for i in range(sw.SaveImgList.count()):
         item = sw.SaveImgList.item(i)
-        item.setSelected(item.text() in ids)
+        item.setSelected((item.data(Qt.UserRole) or item.text()) in ids)
 
 
 def _save(sw, qapp, ids, tif=False, png=False, annot=False):

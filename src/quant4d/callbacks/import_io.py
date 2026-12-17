@@ -758,6 +758,7 @@ def importBoxInput(self, source=_SENDER):
         #         + nFr.prod()*(2*np.floor(np.linalg.norm(nPx/2))+1) \          # self.adfImages
         #         + 10*nFr.prod() + 2*nPx.prod()  \                             # self.Fig[id].Image
         #         + 10*nPx.prod()                                               # self.Mask
+        nPx, nFr = np.asarray(nPx, np.int64), np.asarray(nFr, np.int64)    # 32-bit integers overflow on Windows
         est_mem = np.prod([nPx, nFr]) \
             + nFr.prod() * (2 * np.floor(np.linalg.norm(nPx / 2)) + 1) \
             + 10 * nFr.prod() + 2 * nPx.prod() \

@@ -34,6 +34,7 @@ def importCallbacks(self):
             elif self.ImportWindow.ImpDataType.currentData() == "unknown":
                 notifDLG(self, self.ImportWindow, 'warn', 'Select the correct data type!', 'Select Data Type!')
             else:
+                importBoxInput(self, None)    # a last look at the memory (RAM and the GPU's free memory now)
                 in_memory = self.ImportWindow.ImpMemType.currentIndex() == 0
                 if in_memory and (self.T.EstMem or 0) > self.C.MemTot:
                     sel = notifDLG(self, self.ImportWindow, 'quest',
