@@ -1,8 +1,8 @@
-sphinx>=8.1,<8.2
+sphinx
 sphinx_rtd_theme
 sphinxcontrib-matlabdomain
 sphinx_autodoc_typehints
 sphinxcontrib-video
 sphinx_new_tab_link
 myst-parser
-sphinx-carousel
+sphinx-design
