@@ -14,6 +14,11 @@ and `Monash Imaging Physics <https://www.monash.edu/science/schools/physics/rese
    Quant4D is currently in early development (version |release|).
    The API and UI may change without notice.
 
+.. image:: ../_static/screenshot.png
+   :align: center
+   :width: 100%
+   :class: no-scaled-link
+
 |
 
 Contents

@@ -9,6 +9,41 @@ explore, and analyse 4D-STEM data.
 Main window
 -----------
 
+.. carousel::
+    :show_controls:
+    :show_indicators:
+    :data-bs-interval: false
+
+    .. figure:: ../_static/main_window_preview.png
+
+        Import Preview: check individual diffraction frames before importing.
+
+    .. figure:: ../_static/main_window_alignment.png
+
+        Alignment: fit and calibrate the transmitted beam.
+
+    .. figure:: ../_static/main_window_annular.png
+
+        Annular/Round: BF and DF imaging with a round or annular detector.
+
+    .. figure:: ../_static/main_window_dpc.png
+
+        Segmented (DPC): segmented annular detector and DPC images.
+
+    .. figure:: ../_static/main_window_com.png
+
+        Center of Mass: CoM images from an annular or round detector.
+
+    .. figure:: ../_static/main_window_virtual.png
+
+        Virtual Aperture: a round aperture with rotational and mirror symmetry.
+
+    .. figure:: ../_static/main_window_custom.png
+
+        Custom Detectors: any number of masks combined into one detector.
+
+(use the arrows to step through the modes)
+
 The main window holds the controls of the current detector mode, under a
 toolbar:
 
@@ -60,6 +95,11 @@ themes, as in exported images.  The ``QUANT4D_THEME`` environment variable
 
 Import window
 -------------
+
+.. image:: ../_static/import_window.png
+    :align: right
+    :width: 306
+    :class: no-scaled-link
 
 Opened via the Import button.  The preview panel appears once a valid file
 path is chosen; the Preview window and the Settings window (for the preview's
@@ -168,8 +208,35 @@ the window closes Quant4D's windows without ending the Python session.
 Results (calibration, images, detectors) can be read back into the notebook:
 see :ref:`notebook`.
 
+Preview window
+--------------
+
+.. image:: ../_static/import_preview.png
+    :align: center
+    :class: no-scaled-link
+
+Once a file is chosen in the Import window and before **Import Data** is
+clicked, individual frames of the dataset can be viewed to check that the file
+parameters are right.  If the header, footer, offset or data type are wrong,
+frames display incorrectly, especially further into the dataset.  Buttons
+for the corners, edges and centre of the scan select a frame, or type any probe
+position.  Image statistics update, and the Settings window offers the preview's
+brightness, contrast and gamma.  The main window is in **Import Preview** mode
+meanwhile (greyed out in the mode list, and removed from it once data is
+loaded).
+
 Settings window
 ---------------
+
+.. image:: ../_static/settings_display_tab.png
+    :align: right
+    :width: 300
+    :class: no-scaled-link
+
+.. image:: ../_static/settings_windows_tab.png
+    :align: right
+    :width: 300
+    :class: no-scaled-link
 
 Contains the Display, Windows and Info tabs (it does not shrink below 600 px
 tall, so its controls are never squeezed):
@@ -205,7 +272,11 @@ tall, so its controls are never squeezed):
   ``Scan Step: 0.5 nm (file 0.25 nm × sampling 2)``).  Debug > **Show all
   variables** (the Debug menu only appears when Quant4D is started with
   ``quant4d --debug``) adds a **Variables** tab listing the dataset parameters and
-  settings
+  settings (in the MATLAB version this is a separate **Variables** window)
+
+  .. image:: ../_static/settings_info_variables.png
+      :width: 300
+      :class: no-scaled-link
 
 - **Math** — formula for custom-detector Math masks (shown in Custom Detectors
   mode while a Math mask exists)
@@ -217,6 +288,10 @@ byte-order and X/Y swaps to File > Dataset Operations.
 
 Export Data window
 ------------------
+
+.. image:: ../_static/export_window.png
+    :align: center
+    :class: no-scaled-link
 
 Opened by **Save Images** (Ctrl+S); Esc closes it, as it does the Import Data
 window.  See :ref:`export` for full details.
@@ -273,6 +348,11 @@ disc; at title-bar size it is the plain disc.
 
 Image windows
 -------------
+
+.. image:: ../_static/image_windows.png
+    :align: center
+    :width: 80%
+    :class: no-scaled-link
 
 Each analysis mode opens a set of image windows (diffraction pattern,
 real-space image, CoM channels, etc.).  The image fills the window; a toolbar

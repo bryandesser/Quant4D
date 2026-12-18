@@ -50,6 +50,7 @@ extensions = [
     "sphinx.ext.githubpages",
     "sphinx_autodoc_typehints",
     "myst_parser",
+    "sphinx_carousel.carousel",
 ]
 
 napoleon_numpy_docstring = True

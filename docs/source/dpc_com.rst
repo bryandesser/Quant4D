@@ -20,6 +20,64 @@ CoM mode produces the following real-space images:
   projected electrostatic potential
 - **dCoM** — divergence of CoM, proportional to the projected charge density
 
+Show Image Windows
+------------------
+
+The images are opened with the buttons of the **Show Image Windows** panel in
+the **Windows** tab of **Settings**, which is brought up when CoM or DPC mode is
+entered.  The button names follow the mode (CoMX or DPCx, ...).
+
+.. |diffraction| image:: ../_static/diffraction.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |diffraction_mask| image:: ../_static/diffraction_mask.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |bfdf| image:: ../_static/bfdf.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |bfdf_mask| image:: ../_static/bfdf_mask.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |CoMX| image:: ../_static/CoMX.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |CoMY| image:: ../_static/CoMY.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |CoM_magnitude| image:: ../_static/CoM_magnitude.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |CoM_phase| image:: ../_static/CoM_phase.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |colorwheel| image:: ../_static/colorwheel.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |CoM_phase_mag| image:: ../_static/CoM_phase_mag.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |dCoM| image:: ../_static/dCoM.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |iCoM| image:: ../_static/iCoM.png
+    :height: 2ex
+    :class: no-scaled-link
+
+| |diffraction| - Main diffraction space image.
+| |diffraction_mask| - Diffraction space mask used to generate the images.
+| |bfdf| - Main real-space image.
+| |bfdf_mask| - Real-space mask (when an ROI is used).
+| |CoMX| - CoM/DPC image in the x direction.
+| |CoMY| - CoM/DPC image in the y direction.
+| |CoM_magnitude| - CoM/DPC magnitude image.
+| |CoM_phase| - CoM/DPC phase image.
+| |colorwheel| - Colour wheel legend for phase images.
+| |CoM_phase_mag| - CoM/DPC phase image with opacity from the magnitude image.
+| |dCoM| - Differential CoM/DPC image.
+| |iCoM| - Integrated CoM/DPC image.
+
+
 iCoM / dCoM bandpass filter
 ---------------------------
 

@@ -37,6 +37,31 @@ only when you right-click on the ROI itself.
 The mask can be **inverted** using the Invert ROI button, selecting all frames
 *outside* the drawn region instead.
 
+Editing an ROI numerically
+--------------------------
+The **Edit** button beside the ROI shape list opens a panel with every number
+of the ROI, which can be typed instead of dragged (the ROI on the images
+follows, and the other way round):
+
+* **Point**: its position (X, Y).
+* **Rectangle**: centre (X, Y), **Width**, **Height** and **Angle**.
+* **Ellipse**: centre (X, Y), **Axis 1**, **Axis 2** (full lengths) and
+  **Angle**.
+* **Polygon**: a table of the vertices; edit a number to move one vertex.
+
+Positions are frame numbers (the first frame is 0). Sizes are measured
+between the outer edges of the frames covered, so a rectangle over frames 10
+to 19 is 10 wide; a frame is inside the ROI when its centre is. The angle is
+in degrees from the scan's +x axis towards +y, the same convention as the scan
+rotation of CoM/DPC mode. A one-line status beside the Edit button summarises
+the ROI.
+
+Tick **Calibrated units** to show the numbers in the units of the scan step
+(nm, Å, ...) instead of frames; calibrated positions start at 0 in both
+versions of Quant4D. The box is greyed out until the data has a scan step; the
+link beside it opens the **Scan Step** field in **Settings > Windows >
+Real-space**.
+
 Usage
 -----
 
