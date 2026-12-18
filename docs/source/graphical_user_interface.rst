@@ -15,43 +15,43 @@ Main window
 
     * - .. image:: ../_static/main_window_preview.png
           :width: 100%
-          :target: ../_static/main_window_preview.png
+          :target: _images/main_window_preview.png
           :class: no-scaled-link
 
         **Import Preview**
       - .. image:: ../_static/main_window_alignment.png
           :width: 100%
-          :target: ../_static/main_window_alignment.png
+          :target: _images/main_window_alignment.png
           :class: no-scaled-link
 
         **Alignment**
       - .. image:: ../_static/main_window_annular.png
           :width: 100%
-          :target: ../_static/main_window_annular.png
+          :target: _images/main_window_annular.png
           :class: no-scaled-link
 
         **Annular/Round**
       - .. image:: ../_static/main_window_dpc.png
           :width: 100%
-          :target: ../_static/main_window_dpc.png
+          :target: _images/main_window_dpc.png
           :class: no-scaled-link
 
         **Segmented (DPC)**
     * - .. image:: ../_static/main_window_com.png
           :width: 100%
-          :target: ../_static/main_window_com.png
+          :target: _images/main_window_com.png
           :class: no-scaled-link
 
         **Center of Mass**
       - .. image:: ../_static/main_window_virtual.png
           :width: 100%
-          :target: ../_static/main_window_virtual.png
+          :target: _images/main_window_virtual.png
           :class: no-scaled-link
 
         **Virtual Aperture**
       - .. image:: ../_static/main_window_custom.png
           :width: 100%
-          :target: ../_static/main_window_custom.png
+          :target: _images/main_window_custom.png
           :class: no-scaled-link
 
         **Custom Detectors**
