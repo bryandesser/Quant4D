@@ -77,3 +77,15 @@ def test_typed_radius_recomputes_the_image_for_the_new_radius(loaded_app, qapp):
         assert ro_now == ro
         expected = w.adfImages[:, :, ri: ro + 1].sum(axis=2)
         assert np.allclose(w.Fig.Real.Image, expected)
+
+
+def test_colormap_list_shows_the_selected_images_colormap(app, loaded_app, qapp):
+    """Diffraction patterns default to inferno; the Display tab's list said gray (its first item) until
+    an image was picked by hand (2026-12-18)."""
+    assert app.SettingsWindow.DispCMap.currentText() == app.Fig.Preview.cmap == "inferno"
+    w = loaded_app
+    w.DetrMode.setCurrentIndex(w.DetrMode.findData("AnnMod"))
+    qapp.processEvents()
+    sw = w.SettingsWindow
+    id = sw.DispImage.currentData()
+    assert sw.DispCMap.currentText() == w.Fig[id].cmap

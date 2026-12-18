@@ -145,6 +145,10 @@ def detectorModeCallbacks(self):
             # Show all UIs
             setPreviewTabs(self, False)
 
+    # the Display tab's colormap (and invert, vector field) show the image now selected: the list was
+    # rebuilt with signals blocked, so the colormap list kept its first item (gray) whatever the image's
+    syncDisplayChoices(self)
+
     # Define images in the saving list
     with signals_blocked(self.SaveWindow.SaveImgList):
         self.SaveWindow.SaveImgList.clear()
@@ -351,3 +355,21 @@ def syncModeControls(self) -> None:
     self.SettingsWindow.BandpassFilterBox.setEnabled(com)
     from .plotting import updateVecFieldUI  # noqa: E402
     updateVecFieldUI(self)          # vector fields only on real-space images in CoM/DPC modes
+
+
+def syncDisplayChoices(self) -> None:
+    """Colormap, invert and vector field of the Display tab from the selected image (no window raised)."""
+    from .signals import signals_blocked as _blocked  # noqa: E402
+    sw = self.SettingsWindow
+    id = sw.DispImage.currentData()
+    fig = self.Fig[id] if id is not None else None
+    if fig is None:
+        return
+    with _blocked(sw.DispCMap, sw.DispCMapInvert, sw.DispVecField):
+        k = sw.DispCMap.findText(fig.cmap)
+        if k >= 0:
+            sw.DispCMap.setCurrentIndex(k)
+        sw.DispCMapInvert.setChecked(bool(fig.invert))
+        k = sw.DispVecField.findData(getattr(fig, 'vecField', None))
+        if k >= 0:
+            sw.DispVecField.setCurrentIndex(k)

@@ -890,6 +890,8 @@ def startupFcn(self):
     with signals_blocked(self.SettingsWindow.DispImage):
         self.SettingsWindow.DispImage.clear()
         self.SettingsWindow.DispImage.addItem("Preview", "Preview")
+    from .detector import syncDisplayChoices  # noqa: E402
+    syncDisplayChoices(self)          # the colormap list shows the preview's (inferno)
 
     # Import Data is the only option to start
     # turn off ALL actions
@@ -945,6 +947,8 @@ def resetQuant4DCallbacks(self):
     from .import_io import unloadData  # noqa: E402
     unloadData(self, False)
     self.DetrMode.setCurrentIndex(self.DetrMode.findData("PrvwMod"))
+    from .detector import syncDisplayChoices  # noqa: E402
+    syncDisplayChoices(self)          # the colormap list shows the image's (inferno), not its first item
 
 
 def getDecorSize(self):
