@@ -738,7 +738,7 @@ def startupFcn(self):
         diffTypeText = [
             'Import Preview',
             'Alignment',
-            'Annular/Round',
+            'Annular',
             'Center of Mass',
             'Segmented (DPC)',
             'Virtual Aperture',
