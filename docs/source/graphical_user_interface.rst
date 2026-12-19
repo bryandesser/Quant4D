@@ -9,55 +9,65 @@ explore, and analyse 4D-STEM data.
 Main window
 -----------
 
-.. list-table::
-    :class: borderless
-    :widths: 25 25 25 25
+.. tab-set::
 
-    * - .. image:: ../_static/main_window_preview.png
-          :width: 100%
-          :target: _images/main_window_preview.png
-          :class: no-scaled-link
+   .. tab-item:: Import Preview
 
-        **Import Preview**
-      - .. image:: ../_static/main_window_alignment.png
-          :width: 100%
-          :target: _images/main_window_alignment.png
-          :class: no-scaled-link
+      .. figure:: ../_static/main_window_preview.png
+         :alt: Main window in Import Preview mode
+         :align: center
 
-        **Alignment**
-      - .. image:: ../_static/main_window_annular.png
-          :width: 100%
-          :target: _images/main_window_annular.png
-          :class: no-scaled-link
+         **Import Preview:** Check individual diffraction frames before importing.
 
-        **Annular/Round**
-      - .. image:: ../_static/main_window_dpc.png
-          :width: 100%
-          :target: _images/main_window_dpc.png
-          :class: no-scaled-link
+   .. tab-item:: Alignment
 
-        **Segmented (DPC)**
-    * - .. image:: ../_static/main_window_com.png
-          :width: 100%
-          :target: _images/main_window_com.png
-          :class: no-scaled-link
+      .. figure:: ../_static/main_window_alignment.png
+         :alt: Main window in Alignment mode
+         :align: center
 
-        **Center of Mass**
-      - .. image:: ../_static/main_window_virtual.png
-          :width: 100%
-          :target: _images/main_window_virtual.png
-          :class: no-scaled-link
+         **Alignment:** Fit and calibrate the transmitted beam.
 
-        **Virtual Aperture**
-      - .. image:: ../_static/main_window_custom.png
-          :width: 100%
-          :target: _images/main_window_custom.png
-          :class: no-scaled-link
+   .. tab-item:: Annular/Round
 
-        **Custom Detectors**
-      - 
+      .. figure:: ../_static/main_window_annular.png
+         :alt: Main window in Annular/Round mode
+         :align: center
 
-(click a screenshot to enlarge it)
+         **Annular/Round:** BF and DF imaging with a round or annular detector.
+
+   .. tab-item:: Segmented (DPC)
+
+      .. figure:: ../_static/main_window_dpc.png
+         :alt: Main window in Segmented (DPC) mode
+         :align: center
+
+         **Segmented (DPC):** Segmented annular detector and DPC images.
+
+   .. tab-item:: Center of Mass
+
+      .. figure:: ../_static/main_window_com.png
+         :alt: Main window in Center of Mass mode
+         :align: center
+
+         **Center of Mass:** CoM images from an annular or round detector.
+
+   .. tab-item:: Virtual Aperture
+
+      .. figure:: ../_static/main_window_virtual.png
+         :alt: Main window in Virtual Aperture mode
+         :align: center
+
+         **Virtual Aperture:** A round aperture with rotational and mirror symmetry.
+
+   .. tab-item:: Custom Detectors
+
+      .. figure:: ../_static/main_window_custom.png
+         :alt: Main window in Custom Detectors mode
+         :align: center
+
+         **Custom Detectors:** Any number of masks combined into one detector.
+
+(choose a tab to see each one)
 
 The main window holds the controls of the current detector mode, under a
 toolbar:
