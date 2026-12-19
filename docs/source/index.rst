@@ -10,10 +10,6 @@ It is a Python port of the original
 developed with support from `Monash Centre for Electron Microscopy <https://www.monash.edu/researchinfrastructure/mcem>`_
 and `Monash Imaging Physics <https://www.monash.edu/science/schools/physics/research/imaging-physics>`_.
 
-.. note::
-   Quant4D is currently in early development (version |release|).
-   The API and UI may change without notice.
-
 .. image:: ../_static/screenshot.png
    :align: center
    :width: 100%

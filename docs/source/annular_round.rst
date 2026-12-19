@@ -1,7 +1,7 @@
 .. _annular_round:
 
-Annular / Round Detector
-========================
+Annular Detector
+================
 
 Annular integration produces a real-space image by summing the diffraction
 intensity within a ring-shaped (annular) mask at each probe position.
@@ -15,7 +15,7 @@ Depending on the inner and outer radii chosen, this produces:
 Detector setup
 --------------
 
-Select **Annular / Round** from the detector mode list in the toolbar.  An interactive
+Select **Annular** from the detector mode list in the toolbar.  An interactive
 annular annotation (two concentric draggable rings) appears on the
 diffraction-pattern window.
 
