@@ -191,6 +191,8 @@ def saveImages(self):
     if not (as_tif or as_png):
         return _tell(self, "warn", "Tick at least one format (TIFF or PNG).", "No Format Selected")
 
+    from .figure_export import annotatedFormat, exportOptions, pngMetadata, saveAnnotated, stateText
+    state = stateText(self)              # the analysis, written into each file (PNG text, TIFF tag)
     written, skipped = [], []
     for id in ids:
         fig = self.Fig[id]
@@ -199,15 +201,16 @@ def saveImages(self):
             continue
         if as_tif:
             path = os.path.join(folder, imageFilename(self, id, "tif"))
-            ex.save_tiff(path, fig.Image)
+            ex.save_tiff(path, fig.Image, description=state)
             written.append(path)
         if as_png:
             plotImage(self, id)          # make sure the drawn image is current, even if its window is hidden
-            path = os.path.join(folder, imageFilename(self, id, "png"))
             if annotated:
-                fig.fig.savefig(path, dpi=sw.SaveImgAnnotDPI.value(), facecolor=fig.fig.get_facecolor())
+                path = os.path.join(folder, imageFilename(self, id, annotatedFormat(self)))
+                saveAnnotated(self, id, path, dpi=sw.SaveImgAnnotDPI.value(), options=exportOptions(self))
             else:
-                ex.save_png(path, ex.rgb_as_displayed(self.ImageAx[id]))
+                path = os.path.join(folder, imageFilename(self, id, "png"))
+                ex.save_png(path, ex.rgb_as_displayed(self.ImageAx[id]), metadata=pngMetadata(self, id))
             written.append(path)
 
     msg = f"Saved {len(written)} file(s) to {folder}:\n" + "\n".join(os.path.basename(p) for p in written)

@@ -26,6 +26,35 @@ prefix, then save as:
 - **TIFF** — 32-bit float, lossless
 - **PNG** — 8-bit, with optional annotations (scale bar, colourbar)
 
+Every file records how it was made: the analysis (calibration, detector mode
+and geometry, real-space ROI, display; the same JSON as a session file) is in a
+PNG's ``Quant4D`` text chunk and a TIFF's ImageDescription tag.  Read it back
+with ``PIL.Image.open(path).text["Quant4D"]`` or ``.tag_v2[270]``.
+
+**Annotated export.**  With **PNG** and **As displayed, annotated** ticked, the
+image window's whole figure is saved (with the detectors, ROI and tools drawn
+on it), at the DPI chosen, as **PNG**, **SVG** or **PDF** (SVG and PDF keep the
+overlays as vectors).  The *Annotated export* box adds, for the time of the
+save:
+
+- **Scale bar** — as set in Settings > Windows;
+- **Colour wheel** — in a corner of the CoM phase images;
+- **Detector inset** — the diffraction mask that made a real-space image;
+- **Label** — from a template such as ``{mode} {inner}-{outer} {unit}, {voltage} kV``.
+  The fields are ``{image} {id} {mode} {inner} {outer} {unit} {voltage}
+  {scan_step} {scan_units} {mrad_per_px} {file} {date}``; an unknown field is
+  written as it is.
+
+The choices are remembered.
+
+**Save Figure Panel…** tiles the images selected in the list into one figure
+(PNG, PDF, SVG or TIFF) with the number of **Panel columns** chosen, a/b/c
+labels and the image names; when every image has the same scale the panel has
+one scale bar (on the last tile), otherwise each tile has its own.  The last
+panel is remembered.  In Python, ``callbacks.figure_export.savePanel(app, path,
+dict(ids=["Real", "CoMPh"], columns=2, labels=True, titles=True, dpi=300))``;
+MATLAB Quant4D takes the same description.
+
 Export dataset
 --------------
 

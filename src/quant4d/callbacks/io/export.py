@@ -209,12 +209,14 @@ def dims_suffix(frames: Region, pixels: Region) -> str:
 # ---------------------------------------------------------------------------
 # Images
 # ---------------------------------------------------------------------------
-def save_tiff(path: str, image: np.ndarray) -> None:
-    """Save a 2-D image as a single-precision floating point TIFF."""
+def save_tiff(path: str, image: np.ndarray, description: str = "") -> None:
+    """Save a 2-D image as a single-precision floating point TIFF; *description* goes in the
+    ImageDescription tag (270)."""
     image = np.asarray(image, dtype=np.float32)
     if image.ndim != 2:
         raise ValueError(f"expected a 2-D image, got shape {image.shape}")
-    Image.fromarray(image, mode="F").save(path, format="TIFF")
+    kwargs = {"tiffinfo": {270: description}} if description else {}
+    Image.fromarray(image, mode="F").save(path, format="TIFF", **kwargs)
 
 
 def rgb_as_displayed(axes_image, background=(0.0, 0.0, 0.0)) -> np.ndarray:
@@ -234,6 +236,13 @@ def rgb_as_displayed(axes_image, background=(0.0, 0.0, 0.0)) -> np.ndarray:
     return np.round(np.clip(rgb, 0.0, 1.0) * 255).astype(np.uint8)
 
 
-def save_png(path: str, rgb: np.ndarray) -> None:
-    """Save an ``(ny, nx, 3)`` uint8 image as PNG."""
-    Image.fromarray(np.asarray(rgb, dtype=np.uint8), mode="RGB").save(path, format="PNG")
+def save_png(path: str, rgb: np.ndarray, metadata: dict | None = None) -> None:
+    """Save an ``(ny, nx, 3)`` uint8 image as PNG; *metadata* (str -> str) go in text chunks."""
+    kwargs = {}
+    if metadata:
+        from PIL.PngImagePlugin import PngInfo
+        info = PngInfo()
+        for key, value in metadata.items():
+            info.add_itxt(str(key), str(value))
+        kwargs["pnginfo"] = info
+    Image.fromarray(np.asarray(rgb, dtype=np.uint8), mode="RGB").save(path, format="PNG", **kwargs)
