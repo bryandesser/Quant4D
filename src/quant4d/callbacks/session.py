@@ -225,7 +225,7 @@ def restoreAutosave(self) -> bool:
 
 
 def connectSessionMenu(self) -> None:
-    """File > Open Session…, Save Session… and Restore Autosaved Session; the autosave timer."""
+    """File > Open Session, Save Session and Restore Autosaved Session; the autosave timer."""
     menu = self.menuFile
     actions = menu.actions()
     anchor = self.ShowSaveWdw if self.ShowSaveWdw in actions else None
@@ -233,10 +233,10 @@ def connectSessionMenu(self) -> None:
     if anchor is not None:
         i = actions.index(anchor)
         before = actions[i - 1] if i > 0 and actions[i - 1].isSeparator() else anchor
-    self.actionOpen_Session = qtw.QAction("Open Session…", self)
+    self.actionOpen_Session = qtw.QAction("Open Session", self)
     self.actionOpen_Session.setObjectName("actionOpen_Session")
     self.actionOpen_Session.setToolTip("Open a saved analysis (.q4d.json), importing its dataset if needed")
-    self.actionSave_Session = qtw.QAction("Save Session…", self)
+    self.actionSave_Session = qtw.QAction("Save Session", self)
     self.actionSave_Session.setObjectName("actionSave_Session")
     self.actionSave_Session.setToolTip("Save the analysis (calibration, detectors, masks, ROI, display, "
                                        "windows) and where its dataset is")
@@ -261,7 +261,20 @@ def connectSessionMenu(self) -> None:
     self.autosaveTimer.start()
     app = qtw.QApplication.instance()
     if app is not None:
-        app.aboutToQuit.connect(lambda: autosave(self))
+        # a weak reference: the application outlives the window, and must not keep it (and every
+        # image window it holds) alive after it is closed
+        import weakref
+        ref = weakref.ref(self)
+
+        def last_autosave():
+            win = ref()
+            if win is not None:
+                try:
+                    autosave(win)
+                except RuntimeError:          # the window's Qt objects are gone already
+                    pass
+
+        app.aboutToQuit.connect(last_autosave)
 
 
 def _enableSessionActions(self) -> None:

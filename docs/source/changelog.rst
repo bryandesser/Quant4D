@@ -6,7 +6,7 @@ Unreleased
 
 Keyboard shortcuts, menu wording and several layouts now match the MATLAB version.
 
-- **Batch processing.**  **File > Batch Process…**, ``quant4d batch`` on the
+- **Batch processing.**  **File > Batch Process**, ``quant4d batch`` on the
   command line and ``quant4d.batch(...)`` run a session's analysis over many
   datasets: each is imported with the session's settings, the beam is found
   again, and the chosen images, a session file per dataset and a CSV log are

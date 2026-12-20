@@ -110,7 +110,7 @@ def _refreshMenu(self) -> None:
     for name in names:
         menu.addAction(name, lambda n=name: applyLayout(self, n))
     menu.addSeparator()
-    menu.addAction("Save Current Layout…", lambda: _askName(self))
+    menu.addAction("Save Current Layout", lambda: _askName(self))
     delete = menu.addMenu("Delete Layout")
     delete.setEnabled(bool(names))
     for name in names:

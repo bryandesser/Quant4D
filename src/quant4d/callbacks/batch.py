@@ -7,7 +7,7 @@ a file that fails is skipped (or stops the run, if asked) without a dialog.
 
 Three ways in, all running :func:`runBatch`:
 
-* **File > Batch Process…** in the app (the current analysis, or a session file);
+* **File > Batch Process** in the app (the current analysis, or a session file);
 * ``quant4d batch analysis.q4d.json scans/*.raw --out results`` on the command line;
 * ``quant4d.batch("analysis.q4d.json", files, "results")`` from Python.
 
@@ -68,7 +68,8 @@ def _quietDialogs(messages: list):
     # every module's own binding (``from .utils import notifDLG``), whatever it currently is
     patched = []
     for name, mod in list(sys.modules.items()):
-        if name.startswith("quant4d") and callable(getattr(mod, "notifDLG", None)):
+        own = vars(mod).get("notifDLG") if mod is not None else None   # not a module __getattr__ alias
+        if name.startswith("quant4d") and callable(own):
             patched.append((mod, mod.notifDLG))
             mod.notifDLG = record
     try:
@@ -320,7 +321,7 @@ def cli(argv: list[str]) -> int:
 
 
 # ---------------------------------------------------------------------------
-# File > Batch Process…
+# File > Batch Process
 # ---------------------------------------------------------------------------
 class BatchDialog(qtw.QDialog):
     """The batch settings: analysis, files, output folder, images, formats, beam and errors."""
@@ -493,9 +494,9 @@ def batchDialog(self) -> Optional[list[dict]]:
 
 
 def connectBatchMenu(self) -> None:
-    """File > Batch Process…, after the session items; called once."""
+    """File > Batch Process, after the session items; called once."""
     menu = self.menuFile
-    act = qtw.QAction("Batch Process…", self)
+    act = qtw.QAction("Batch Process", self)
     act.setObjectName("BatchProcess")
     act.setStatusTip("Run an analysis over many datasets")
     act.triggered.connect(lambda *_: batchDialog(self))

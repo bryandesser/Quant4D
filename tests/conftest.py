@@ -146,6 +146,15 @@ def threaded_compute():
     ComputeThread.synchronous = True
 
 
+@pytest.fixture(autouse=True)
+def _no_recent_files():
+    """Each test starts with an empty File > Open Recent: a remembered import of a shared fixture
+    file would otherwise fill in another test's import settings when the file is picked again."""
+    from quant4d.gui.theme import settings
+    settings().remove("recent/files")
+    yield
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _no_modal_dialogs():
     """Never block on a message box: notifDLG answers '' and QMessageBox.exec returns Ok."""

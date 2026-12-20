@@ -128,7 +128,7 @@ files.  While a dataset is loaded, the analysis is also saved every two minutes
 **File > Restore Autosaved Session** opens it.  From Python, ``win.save_session(path)``,
 ``win.open_session(path)``, ``win.state()`` and ``win.apply_state(state)`` do the same.
 
-**Batch processing.**  **File > Batch Process…** runs one analysis (the current
+**Batch processing.**  **File > Batch Process** runs one analysis (the current
 one, or a session file) over many datasets.  Each file is imported with the
 session's import settings; the transmitted beam is found again in each file
 (untick it to keep the session's beam centre), and the detectors keep their
