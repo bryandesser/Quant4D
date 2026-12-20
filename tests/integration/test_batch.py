@@ -122,12 +122,11 @@ def test_cli(qapp, analysis, datasets, tmp_path, capsys):
 
 def test_dialogs_are_quiet_and_restored(loaded_app, qapp, analysis, sample_raw_file, tmp_path):
     # last: the failed import leaves no dataset loaded (re-imported below for later modules)
-    original = utils.notifDLG
+    import quant4d.callbacks.import_io as imp
+    original, own = utils.notifDLG, imp.notifDLG
     bad = tmp_path / "bad.raw"
     bad.write_bytes(b"\0" * 10)                       # too small for the session's import settings
     rows = bt.runBatch(loaded_app, str(analysis), [str(bad)], str(tmp_path / "out"))
     assert rows[0]["status"] == "error" and rows[0]["message"]
-    assert utils.notifDLG is original
-    import quant4d.callbacks.import_io as imp
-    assert imp.notifDLG is original
+    assert utils.notifDLG is original and imp.notifDLG is own
     import_raw(loaded_app, qapp, sample_raw_file, SCAN_X, SCAN_Y, DET_X, DET_Y)

@@ -61,24 +61,21 @@ def _stem(path: str) -> str:
 @contextmanager
 def _quietDialogs(messages: list):
     """Replace every module's ``notifDLG`` by one that records the message instead of asking."""
-    from .. import callbacks as _pkg  # noqa: F401  (make sure the package is loaded)
-    from . import utils
-    original = utils.notifDLG
-
     def record(self, parent, icon="", msg="", ttl="", opt=[]):
         messages.append(f"{ttl}: {msg}".strip(": ").replace("\n", " "))
         return None if icon == "list" else ""
 
+    # every module's own binding (``from .utils import notifDLG``), whatever it currently is
     patched = []
     for name, mod in list(sys.modules.items()):
-        if name.startswith("quant4d") and getattr(mod, "notifDLG", None) is original:
-            setattr(mod, "notifDLG", record)
-            patched.append(mod)
+        if name.startswith("quant4d") and callable(getattr(mod, "notifDLG", None)):
+            patched.append((mod, mod.notifDLG))
+            mod.notifDLG = record
     try:
         yield
     finally:
-        for mod in patched:
-            setattr(mod, "notifDLG", original)
+        for mod, own in patched:
+            mod.notifDLG = own
 
 
 # ---------------------------------------------------------------------------
