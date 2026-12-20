@@ -285,3 +285,11 @@ def finishImport(self):
 
     prepareData(self)
     reinitializeUI(self)
+    from ..recent_files import noteImported  # noqa: E402
+    try:
+        noteImported(self)                   # File > Open Recent, and this file's import settings
+    except Exception as exc:                 # a settings file that cannot be written must not stop the import
+        print(f"Quant4D: could not update the recent files: {exc}")
+    hooks, self._afterImport = list(getattr(self, "_afterImport", [])), []
+    for hook in hooks:                       # e.g. a session being opened (callbacks.session)
+        hook()

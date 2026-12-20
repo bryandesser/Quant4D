@@ -142,6 +142,12 @@ def slotsSignals(self):
     installFileDrop(self)         # drop a dataset file on any window to open it in the Import window
     connectAxisDirection(self)    # Settings: reverse X/Y, rotate view, axis-direction arrows
     connectMenus(self)            # menu-bar actions and help icons
+    from .recent_files import connectRecentMenu  # noqa: E402
+    connectRecentMenu(self)       # File > Open Recent
+    from .shortcuts import connectShortcutsMenu  # noqa: E402
+    connectShortcutsMenu(self)    # Help > Keyboard Shortcuts
+    from .readout import installReadout  # noqa: E402
+    installReadout(self)          # calibrated cursor readout (mrad / scan step) in the image windows
     connectPatternCombine(self)   # diffraction window: how a region's patterns are combined
     from .view_zoom import connectZoom  # noqa: E402
     connectZoom(self)             # wheel/keys zoom, Home, one view per space

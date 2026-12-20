@@ -6,6 +6,26 @@ Unreleased
 
 Keyboard shortcuts, menu wording and several layouts now match the MATLAB version.
 
+- **File > Open Recent** lists the last ten datasets.  Opening one, or picking
+  the same file again in the Import window, fills in the import settings it was
+  imported with (axis ordering, offset, header and footer, data type, byte
+  order, sizes, partial import, voltage and scan step), as long as the file has
+  not changed since.  A file that no longer exists is greyed out.
+- **Help > Keyboard Shortcuts** (Ctrl+/) lists every key, with a search box.
+  The list is read from the menus, so it is always complete; the docs have the
+  same table (Graphical User Interface > Main window).
+- **Calibrated cursor readout.**  Beside the pixel and its value, the image
+  windows show where the cursor is in physical units: on the diffraction
+  pattern the scattering vector from the beam centre in mrad (x, y, length,
+  direction) and the lattice spacing it corresponds to in Å; on real-space
+  images the probe position in the scan step's unit.  The full text is in the
+  readout's tooltip when a narrow window cuts it short.
+- **Analysis state** (for developers): ``callbacks.state.capture`` and
+  ``apply`` read and set the whole analysis (calibration, detector mode and
+  geometry, real-space ROI, display, window layout) as versioned JSON, the same
+  format MATLAB Quant4D reads and writes.  Sessions, undo and batch processing
+  are built on it.
+
 - **Import: axis ordering.**  A new **Axis ordering** list says how the file
   stores its axes, fastest first: (kₓ kᵧ rₓ rᵧ) is the usual layout (the
   pixels of one pattern, pattern after pattern); (kᵧ kₓ rᵧ rₓ), (rₓ rᵧ kₓ kᵧ) and

@@ -100,7 +100,8 @@ bottom summarises the loaded dataset (file, scan and pattern size, memory and
 whether it is on the CPU or a GPU) and shows the progress of long
 calculations.  Hover over any control for a short description.
 
-**Menus.**  **File** has Import Data, Swap Dataset, Open with py4DSTEM
+**Menus.**  **File** has Import Data, **Open Recent** (the last ten datasets,
+each reopened with the import settings it was imported with), Swap Dataset, Open with py4DSTEM
 Reader, **Dataset Operations** (Swap Byte Order, Swap Diffraction X/Y and Swap
 Real-space X/Y of the loaded data) and the save commands.  **Settings** has
 Preferences, **Dataset Info** (the Settings window's Info tab) and **Theme**.
@@ -110,6 +111,71 @@ window shortcuts are the same in the MATLAB version: Ctrl+1 diffraction pattern,
 Ctrl+2 real-space image (add Shift for the mask), then Ctrl+3 CoM X, Ctrl+4 CoM Y,
 Ctrl+5 iCoM, Ctrl+6 dCoM, Ctrl+7 \|CoM\| φ, Ctrl+8 \|CoM\|, Ctrl+9 CoM φ and Ctrl+0
 the colour wheel.
+
+**Keyboard shortcuts.**  **Help > Keyboard Shortcuts** (Ctrl+/) lists every key, with a search
+box.  On macOS, Cmd takes the place of Ctrl.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 48 30
+
+   * - Keys
+     - Action
+     - Where
+   * - Ctrl+O
+     - Import Data
+     - Any window
+   * - Ctrl+Shift+O
+     - Swap Dataset
+     - Any window
+   * - Ctrl+S / Ctrl+Shift+S
+     - Save Images / Auto Save Images
+     - Any window
+   * - Ctrl+Q
+     - Quit
+     - Any window
+   * - Ctrl+R / F5
+     - Update All Images
+     - Any window
+   * - Ctrl+A / Ctrl+H
+     - Show All Windows / Hide All Windows
+     - Any window
+   * - Ctrl+1 … Ctrl+0
+     - Show an image window (see Menus above); Shift for the masks
+     - Any window
+   * - Ctrl+M
+     - Custom Aperture Maths
+     - Any window
+   * - F1
+     - Quant4D Help
+     - Any window
+   * - Ctrl+/
+     - Keyboard Shortcuts
+     - Any window
+   * - Ctrl++ / Ctrl+= and Ctrl+-
+     - Zoom in and out (also the mouse wheel)
+     - Image windows
+   * - Home
+     - Reset view
+     - Image windows
+   * - Ctrl+W
+     - Close the window
+     - Image windows
+   * - Ctrl+F
+     - FFT of Region on this image
+     - Image windows
+   * - Delete
+     - Delete the selected real-space ROI
+     - Image windows
+   * - \+ / = and - / _
+     - Line profile one pixel wider / narrower
+     - Image windows with a line profile
+   * - Shift+drag
+     - Snap a line-profile end to 45° steps
+     - Image windows with a line profile
+   * - Esc
+     - Cancel drawing a polygon; close Import Data, Export Data, line profile and FFT windows
+     - Those windows
 
 **Theme.**  Settings > Theme > **Match System**, **Light** or **Dark**.
 Match System (the default) follows the operating system's light or dark mode

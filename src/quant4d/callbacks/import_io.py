@@ -252,6 +252,9 @@ def importSelectFile(self, path=None, source=None):
         self.PreviewTab.setEnabled(False)
 
     importFileType(self, source, new_file=new_file)
+    if new_file and os.path.isfile(self.ImportWindow.ImpFilePath.text()):
+        from .recent_files import afterFileSelected  # noqa: E402
+        afterFileSelected(self)           # the settings this file was imported with last time
 
 
 def inferFileKind(path: str, size: int) -> str:

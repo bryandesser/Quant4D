@@ -549,7 +549,9 @@ class NavigationToolbar(NavigationToolbar2QT):
     def set_message(self, s):
         label = getattr(self, "readout", None)         # matplotlib reports before __init__ has made it
         if label is not None:
-            label.setText("  ".join(part.strip() for part in str(s).splitlines() if part.strip()))
+            text = "  ".join(part.strip() for part in str(s).splitlines() if part.strip())
+            label.setText(text)
+            label.setToolTip(text)              # in full where a narrow window clips it
 
     @staticmethod
     def _mouse_event_to_message(event):
@@ -582,5 +584,15 @@ class NavigationToolbar(NavigationToolbar2QT):
                                 # pixel indices and the raw value: short enough to share the status bar
                                 # with the diffraction "Pattern" dropdown
                                 s = f"x={x}, y={y}\n{data_str.strip('[]')}"
+                # the position in physical units (callbacks.readout), when the image is calibrated
+                window = event.canvas.parent().parent()
+                calibrated = getattr(window, "readoutCalibration", None)
+                if calibrated is not None:
+                    try:
+                        extra = calibrated(event.xdata, event.ydata)
+                    except Exception:           # a readout must never break mouse moves
+                        extra = ""
+                    if extra:
+                        s = f"{s}\n{extra}"
                 return s
         return ""
