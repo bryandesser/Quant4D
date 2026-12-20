@@ -25,9 +25,9 @@
  },
  "virtual": {
   "centre_px": [14.0, 6.5], "radius_px": 4.0, "symmetry": 1, "invert": false, "mirror": false,
-  "mirror_angle_deg": 0.0, "rotation_step": "45"
+  "mirror_angle_deg": 0.0, "rotation_step": 45
  },
- "custom": {"combine": "Sum", "masks": []},
+ "custom": {"combine": "Color Mix", "masks": []},
  "roi": {
   "shape": "rectangle", "invert": false, "pattern": "mean", "file_mask": null,
   "geometry": {"center": [2.5, 1.5], "size": [3.0, 2.0], "angle": 0.0}

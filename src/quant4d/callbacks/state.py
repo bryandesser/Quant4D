@@ -353,7 +353,7 @@ def apply_custom(self, c: dict) -> None:
         if i >= 0:
             self.CDInterMask.setCurrentIndex(i)
     in_mode = self.DetrMode.currentData() == "CustMod"
-    for entry in c.get("masks", []):
+    for entry in c.get("masks") or []:
         m = cd.CustomMask(entry["id"], entry["type"], tuple(entry.get("color") or (1.0, 0.0, 0.0)))
         m.label = entry.get("label", m.id)
         for name in _MASK_FIELDS:
@@ -547,7 +547,7 @@ def rescale(state: dict, mrad_per_px: float, beam_centre_px=None) -> dict:
         v["radius_px"] = float(v.get("radius_px") or 0) * k
     c = out.get("custom")
     if c:
-        for m in c.get("masks", []):
+        for m in c.get("masks") or []:
             for key in ("p1", "p2", "axis"):
                 if m.get(key) is not None:
                     m[key] = pos(m[key])
