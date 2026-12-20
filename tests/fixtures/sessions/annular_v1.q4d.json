@@ -1,0 +1,38 @@
+{
+ "schema_version": 1,
+ "app": "Quant4D",
+ "app_version": "1.2.0",
+ "dataset": {
+  "path": "sample_x6_y4.raw",
+  "size_bytes": 36864,
+  "mtime": null,
+  "import": {
+   "axis_order": "kr", "byte_order": "l", "data_type": "f4", "offset": 0,
+   "frame_header": 0, "frame_footer": 0, "detector": [24, 16], "scan": [6, 4],
+   "sub_image": "", "memory": "Physical Memory", "kV": 300.0,
+   "scan_step": 1.0, "scan_units": "pixels", "detector_part": null, "scan_part": null
+  }
+ },
+ "calibration": {
+  "beam_centre_px": [14.0, 6.5], "beam_radius_px": 4.0, "convergence_mrad": 20.0,
+  "mrad_per_px": 5.0, "ring_step_mrad": 2.5, "kV": 300.0, "scan_step": 1.0,
+  "scan_units": "pixels", "bandpass": null, "bandpass_units": "px"
+ },
+ "mode": "AnnMod",
+ "annular": {
+  "inner_px": 4.0, "outer_px": 8.0, "ring_width_px": 0.5, "segments": 4, "rungs": 1,
+  "rotation_deg": 0.0, "scan_dir_deg": 0.0, "scan_y_flip": false, "scan_dir_unlocked": false
+ },
+ "virtual": {
+  "centre_px": [14.0, 6.5], "radius_px": 4.0, "symmetry": 1, "invert": false, "mirror": false,
+  "mirror_angle_deg": 0.0, "rotation_step": "45"
+ },
+ "custom": {"combine": "Sum", "masks": []},
+ "roi": {
+  "shape": "rectangle", "invert": false, "pattern": "mean", "file_mask": null,
+  "geometry": {"center": [2.5, 1.5], "size": [3.0, 2.0], "angle": 0.0}
+ },
+ "display": {"Real": {"cmap": "gray", "invert": false, "maskOpa": 0, "brightness": 50,
+                      "contrast": 50, "gamma": 1, "vecField": 0, "vecColor": "#ff0000"}},
+ "windows": {}
+}
