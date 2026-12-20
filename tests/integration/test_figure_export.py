@@ -125,7 +125,7 @@ def test_panel(loaded_app, qapp, sw, tmp_path):
     assert [t.get_text() for t in tiles[1].texts] == ["b"]
     path = fe.savePanel(loaded_app, str(tmp_path / "panel.png"), spec)
     im = Image.open(path)
-    assert json.loads(im.text["Quant4D panel"])["ids"] == ["Real", "Dfrn", "Nope"]
+    assert json.loads(im.text["Quant4DPanel"])["ids"] == ["Real", "Dfrn", "Nope"]
     assert fe.lastPanel()["columns"] == 2
     with pytest.raises(ValueError):
         fe.buildPanel(loaded_app, dict(ids=["Nope"]))

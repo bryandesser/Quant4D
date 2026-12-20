@@ -272,7 +272,7 @@ def savePanel(self, path: str, spec: dict) -> str:
     if fmt == "png":
         from .. import __version__
         kwargs["metadata"] = {"Software": f"Quant4D {__version__}", "Quant4D": stateText(self),
-                              "Quant4D panel": json.dumps(spec)}
+                              "Quant4DPanel": json.dumps(spec)}
     fig.savefig(path, **kwargs)
     _settings().setValue("export/panel", json.dumps(spec))
     return path
