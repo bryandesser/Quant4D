@@ -38,6 +38,7 @@ from .profile import (
     enforce_min_length, line_profile, profile_table, profile_text, sample_count, save_profile, snap_angle,
 )
 from .roi import COMBINE_MODES, combine_frames, roi_pattern
+from .measure import STAT_NAMES, measure_line, rect_mask, region_stats, stats_text
 
 __all__ = [
     "data_generation", "device_data_info", "frame_sum", "pixel_sum", "project", "project_frames",
@@ -52,4 +53,5 @@ __all__ = [
     "roi_pattern", "combine_frames", "COMBINE_MODES",
     "enforce_min_length", "line_profile", "profile_table", "profile_text", "sample_count", "save_profile",
     "snap_angle", "fft_axes", "fft_display", "roi_crop", "roi_fft",
+    "measure_line", "rect_mask", "region_stats", "stats_text", "STAT_NAMES",
 ]

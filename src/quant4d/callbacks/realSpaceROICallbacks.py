@@ -490,7 +490,7 @@ DEFAULT_COMBINE = "mean"
 
 def connectPatternCombine(self) -> None:
     """Add the "Pattern" dropdown (how a region's diffraction patterns are combined: sum, mean,
-    max, std, sqrt, ln, log10 — MATLAB Quant4D's diffraction dropdown) to the diffraction
+    median, max, min, std, sqrt, ln, log10 — MATLAB Quant4D's diffraction dropdown) to the diffraction
     window's toolbar; called once from ``slotsSignals``.  Default: mean (Bryan, 2026-11-18;
     MATLAB's default is sum)."""
     combo = qtw.QComboBox()
@@ -499,8 +499,8 @@ def connectPatternCombine(self) -> None:
         combo.addItem(mode, mode)
     combo.setCurrentIndex(combo.findData(DEFAULT_COMBINE))
     combo.setToolTip("Pattern: how the diffraction patterns of the real-space ROI are combined "
-                     "(sum, mean, max, std). NOTE: max() and std() can be significantly slower when "
-                     "interacting with a real-space ROI!")
+                     "(sum, mean, median, max, min, std). NOTE: median, max, min and std can be "
+                     "significantly slower when interacting with a real-space ROI!")
     # first in the diffraction window's toolbar: navigation buttons overflow before it does, and the
     # readout only takes the width left over, so the dropdown stays visible (it once went behind ">>")
     self.Fig.Dfrn.toolbar.addControl(combo)
@@ -652,12 +652,12 @@ def diffractionPattern(self, weights):
         qtw.QApplication.restoreOverrideCursor()
 
 
-SINGLE_FRAME_OFF = ("mean", "max", "std")      # over one frame: the frame itself (mean, max) or zeros (std)
+SINGLE_FRAME_OFF = ("mean", "median", "max", "min", "std")   # over one frame: the frame itself, or zeros (std)
 SINGLE_FRAME_MODE = "sum"                       # the unmodified frame
 
 
 def setPatternModesFor(self, single_frame: bool) -> None:
-    """A point ROI (one frame): mean and max would only repeat the frame and std is all zeros, so they
+    """A point ROI (one frame): mean, median, max and min would only repeat the frame and std is all zeros, so they
     are greyed out and the pattern shows the frame itself (sum; sqrt, ln and log10 of it stay).  The
     choice made before is restored when the ROI covers several frames again."""
     combo = getattr(self, "DfrnCombine", None)

@@ -354,10 +354,22 @@ def addToolActions(self, id, menu) -> None:
     action.setEnabled(enabled)
     action.setToolTip("Draw a rectangle on the image and show the FFT of what is inside it")
     action.triggered.connect(lambda *_: armFFT(self, id))
+    from .measure_tools import armMeasure, armRegionStats  # noqa: E402
+    action = menu.addAction("Measure")
+    assert action is not None
+    action.setEnabled(enabled)
+    action.setToolTip("Draw a line on the image: its length (calibrated), direction and, in mrad, the lattice spacing")
+    action.triggered.connect(lambda *_: armMeasure(self, id))
+    action = menu.addAction("Region Statistics")
+    assert action is not None
+    action.setEnabled(enabled)
+    action.setToolTip("Draw a rectangle on the image: pixel count, area, sum, mean, std, median, min and max inside it")
+    action.triggered.connect(lambda *_: armRegionStats(self, id))
 
 
 def _tools(fig) -> list:
-    return [t for t in (getattr(fig, "lineTool", None), getattr(fig, "fftTool", None)) if t is not None]
+    return [t for t in (getattr(fig, name, None) for name in ("lineTool", "fftTool", "measureTool", "statsTool"))
+            if t is not None]
 
 
 def refreshTools(self, id) -> None:

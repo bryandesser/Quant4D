@@ -522,9 +522,12 @@ a window by hand shows its display area in the fields.
   Untick to float every window again where it was.
 - **Cursor readout** (right of the toolbar): the pixel under the cursor and
   its raw value (``x=12, y=8  1.23e+04``).  The diffraction window's
-  **Pattern** list (sum, mean, max, std, …: how the patterns of the real-space
-  ROI are combined) comes first in its toolbar, so it stays visible at any
-  window width.  For a point ROI (one frame) mean, max and std are greyed out
+  **Pattern** list (sum, mean, median, max, min, std, sqrt, ln, log10: how the
+  patterns of the real-space ROI are combined, the per-pixel statistic over the
+  ROI's frames) comes first in its toolbar, so it stays visible at any
+  window width.  Median holds a block of detector pixels of every frame in the
+  ROI at a time, so it is the slowest.  For a point ROI (one frame) mean,
+  median, max, min and std are greyed out
   and sum shows the frame itself; the choice made before comes back with a
   larger ROI.
 
@@ -636,3 +639,31 @@ What is shown:
 - Closing the FFT window removes the rectangle; there is one region per image
   window (drawing another replaces it), alongside a line profile on the same
   image.
+
+.. _measure-tools:
+
+Measure and region statistics
+-----------------------------
+
+Two more tools in an image's right-click menu.  Each draws its own line or
+rectangle, separate from the real-space ROI, and opens a small window with a
+table; **Copy** puts the table on the clipboard (tab-separated, for a
+spreadsheet), **CSV...** saves it.  Closing the window removes the line or
+rectangle; there is one of each per image window.
+
+**Measure**: drag a line on the image (a click makes a horizontal line of a
+default length).  The window gives the end points, Δx and Δy and the length in
+pixels, and once the image is calibrated the length and Δx, Δy in its units
+(nm, mrad, …), and the direction (degrees from +x towards +y, which points
+down as in the image).  On a diffraction pattern in mrad it also gives the
+lattice spacing ``d = λ/θ`` whose reflection lies that far from the centre
+(λ from the accelerating voltage).  Drag an end to move it; **Shift** snaps the
+line to multiples of 45°.
+
+**Region Statistics**: drag a rectangle (a click makes a default square).  Move,
+resize or rotate it as the FFT region.  The window gives its centre, size and
+rotation, the number of pixels whose centres are inside, the area in
+calibrated units, and the sum, mean, standard deviation (N − 1), median,
+minimum and maximum of the image there (pixels that are not finite are left
+out).  The values follow the rectangle and the image.  They are of the image
+data, not of the display's brightness, contrast and gamma.

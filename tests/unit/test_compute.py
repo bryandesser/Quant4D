@@ -335,7 +335,7 @@ def test_combine_frames_edge_cases(data):
     assert np.allclose(compute.combine_frames(neg, np.ones(n), "sqrt"), 0)
     assert np.allclose(compute.combine_frames(neg, np.ones(n), "ln"), np.log(n)), "log of the magnitude, as MATLAB real(log(x))"
     with pytest.raises(ValueError):
-        compute.combine_frames(data, np.ones(n), "median")
+        compute.combine_frames(data, np.ones(n), "mode")
 
 
 # ------------------------------------------------------------------ AutoCurl

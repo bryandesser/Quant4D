@@ -314,6 +314,8 @@ class ImageWindow(qtw.QMainWindow):
         self.zoomKeys = None                # view_zoom.handleKey for this window (set by connectZoom)
         self.lineTool = None                # callbacks.profile_tools.LineProfileTool drawn on this image, if any
         self.fftTool = None                 # callbacks.fft_tools.FFTTool of a region of this image, if any
+        self.measureTool = None             # callbacks.measure_tools.MeasureTool (Measure), if any
+        self.statsTool = None               # callbacks.measure_tools.RegionStatsTool (Region Statistics), if any
 
         layout.addWidget(self.canvas)
 
