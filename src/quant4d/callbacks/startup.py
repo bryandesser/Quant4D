@@ -148,6 +148,12 @@ def slotsSignals(self):
     connectShortcutsMenu(self)    # Help > Keyboard Shortcuts
     from .readout import installReadout  # noqa: E402
     installReadout(self)          # calibrated cursor readout (mrad / scan step) in the image windows
+    from .session import connectSessionMenu  # noqa: E402
+    connectSessionMenu(self)      # File > Open Session / Save Session / Restore Autosaved Session
+    from .layouts import connectLayoutsMenu  # noqa: E402
+    connectLayoutsMenu(self)      # Window > Layouts
+    from .undo import connectUndo  # noqa: E402
+    connectUndo(self)             # Edit > Undo / Redo
     connectPatternCombine(self)   # diffraction window: how a region's patterns are combined
     from .view_zoom import connectZoom  # noqa: E402
     connectZoom(self)             # wheel/keys zoom, Home, one view per space

@@ -131,6 +131,27 @@ class MainWindow(MW_Base, MW_Ui):
         from .results import images
         return images(self)
 
+    def state(self, sections=None) -> dict:
+        """The analysis state (calibration, detectors, masks, ROI, display, windows): see
+        :func:`callbacks.state.capture`."""
+        from .state import capture
+        return capture(self, sections)
+
+    def apply_state(self, state: dict, sections=None) -> None:
+        """Set the analysis from *state* (a dict from :meth:`state` or :func:`callbacks.session.readSession`)."""
+        from .state import apply
+        apply(self, state, sections)
+
+    def save_session(self, path) -> str | None:
+        """Save the analysis to a ``.q4d.json`` session file: see :mod:`callbacks.session`."""
+        from .session import saveSession
+        return saveSession(self, path)
+
+    def open_session(self, path, dataset=None) -> bool:
+        """Open a session file, importing its dataset (or *dataset*) if it is not loaded."""
+        from .session import openSession
+        return openSession(self, path, dataset=dataset, ask=False)
+
     def mask(self, key=None):
         """A copy of the current detector, the ROI or a custom detector: see :func:`callbacks.results.mask`."""
         from .results import mask

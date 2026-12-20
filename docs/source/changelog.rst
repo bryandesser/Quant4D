@@ -6,6 +6,15 @@ Unreleased
 
 Keyboard shortcuts, menu wording and several layouts now match the MATLAB version.
 
+- **Sessions.**  **File > Save Session** / **Open Session** keep the whole
+  analysis (calibration, detectors and masks, ROI, display, windows) in a
+  ``.q4d.json`` file with the dataset's path and import settings; opening one
+  imports the dataset if needed.  The MATLAB version uses the same files.  The
+  analysis is autosaved every two minutes (**File > Restore Autosaved Session**).
+- **Edit > Undo / Redo** (Ctrl+Z, Ctrl+Shift+Z) for the calibration, detector,
+  mask and ROI settings, 50 steps.
+- **Window > Layouts**: save the window arrangement under a name and return to
+  it, or to the default arrangement.
 - **File > Open Recent** lists the last ten datasets.  Opening one, or picking
   the same file again in the Import window, fills in the import settings it was
   imported with (axis ordering, offset, header and footer, data type, byte

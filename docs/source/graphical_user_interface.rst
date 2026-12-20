@@ -103,7 +103,8 @@ calculations.  Hover over any control for a short description.
 **Menus.**  **File** has Import Data, **Open Recent** (the last ten datasets,
 each reopened with the import settings it was imported with), Swap Dataset, Open with py4DSTEM
 Reader, **Dataset Operations** (Swap Byte Order, Swap Diffraction X/Y and Swap
-Real-space X/Y of the loaded data) and the save commands.  **Settings** has
+Real-space X/Y of the loaded data), the session commands (below) and the save
+commands.  **Edit** has Undo and Redo (below).  **Settings** has
 Preferences, **Dataset Info** (the Settings window's Info tab) and **Theme**.
 **Window** shows any image window; **Show All Windows** shows those of the
 current mode (the CoM/DPC images and colour wheel only in CoM and DPC).  The
@@ -111,6 +112,36 @@ window shortcuts are the same in the MATLAB version: Ctrl+1 diffraction pattern,
 Ctrl+2 real-space image (add Shift for the mask), then Ctrl+3 CoM X, Ctrl+4 CoM Y,
 Ctrl+5 iCoM, Ctrl+6 dCoM, Ctrl+7 \|CoM\| φ, Ctrl+8 \|CoM\|, Ctrl+9 CoM φ and Ctrl+0
 the colour wheel.
+
+**Sessions.**  **File > Save Session** writes the whole analysis to a
+``.q4d.json`` file: the calibration (beam centre, scale, convergence angle,
+scan direction and step), the detector mode with the annular, virtual aperture
+and custom detector settings (masks included), the real-space ROI, the display
+settings of each image and where the windows are, together with the dataset's
+path and the settings it was imported with.  The data themselves are not in the
+file.  **File > Open Session** puts it all back: on the loaded dataset at once,
+otherwise after importing the session's dataset with the session's import
+settings.  A dataset that has moved is looked for beside the session file, and
+then Quant4D asks where it is.  The MATLAB version reads and writes the same
+files.  While a dataset is loaded, the analysis is also saved every two minutes
+(and on quitting) to ``autosave.q4d.json`` beside Quant4D's settings;
+**File > Restore Autosaved Session** opens it.  From Python, ``win.save_session(path)``,
+``win.open_session(path)``, ``win.state()`` and ``win.apply_state(state)`` do the same.
+
+**Undo and redo.**  **Edit > Undo** (Ctrl+Z) and **Redo** (Ctrl+Shift+Z or Ctrl+Y)
+step back and forth through changes of the calibration, the detector mode and
+its settings, the custom detectors and the real-space ROI, up to 50 steps.  The
+menu names what the step changes (e.g. *Undo Virtual Aperture*).  A drag is one
+step, however long.  Display settings and window positions are not undone, and
+the history starts again with each dataset.  In a text box, Ctrl+Z undoes the
+typing first.
+
+**Layouts.**  **Window > Layouts > Save Current Layout** keeps where every window
+is, which image windows are open and whether the image windows are grouped into
+tabs, under a name; choose the name in **Window > Layouts** to arrange the
+windows that way again (also on another day: layouts are kept in Quant4D's
+settings).  **Default** is the arrangement made at the first import.
+**Delete Layout** removes one.
 
 **Keyboard shortcuts.**  **Help > Keyboard Shortcuts** (Ctrl+/) lists every key, with a search
 box.  On macOS, Cmd takes the place of Ctrl.
@@ -151,6 +182,12 @@ box.  On macOS, Cmd takes the place of Ctrl.
      - Any window
    * - Ctrl+/
      - Keyboard Shortcuts
+     - Any window
+   * - Ctrl+Z
+     - Undo (detector, calibration and ROI settings)
+     - Any window
+   * - Ctrl+Shift+Z / Ctrl+Y
+     - Redo
      - Any window
    * - Ctrl++ / Ctrl+= and Ctrl+-
      - Zoom in and out (also the mouse wheel)
