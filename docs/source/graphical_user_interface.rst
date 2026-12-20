@@ -128,6 +128,24 @@ files.  While a dataset is loaded, the analysis is also saved every two minutes
 **File > Restore Autosaved Session** opens it.  From Python, ``win.save_session(path)``,
 ``win.open_session(path)``, ``win.state()`` and ``win.apply_state(state)`` do the same.
 
+**Batch processing.**  **File > Batch Process…** runs one analysis (the current
+one, or a session file) over many datasets.  Each file is imported with the
+session's import settings; the transmitted beam is found again in each file
+(untick it to keep the session's beam centre), and the detectors keep their
+place relative to it.  The chosen images (none chosen: every image of the
+mode) are saved to the output folder as ``<file>_<image>.tif`` (raw) and/or
+``.png`` (as displayed), with ``<file>.q4d.json`` holding the analysis of each
+file and ``batch_log.csv`` listing each file's outcome, beam centre, outputs and
+any message.  A file that fails is skipped (or stops the run, if asked) without
+a dialog.  The last file stays loaded afterwards.  The same run from a terminal,
+without windows::
+
+    quant4d batch analysis.q4d.json "scans/*.raw" --out results --format tif,png
+
+(``quant4d batch --help`` lists the options), or from Python:
+``quant4d.batch("analysis.q4d.json", files, "results", images=["Real"])``.
+MATLAB Quant4D's ``quant4d.batch`` writes the same files.
+
 **Undo and redo.**  **Edit > Undo** (Ctrl+Z) and **Redo** (Ctrl+Shift+Z or Ctrl+Y)
 step back and forth through changes of the calibration, the detector mode and
 its settings, the custom detectors and the real-space ROI, up to 50 steps.  The

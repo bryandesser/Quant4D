@@ -156,6 +156,8 @@ def slotsSignals(self):
     connectUndo(self)             # Edit > Undo / Redo
     from .figure_export import connectFigureExport  # noqa: E402
     connectFigureExport(self)     # Save window: overlays, annotated format, figure panels
+    from .batch import connectBatchMenu  # noqa: E402
+    connectBatchMenu(self)        # File > Batch Process…
     connectPatternCombine(self)   # diffraction window: how a region's patterns are combined
     from .view_zoom import connectZoom  # noqa: E402
     connectZoom(self)             # wheel/keys zoom, Home, one view per space

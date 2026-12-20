@@ -6,6 +6,11 @@ Unreleased
 
 Keyboard shortcuts, menu wording and several layouts now match the MATLAB version.
 
+- **Batch processing.**  **File > Batch Process…**, ``quant4d batch`` on the
+  command line and ``quant4d.batch(...)`` run a session's analysis over many
+  datasets: each is imported with the session's settings, the beam is found
+  again, and the chosen images, a session file per dataset and a CSV log are
+  written.  A file that fails is skipped and logged.
 - **Publication export.**  Annotated images can be PNG, SVG or PDF, with a
   scale bar, the colour wheel (CoM phase), an inset of the detector mask and a
   label from a template (``{mode} {inner}-{outer} {unit}, {voltage} kV``).
