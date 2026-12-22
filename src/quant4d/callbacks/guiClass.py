@@ -156,9 +156,20 @@ class MainWindow(MW_Base, MW_Ui):
         from .results import mask
         return mask(self, key)
 
+    def _releaseFileDrop(self) -> None:
+        """Take this window's file-drop filter off the application: it sees every event of every
+        widget, so one left behind by a closed window (several main windows in a notebook or a
+        test run) slows everything, a restyle most of all."""
+        drop = getattr(self, "fileDrop", None)
+        app = qtw.QApplication.instance()
+        if drop is not None and app is not None:
+            app.removeEventFilter(drop)
+        self.fileDrop = None
+
     def closeEvent(self, event):
         self.computeThread.shutdown()      # no result arrives for a closed window; the thread ends
         if self.embedded:
+            self._releaseFileDrop()
             for w in [self.ImportWindow, self.SettingsWindow, self.SaveWindow, *self.Fig.values()]:
                 if isinstance(w, qtw.QWidget):
                     w.close()
@@ -169,6 +180,7 @@ class MainWindow(MW_Base, MW_Ui):
         # C++ level before Python can handle it.  Also avoid sys.exit() which
         # would kill the whole test-runner process.
         if _os.environ.get('QT_QPA_PLATFORM', '') == 'offscreen':
+            self._releaseFileDrop()
             event.accept()
             qtw.QApplication.quit()
             return
