@@ -632,3 +632,35 @@ def test_annular_step_divides_the_transmitted_beam(loaded_app, qapp):
     finally:
         w.AnnStep.setValue(before)
         qapp.processEvents()
+
+
+def test_wheel_steps_a_custom_mask_coordinate(loaded_app, qapp):
+    from PyQt5 import QtCore as qtc, QtGui as qtg, QtWidgets as qtw
+    from conftest import set_mode
+    w = loaded_app
+    set_mode(w, qapp, "CustMod")
+    try:
+        w.CDNewCircle.click()
+        qapp.processEvents()
+        mask = list(w.A.Custom.values())[-1]
+        d = w.CDDTable
+        x0 = float(mask.p1[0])
+        rect = d.visualItemRect(d.item(0, 0))
+
+        def wheel(notches, mods=qtc.Qt.KeyboardModifier.NoModifier):
+            pos = qtc.QPointF(rect.center())
+            ev = qtg.QWheelEvent(pos, qtc.QPointF(d.viewport().mapToGlobal(rect.center())), qtc.QPoint(),
+                                 qtc.QPoint(0, 120 * notches), qtc.Qt.MouseButton.NoButton, mods,
+                                 qtc.Qt.ScrollPhase.NoScrollPhase, False)
+            qtw.QApplication.sendEvent(d.viewport(), ev)
+            qapp.processEvents()
+        wheel(1)
+        assert float(mask.p1[0]) == pytest.approx(x0 + 1.0)                 # one pixel (units: px)
+        wheel(-1, qtc.Qt.KeyboardModifier.ShiftModifier)
+        assert float(mask.p1[0]) == pytest.approx(x0 - 9.0)
+    finally:
+        while w.A.Custom:
+            w.CDT.selectRow(0)
+            w.CDDelMask.click()
+            qapp.processEvents()
+        set_mode(w, qapp, "AnnMod")

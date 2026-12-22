@@ -186,7 +186,42 @@ def connectCustomDetector(self):
     d.setSelectionMode(qtw.QAbstractItemView.NoSelection)     # numbers to edit, never highlighted
     d.setRowCount(0)
     d.itemChanged.connect(cb)
+    d.wheelStepper = _WheelStepper(self, d)        # the wheel steps a number, as on a spin box
+    d.viewport().installEventFilter(d.wheelStepper)
     _updateDetailsUI(self)
+
+
+class _WheelStepper(qtc.QObject):
+    """The mouse wheel over a number in the details table steps it, like a spin box (feedback
+    2026-12-22): one pixel per notch in the unit shown (one degree for a polar angle), ten with
+    Shift.  The table scrolls as usual over an empty or read-only cell."""
+
+    def __init__(self, win, table):
+        super().__init__(table)
+        self.win, self.table = win, table
+
+    def eventFilter(self, obj, event):
+        if event.type() != qtc.QEvent.Type.Wheel:
+            return False
+        index = self.table.indexAt(event.pos())
+        item = self.table.item(index.row(), index.column()) if index.isValid() else None
+        if item is None or not (item.flags() & qtc.Qt.ItemFlag.ItemIsEditable):
+            return False
+        try:
+            value = float(item.text())
+        except ValueError:
+            return False
+        notches = event.angleDelta().y() / 120.0
+        if notches == 0:
+            return True
+        step = 1.0 if (_polar(self.win) and index.column() == 1) else float(self.win.DfPxR)
+        if event.modifiers() & qtc.Qt.KeyboardModifier.ShiftModifier:
+            step *= 10.0
+        if self.table.state() == qtw.QAbstractItemView.State.EditingState:
+            self.table.closePersistentEditor(item)
+        self.table.setCurrentCell(index.row(), index.column())      # the row the edit belongs to
+        item.setText(f"{value + notches * step:.6g}")              # itemChanged: applied to the mask
+        return True
 
 
 class _SelectedRowDelegate(qtw.QStyledItemDelegate):
