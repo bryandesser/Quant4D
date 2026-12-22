@@ -589,3 +589,26 @@ def test_session_brings_back_brightness_contrast_and_mask_colours(loaded_app, qa
             w.CDDelMask.click()
             qapp.processEvents()
         set_mode(w, qapp, "AnnMod")
+
+
+@pytest.mark.parametrize("button, id", [("ShowRealMaskWdw", "RealMask"), ("ShowDfrnMaskWdw", "DfrnMask")])
+def test_mask_buttons_are_show_hide_state_buttons(loaded_app, qapp, button, id):
+    b = getattr(loaded_app, button)
+    fig = loaded_app.Fig[id]
+    assert b.isCheckable()
+    was = fig.isVisible()
+    try:
+        if was:
+            b.click()
+            qapp.processEvents()
+        assert not fig.isVisible() and not b.isChecked()
+        b.click()
+        qapp.processEvents()
+        assert fig.isVisible() and b.isChecked()
+        fig._closeByUser()                              # closed another way: the button follows
+        qapp.processEvents()
+        assert not b.isChecked()
+    finally:
+        if was != fig.isVisible():
+            b.click()
+            qapp.processEvents()

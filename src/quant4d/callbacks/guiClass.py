@@ -370,7 +370,8 @@ class ImageWindow(qtw.QMainWindow):
 
     def _syncMenuAction(self, shown: bool) -> None:
         """Keep the Window menu's tick and the Settings window's toggle for this image in step with the window."""
-        for control in (getattr(self, "menuAction", None), getattr(self, "settingsButton", None)):
+        for control in (getattr(self, "menuAction", None), getattr(self, "settingsButton", None),
+                        getattr(self, "mainButton", None)):
             if control is not None and control.isChecked() != shown:
                 control.blockSignals(True)
                 control.setChecked(shown)

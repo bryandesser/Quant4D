@@ -229,10 +229,14 @@ def slotsSignals(self):
     # (the mask windows open from the Show buttons)
     self.SettingsWindow.DispMaskOpaReset.clicked.connect(lambda: self.SettingsWindow.DispMaskOpa.setValue(0))
     # the main window's show-window buttons had no accessible name, which names the window to show
-    for button, id, tip in ((self.ShowRealMaskWdw, "RealMask", "Show the real-space mask"),
-                            (self.ShowDfrnMaskWdw, "DfrnMask", "Show the diffraction mask")):
+    # show/hide state buttons: checked (green) while their mask window is open, as in Settings > Windows
+    for button, id, tip in ((self.ShowRealMaskWdw, "RealMask", "Show / hide the real-space mask"),
+                            (self.ShowDfrnMaskWdw, "DfrnMask", "Show / hide the diffraction mask")):
         button.setAccessibleName(id)
         button.setToolTip(tip)
+        button.setCheckable(True)
+        button.setChecked(self.Fig[id].isVisible())
+        self.Fig[id].mainButton = button
     self.ShowRealMaskWdw.clicked.connect(lambda: showWindowCallbacks(self))
     self.ShowDfrnMaskWdw.clicked.connect(lambda: showWindowCallbacks(self))
 
