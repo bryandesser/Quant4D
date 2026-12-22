@@ -9,7 +9,7 @@ from .backend import project
 from ..layout import pixel_grids
 
 __all__ = ["center_of_mass", "weighted_mean_position", "rotate_field", "magnitude_phase", "integrate_field", "divergence",
-           "curl", "scan_rotation_by_curl", "fourier_radius", "fourier_bandpass"]
+           "curl", "scan_rotation_by_curl", "fourier_radius", "fourier_bandpass", "fourier_divergence"]
 
 _EPS = float(np.finfo(np.float32).eps)
 
@@ -81,6 +81,22 @@ def integrate_field(fx: np.ndarray, fy: np.ndarray) -> np.ndarray:
     return np.fft.ifft2(
         (KX * np.fft.fft2(fx) + KY * np.fft.fft2(fy)) / (2j * np.pi * k2)
     ).real
+
+
+def fourier_divergence(fx: np.ndarray, fy: np.ndarray) -> np.ndarray:
+    """Divergence of a 2-D vector field by the Fourier derivative (dCoM / dDPC), the same
+    operator :func:`integrate_field` inverts: the result is the Laplacian of the iCoM image
+    (for any field: the curl-free part is all the divergence sees), with zero mean.
+
+    Central differences (:func:`divergence`) have the transfer function ``i sin(2πk)`` instead
+    of ``2πik``: they damp fine detail to nothing at the Nyquist frequency and treat the scan's
+    edges differently, so dCoM was not ∇²(iCoM).  Noise at high frequencies is no longer damped:
+    the bandpass filter (Settings > Windows) sets how much fine detail to keep."""
+    fx = np.asarray(fx, dtype=np.float64)
+    fy = np.asarray(fy, dtype=np.float64)
+    ny, nx = fx.shape
+    KX, KY = np.meshgrid(np.fft.fftfreq(nx), np.fft.fftfreq(ny))
+    return np.fft.ifft2(2j * np.pi * (KX * np.fft.fft2(fx) + KY * np.fft.fft2(fy))).real
 
 
 def divergence(fx: np.ndarray, fy: np.ndarray) -> np.ndarray:

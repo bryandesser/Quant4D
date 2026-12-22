@@ -33,7 +33,10 @@ Unreleased
   transmitted beam's edge.  The wheel steps the numbers in the custom mask
   coordinate table.  The FFT window starts linear with the mean kept, is
   calibrated for a diffraction pattern too (1/mrad, or Å with the scale in 1/Å)
-  and links to the calibration when there is none.  The API reference drops the deprecated ``allFunctions`` and
+  and links to the calibration when there is none.  dCoM is the Fourier
+  divergence, the operator iCoM's integration inverts, so dCoM = ∇²(iCoM)
+  (it was central differences, which damp fine detail and treat the scan's
+  edges differently).  The API reference drops the deprecated ``allFunctions`` and
   ``displayCallbacks`` shims and documents sessions, layouts and recent files.
 - **File > Open Session** no longer moves the windows. It still shows and hides
   them as the session did; **Window > Layouts** puts them in place.

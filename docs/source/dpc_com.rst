@@ -18,7 +18,9 @@ CoM mode produces the following real-space images:
 - **CoM Phase** — angle of the deflection vector
 - **iCoM** — integrated CoM (Fourier reconstruction), proportional to the
   projected electrostatic potential
-- **dCoM** — divergence of CoM, proportional to the projected charge density
+- **dCoM** — divergence of CoM, proportional to the projected charge density;
+  taken with the same Fourier derivative that integrates iCoM, so dCoM is the
+  Laplacian of iCoM
 
 Show Image Windows
 ------------------

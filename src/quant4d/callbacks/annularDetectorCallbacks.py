@@ -844,7 +844,8 @@ def integratedImages(self) -> None:
         return
     lo, hi = bandpassLimits(self)
     self.Fig.iCoM.Image = compute.fourier_bandpass(compute.integrate_field(fx, fy), lo, hi)
-    self.Fig.dCoM.Image = compute.fourier_bandpass(compute.divergence(fx, fy), lo, hi)
+    # the Fourier divergence, as iCoM's integration: dCoM = ∇²(iCoM) (feedback 2026-12-22)
+    self.Fig.dCoM.Image = compute.fourier_bandpass(compute.fourier_divergence(fx, fy), lo, hi)
 
 
 def _bandpassMax(self) -> float:

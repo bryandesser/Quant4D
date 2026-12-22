@@ -130,7 +130,7 @@ class TestBandpass:
             assert tuple(sw.BandpassFilter.value()) == (0, 1), "slider not following the spin box"
             np.testing.assert_allclose(w.Fig.iCoM.Image, compute.fourier_bandpass(unfiltered, 0, 1))
             np.testing.assert_allclose(w.Fig.dCoM.Image, compute.fourier_bandpass(
-                compute.divergence(w.Fig.CoMX.Image, w.Fig.CoMY.Image), 0, 1))
+                compute.fourier_divergence(w.Fig.CoMX.Image, w.Fig.CoMY.Image), 0, 1))
             sw.BandpassFilter.setValue((1, 2))
             qapp.processEvents()
             assert (sw.BandpassFilterLow.value(), sw.BandpassFilterHigh.value()) == (1, 2)

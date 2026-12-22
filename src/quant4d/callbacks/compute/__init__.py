@@ -26,7 +26,7 @@ from .annular import (
     ring_moments_bytes,
 )
 from .com import (
-    center_of_mass, curl, divergence, fourier_bandpass, fourier_radius, integrate_field, magnitude_phase,
+    center_of_mass, curl, divergence, fourier_bandpass, fourier_divergence, fourier_radius, integrate_field, magnitude_phase,
     rotate_field, scan_rotation_by_curl, weighted_mean_position,
 )
 from .dpc import sector_centroid_radius, segment_weights, segmented_dpc
@@ -45,7 +45,7 @@ __all__ = [
     "release_device_data", "resolve_device", "zero_nonfinite", "cached", "clear_cache",
     "annular_mask", "masked_sum", "radial_index", "ring_integrals", "ring_matrix",
     "ring_moments", "ring_moments_bytes", "com_from_rings",
-    "center_of_mass", "curl", "divergence", "integrate_field", "magnitude_phase", "rotate_field",
+    "center_of_mass", "curl", "divergence", "fourier_divergence", "integrate_field", "magnitude_phase", "rotate_field",
     "scan_rotation_by_curl", "fourier_bandpass", "fourier_radius",
     "weighted_mean_position",
     "sector_centroid_radius", "segment_weights", "segmented_dpc",
