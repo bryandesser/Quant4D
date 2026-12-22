@@ -2987,7 +2987,7 @@
     <string>Show All Windows</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+A</string>
+    <string>Ctrl+U</string>
    </property>
   </action>
   <action name="AutoSaveImg">

@@ -198,7 +198,7 @@ box.  On macOS, Cmd takes the place of Ctrl.
    * - Ctrl+R / F5
      - Update All Images
      - Any window
-   * - Ctrl+A / Ctrl+H
+   * - Ctrl+U / Ctrl+H
      - Show All Windows / Hide All Windows
      - Any window
    * - Ctrl+1 … Ctrl+0

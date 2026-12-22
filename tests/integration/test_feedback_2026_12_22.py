@@ -452,3 +452,11 @@ def test_swap_diffraction_xy_non_square_goes_to_alignment_without_asking(loaded_
         loaded_app.SettingsWindow.SwapDfrnXY.click()
         qapp.processEvents()
         set_mode(loaded_app, qapp, "AnnMod")
+
+
+def test_show_all_is_ctrl_u_and_ctrl_a_is_free(app):
+    from PyQt5 import QtWidgets as qtw
+    assert app.actionShow_All_Windows.shortcut().toString() == "Ctrl+U"
+    assert app.actionHide_All_Windows.shortcut().toString() == "Ctrl+H"
+    taken = [a.objectName() for a in app.findChildren(qtw.QAction) if a.shortcut().toString() == "Ctrl+A"]
+    assert taken == []
