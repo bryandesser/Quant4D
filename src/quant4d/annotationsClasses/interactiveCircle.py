@@ -6,6 +6,8 @@ from PyQt5 import QtWidgets as qtw
 from PyQt5 import QtGui as qtg
 from typing import Any
 
+import weakref
+
 import numpy as np
 
 from ._keys import set_key_target
@@ -18,6 +20,15 @@ def _hover_state(canvas) -> dict:
         state = {}
         canvas._circleHover = state
     return state
+
+
+def _circles_on(canvas) -> "weakref.WeakSet":
+    """The circles listening to *canvas*: a press on one's body gives way to another's handle."""
+    circles = getattr(canvas, "_interactiveCircles", None)
+    if circles is None:
+        circles = weakref.WeakSet()
+        canvas._interactiveCircles = circles
+    return circles
 
 
 class InteractiveCircle(qtc.QObject):
@@ -154,6 +165,8 @@ class InteractiveCircle(qtc.QObject):
             if cid is not None and canvas is not None:
                 canvas.mpl_disconnect(cid)
             setattr(self, name, None)
+        if canvas is not None:
+            _circles_on(canvas).discard(self)
         if InteractiveCircle.lock is self:
             InteractiveCircle.lock = None
 
@@ -186,6 +199,19 @@ class InteractiveCircle(qtc.QObject):
         self.cidrelease = self.canvas.mpl_connect('button_release_event', self.on_release)
         self.cidmotion = self.canvas.mpl_connect('motion_notify_event', self.on_motion)
         self.ciddraw = self.canvas.mpl_connect('draw_event', self._on_full_draw)
+        _circles_on(self.canvas).add(self)
+
+    def _handleUnder(self, event) -> bool:
+        """Whether this circle's resize handle is under *event* (without selecting it)."""
+        if self.interactions not in ("all", "resize") or not self.shown or not self.point.get_visible():
+            return False
+        return bool(self.point.contains(event)[0])
+
+    def _otherHandleUnder(self, event) -> bool:
+        """Whether another circle's resize handle is under *event*: a press on this one's body then
+        belongs to that handle (a grid's basis apertures overlap one another's handles)."""
+        return any(c is not self and c.axis is self.axis and c._handleUnder(event)
+                   for c in list(_circles_on(self.canvas)))
 
     def pointVisibility(self):
         # in case self.interactions is changed programmatically, monitor point visibility
@@ -233,6 +259,9 @@ class InteractiveCircle(qtc.QObject):
         # if the click is not on or in the artist, exit now
         if not contains:
             # reset selected point to None
+            self.selectedPoint = None
+            return
+        if not containsPoint and self._otherHandleUnder(event):     # another circle's handle wins
             self.selectedPoint = None
             return
 
