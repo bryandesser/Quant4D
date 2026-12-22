@@ -136,6 +136,7 @@ def test_custom_masks_round_trip(loaded_app, qapp):
     assert c["masks"][0]["label"] == "BF" and c["masks"][1]["weight"] == 0.5 and c["masks"][1]["inverted"]
     assert all(m.mask is not None for m in win.A.Custom.values())
     assert win.CDT.rowCount() == 2
+    assert [m["color"] for m in c["masks"]] == [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
 
 
 def test_display_round_trip(loaded_app, qapp):
