@@ -87,6 +87,17 @@ def test_autosave_writes_only_on_change(loaded_app, qapp):
     assert session.autosave(win)
 
 
+def test_session_and_recent_files_work_before_an_import(app):
+    """At first launch a session or a recent file can be opened, and batches run; Save waits."""
+    win = app
+    assert win.D is None
+    assert win.actionOpen_Session.isEnabled()
+    assert win.menuOpenRecent.menuAction().isEnabled()
+    assert win.BatchProcess.isEnabled()
+    assert win.actionKeyboard_Shortcuts.isEnabled()
+    assert not win.actionSave_Session.isEnabled()
+
+
 def test_file_menu_has_the_session_actions(loaded_app):
     names = [a.objectName() for a in loaded_app.menuFile.actions()]
     for n in ("actionOpen_Session", "actionSave_Session", "actionRestore_Autosave"):

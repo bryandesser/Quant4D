@@ -78,7 +78,6 @@ MOVED: dict[str, str] = {
     "importThread": "callbacks.threading_workers",
     "Worker": "callbacks.utils",
     "WorkerSignals": "callbacks.utils",
-    "breakpoint": "callbacks.utils",
     "checkNaN": "callbacks.utils",
     "isDiffToPrev": "callbacks.utils",
     "notifDLG": "callbacks.utils",

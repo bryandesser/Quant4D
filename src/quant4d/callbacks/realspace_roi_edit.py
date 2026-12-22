@@ -77,6 +77,12 @@ def setup(self) -> None:
     self.RoiStatus.setMinimumWidth(0)
     self.RoiStatus.setSizePolicy(qtw.QSizePolicy.Policy.Ignored, qtw.QSizePolicy.Policy.Preferred)
     combo = self.RealROIShape
+    combo.setToolTip("The real-space region whose diffraction patterns are combined:\n"
+                     "Full Image: every scan position\n"
+                     "Point: one position (x, y)\n"
+                     "Ellipse: axis 1, axis 2 and angle; Rectangle: height, width and angle\n"
+                     "Draw Polygon: click its vertices on the real-space image\n"
+                     "From File: a mask image")
     at = row.indexOf(combo)
     row.setStretch(at, 0)                                    # the list only as wide as "Draw Polygon"
     combo.setFixedWidth(combo.fontMetrics().horizontalAdvance("Draw Polygon") + 36)

@@ -181,6 +181,10 @@ def tokens() -> dict:
 def enable_high_dpi() -> None:
     """Scale layouts and icons with the display (Qt 5 does not by default). Call before creating the
     ``QApplication``; a no-op afterwards."""
+    # no "?" button in dialog title bars (Windows): Quant4D has no What's This help, and the button
+    # only turned the cursor into a red "no" sign
+    if hasattr(qtc.Qt.ApplicationAttribute, "AA_DisableWindowContextHelpButton"):
+        qtw.QApplication.setAttribute(qtc.Qt.ApplicationAttribute.AA_DisableWindowContextHelpButton, True)
     if qtw.QApplication.instance() is not None:
         return
     qtw.QApplication.setAttribute(qtc.Qt.ApplicationAttribute.AA_EnableHighDpiScaling, True)

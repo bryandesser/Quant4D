@@ -51,7 +51,6 @@ from .customDetectorCallbacks import connectCustomDetector  # noqa: E402
 from .axis_direction import connectAxisDirection  # noqa: E402
 from .menus import connectMenus  # noqa: E402
 from .realSpaceROICallbacks import connectPatternCombine, connectROIDelete, realSpaceROICallbacks  # noqa: E402
-from .utils import breakpoint  # noqa: E402,A001
 from .signals import signals_blocked  # noqa: E402
 from .window_manager import enableWindows  # noqa: E402,F401  (moved; re-exported)
 
@@ -70,7 +69,6 @@ def unlockScanDir(self):
 def slotsSignals(self):
     # debug
     self.enableAllUIs.triggered.connect(lambda: enableWindows(self, True))
-    self.breakpoint.triggered.connect(lambda: breakpoint(self))
 
     # resize window callabcks
     self.SettingsWindow.WdwSetDfrn.clicked.connect(lambda: resizeWindowCallbacks(self))
@@ -923,6 +921,22 @@ def startupFcn(self):
     self.ShowImportWdw.setEnabled(True)
     for action in (self.actionQuit, self.actionQuant4D_Manual, self.actionAbout_Quant4D, self.actionOpen_with_py4DSTEM):
         action.setEnabled(True)      # always available
+    # opening a session or a recent file, batch runs, layouts and the shortcut list need no dataset
+    for name in ("actionOpen_Session", "BatchProcess", "actionKeyboard_Shortcuts"):
+        action = getattr(self, name, None)
+        if action is not None:
+            action.setEnabled(True)
+    for name in ("menuOpenRecent", "menuLayouts"):
+        menu = getattr(self, name, None)
+        if menu is not None:
+            menu.menuAction().setEnabled(True)
+            for action in menu.actions():
+                action.setEnabled(True)
+    from .session import _enableSessionActions  # noqa: E402
+    if hasattr(self, "actionSave_Session"):
+        _enableSessionActions(self)     # Save greyed (no dataset), Restore if there is an autosave
+    from .recent_files import _refreshMenu  # noqa: E402
+    _refreshMenu(self)                  # recent files that are gone stay greyed
 
 
 def reinitializeUI(self):

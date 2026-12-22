@@ -44,7 +44,7 @@ def shortcutList(self) -> list[tuple[str, str, str]]:
     for action in self.findChildren(qtw.QAction):
         keys = [s for s in action.shortcuts() if not s.isEmpty()]
         name = action.text().replace("&", "").rstrip(".… ")
-        if not keys or not name or "debug" in name.lower() or action.objectName() in ("enableAllUIs", "breakpoint"):
+        if not keys or not name or "debug" in name.lower() or action.objectName() == "enableAllUIs":
             continue
         menu = next((m.title().replace("&", "") for m in menus if action in m.actions()), "")
         key = " / ".join(_native(s) for s in keys)
@@ -66,6 +66,7 @@ class ShortcutsWindow(qtw.QDialog):
         super().__init__(app)
         self.setWindowTitle("Keyboard Shortcuts")
         self.setObjectName("ShortcutsWindow")
+        self.setWindowFlag(qtc.Qt.WindowType.WindowContextHelpButtonHint, False)   # no dead "?" button
         layout = qtw.QVBoxLayout(self)
         self.search = qtw.QLineEdit(self)
         self.search.setPlaceholderText("Search keys or actions")

@@ -91,11 +91,10 @@ class MainWindow(MW_Base, MW_Ui):
         startupFcn(self)
         finishLayout(self)              # Settings submenus and page height from the common modes
         if not debug:
-            # Without --debug the Debug menu is not in the menu bar and its shortcuts (Ctrl+E, Ctrl+.)
-            # do nothing; the actions themselves stay, so Show all variables is still scriptable
+            # Without --debug the Debug menu is not in the menu bar and its shortcut (Ctrl+E) does
+            # nothing; the actions themselves stay, so Show all variables is still scriptable
             self.menubar.removeAction(self.menuDebug.menuAction())
-            for action in (self.enableAllUIs, self.breakpoint):
-                action.setShortcut(qtg.QKeySequence())
+            self.enableAllUIs.setShortcut(qtg.QKeySequence())
         theme.polish_roles(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
 
         # place gui and show

@@ -125,7 +125,20 @@ def connectCustomDetector(self):
             "CDDelMask": "Delete the selected mask", "CDDuplicate": "Duplicate the selected mask (new ID, same settings)", "CDMirror": "Mirror through the centre axis (the beam centre unless moved)",
             "CDInvert": "Invert the mask", "CDColor": "Mask colour", "CDRotCCW": "Rotate anticlockwise",
             "CDRotCW": "Rotate clockwise", "CDFlipHorz": "Flip across the horizontal axis (y → -y)",
-            "CDFlipVert": "Flip across the vertical axis (x → -x)", "CDTranspose": "Transpose (swap x and y)"}
+            "CDFlipVert": "Flip across the vertical axis (x → -x)", "CDTranspose": "Transpose (x, y → y, x)",
+            "CDInterMask": "Combine the masks as:\n"
+                           "Union: A ∪ B ∪ C\n"
+                           "Intersection: A ∩ B ∩ C\n"
+                           "Additive: A·wA + B·wB + C·wC\n"
+                           "Current Only: the selected mask alone\n"
+                           "Color Mix: each mask's image in its colour\n"
+                           "Masks of weight 0 are left out. Weights do nothing in Union and Intersection, "
+                           "and are not normalised in Additive and Current Only.",
+            "CDIntraMask": "Combine the regions of the selected mask (its apertures, or a mask and its "
+                           "mirror) as:\n"
+                           "Union: A = A1 ∪ A2 ∪ A3\n"
+                           "Intersection: A = A1 ∩ A2 ∩ A3\n"
+                           "Additive: A = A1 + A2 + A3"}
     for name, tip in tips.items():
         getattr(self, name).setToolTip(tip)
 
@@ -758,6 +771,9 @@ def _updateDetailsUI(self):
             self.CDRotStep.setEnabled(False)
         elif sel.type == "Math":
             for w in (self.CDRotCW, self.CDRotCCW, self.CDRotStep, self.CDFlipHorz, self.CDFlipVert, self.CDTranspose):
+                w.setEnabled(False)
+        elif sel.type == "Bandpass":
+            for w in (self.CDFlipHorz, self.CDFlipVert, self.CDTranspose):     # a ring: nothing to flip
                 w.setEnabled(False)
     if sel.type == "Math":
         self.SettingsWindow.MathFormula.setPlainText(sel.formula)

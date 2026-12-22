@@ -332,6 +332,7 @@ class BatchDialog(qtw.QDialog):
         self.main = main
         self.setWindowTitle("Batch Process")
         self.setObjectName("BatchDialog")
+        self.setWindowFlag(qtc.Qt.WindowType.WindowContextHelpButtonHint, False)   # no dead "?" button
         form = qtw.QFormLayout(self)
 
         self.Analysis = qtw.QComboBox()

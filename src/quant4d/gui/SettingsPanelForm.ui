@@ -356,7 +356,7 @@
        <item row="0" column="6">
         <widget class="QPushButton" name="DispLock">
          <property name="toolTip">
-          <string>Lock the selection: keep this image selected when the detector mode changes</string>
+          <string>Lock image selection: keep image statistics and histogram tied to this image regardless of window selection</string>
          </property>
          <property name="maximumSize">
           <size>
