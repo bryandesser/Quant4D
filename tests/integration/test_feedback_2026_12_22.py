@@ -257,3 +257,21 @@ def test_same_import_compares_the_dataset_shape():
     assert not _sameImport(have, dict(import_=dict(detector=[8, 8], scan=[4, 4],
                                                    scan_part=dict(start=[0, 0], size=[4, 3], sampling=1))))
     assert _sameImport(have, {})
+
+
+def test_clicking_into_a_number_field_selects_it(app, qapp):
+    import time
+    from PyQt5 import QtWidgets as qtw
+    box = qtw.QDoubleSpinBox()
+    box.setValue(12.5)
+    box.show()
+    box.activateWindow()
+    qapp.processEvents()
+    box.lineEdit().deselect()
+    box.setFocus(qtc.Qt.FocusReason.MouseFocusReason)
+    for _ in range(3):
+        qapp.processEvents()
+        time.sleep(0.01)
+    assert box.hasFocus()
+    assert box.lineEdit().selectedText() == box.lineEdit().text()
+    box.deleteLater()

@@ -138,6 +138,8 @@ def slotsSignals(self):
     connectROIDelete(self)
     from .file_drop import installFileDrop  # noqa: E402
     installFileDrop(self)         # drop a dataset file on any window to open it in the Import window
+    from .select_on_focus import installSelectOnFocus  # noqa: E402
+    installSelectOnFocus(self)    # clicking into a number field selects it: typing replaces the value
     connectAxisDirection(self)    # Settings: reverse X/Y, rotate view, axis-direction arrows
     connectMenus(self)            # menu-bar actions and help icons
     from .recent_files import connectRecentMenu  # noqa: E402
