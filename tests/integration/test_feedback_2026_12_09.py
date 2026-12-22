@@ -337,7 +337,8 @@ def test_swap_xy_keeps_the_mode(loaded_app, qapp, mode, action):
     try:
         getattr(w, action).trigger()
         qapp.processEvents()
-        assert w.DetrMode.currentData() == mode
+        # a non-square detector swapped: Alignment, as after a fresh import (feedback 2026-12-22)
+        assert w.DetrMode.currentData() == ("AlignMod" if action == "actionSwapDfrnXY" else mode)
         real, dfrn = (w.D.NFrY, w.D.NFrX), (w.D.NPxY, w.D.NPxX)
         for id, shape in (("Real", real), ("RealMask", real), ("Dfrn", dfrn), ("DfrnMask", dfrn)):
             assert w.Fig[id].Image.shape[:2] == shape, f"{id} not recomputed"

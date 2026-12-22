@@ -220,6 +220,53 @@ def capture(self, sections: Iterable[str] | None = None) -> dict:
     return state
 
 
+def transpose_diffraction(state: dict) -> dict:
+    """*state* for the diffraction axes swapped (x, y → y, x; a square detector): every
+    diffraction-space position and angle transposed with them.
+
+    Positions swap their coordinates.  An angle φ from the x axis becomes 90° − φ (the virtual
+    aperture's mirror line, the DPC segments).  The CoM field is ``R(sd)·F^f·c`` (F flips y); with
+    the components of c swapped, ``c' = S·c`` and ``S = R(90°)·F``, the same scan-frame field comes
+    from sd + 90° with the y flip set (sd − 90° with it cleared, if it was set).  Real space, the
+    display and the windows are unchanged."""
+    import copy
+    out = copy.deepcopy(state)
+
+    def swap(p):
+        if p is None:
+            return None
+        a = np.asarray(p, float)
+        return a[..., ::-1].copy() if a.size else a
+
+    def turn(angle):
+        return None if angle is None else float((90.0 - float(angle)) % 360.0)
+
+    cal = out.get("calibration")
+    if cal and cal.get("beam_centre_px") is not None:
+        cal["beam_centre_px"] = _xy(swap(cal["beam_centre_px"]))
+    ann = out.get("annular")
+    if ann:
+        if ann.get("rotation_deg") is not None:
+            ann["rotation_deg"] = turn(ann["rotation_deg"])
+        if ann.get("scan_dir_deg") is not None:
+            flipped = bool(ann.get("scan_y_flip"))
+            ann["scan_dir_deg"] = float((float(ann["scan_dir_deg"]) + (-90.0 if flipped else 90.0)) % 360.0)
+            ann["scan_y_flip"] = not flipped
+    va = out.get("virtual")
+    if va:
+        if va.get("centre_px") is not None:
+            va["centre_px"] = _xy(swap(va["centre_px"]))
+        if va.get("mirror_angle_deg") is not None:
+            va["mirror_angle_deg"] = turn(va["mirror_angle_deg"])
+    for m in (out.get("custom") or {}).get("masks", []):
+        for key in ("p1", "p2", "vertices", "axis"):
+            if m.get(key) is not None:
+                m[key] = swap(m[key])
+        if m.get("file_mask") is not None:
+            m["file_mask"] = np.ascontiguousarray(np.asarray(m["file_mask"]).T)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Apply
 # ---------------------------------------------------------------------------

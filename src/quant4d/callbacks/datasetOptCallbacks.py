@@ -30,31 +30,25 @@ def datasetOptCallbacks(self):
             if keep:
                 self.UpdateImages.trigger()                    # every image from the swapped data
 
-        case self.SettingsWindow.SwapDfrnXY | self.SettingsWindow.SwapRealXY:
-            # Diffraction or real-space
-            if self.sender() == self.SettingsWindow.SwapDfrnXY:
-                # Swap diffraction X/Y dimensions
-                self.D.DNPxX, self.D.DNPxY = self.D.DNPxY, self.D.DNPxX
-                self.D.NPxX, self.D.NPxY = self.D.NPxY, self.D.NPxX
-                self.D.PxX1, self.D.PxY1 = self.D.PxY1, self.D.PxX1
-                self.D.NPx = np.flip(self.D.NPx)
+        case self.SettingsWindow.SwapDfrnXY:
+            swapDiffractionXY(self)
 
-            else:
-                # Delete all Real-space ROIs;
-                for ii in self.A.ROIs:
-                    try:
-                        self.A.ROIs[ii].remove()
-                    except BaseException:
-                        pass
-                    finally:
-                        self.A.ROIs[ii] = None
-                self.P.TransBeamInit = 1
+        case self.SettingsWindow.SwapRealXY:
+            # Delete all Real-space ROIs;
+            for ii in self.A.ROIs:
+                try:
+                    self.A.ROIs[ii].remove()
+                except BaseException:
+                    pass
+                finally:
+                    self.A.ROIs[ii] = None
+            self.P.TransBeamInit = 1
 
-                # Swap real X/Y dimensions
-                self.D.DNFrX, self.D.DNFrY = self.D.DNFrY, self.D.DNFrX
-                self.D.NFrX, self.D.NFrY = self.D.NFrY, self.D.NFrX
-                self.D.FrX1, self.D.FrY1 = self.D.FrY1, self.D.FrX1
-                self.D.NFr = np.flip(self.D.NFr)
+            # Swap real X/Y dimensions
+            self.D.DNFrX, self.D.DNFrY = self.D.DNFrY, self.D.DNFrX
+            self.D.NFrX, self.D.NFrY = self.D.NFrY, self.D.NFrX
+            self.D.FrX1, self.D.FrY1 = self.D.FrY1, self.D.FrX1
+            self.D.NFr = np.flip(self.D.NFr)
 
             # Re-prepare the imported data
             importCallbacks(self)
@@ -63,6 +57,47 @@ def datasetOptCallbacks(self):
 
         case other:
             checkDataNaN(self)
+
+
+def swapDiffractionXY(self, ask: bool = True) -> bool:
+    """Settings > Info > Swap Diffraction X/Y.
+
+    A square detector keeps the analysis: the alignment and every mask are transposed with the axes
+    (:func:`state.transpose_diffraction`) and Alignment mode asks whether the transmitted beam is
+    still right.  Yes goes back to the mode in use, with its masks transposed; No stays in Alignment
+    as after a fresh import.  A non-square detector goes straight to Alignment, as after a fresh
+    import (its masks would not fit).  Returns True when the analysis was kept."""
+    from .io.file_reader import prepareData
+    from . import state as st
+    square = int(self.D.NPxX) == int(self.D.NPxY)
+    before = st.capture(self, ["calibration", "annular", "virtual", "custom", "mode"]) if square else None
+
+    d = self.D
+    d.DNPxX, d.DNPxY = d.DNPxY, d.DNPxX
+    d.NPxX, d.NPxY = d.NPxY, d.NPxX
+    d.PxX1, d.PxY1 = d.PxY1, d.PxX1
+    d.NPx = np.flip(d.NPx)
+    prepareData(self, keep_beam=False, keep_mode=False)     # Alignment mode, as after an import
+    showDatasetInfo(self)
+    if before is None:
+        return False
+
+    fresh = st.capture(self, ["calibration", "annular"])     # what a fresh import found
+    swapped = st.transpose_diffraction(before)
+    st.apply(self, swapped, ["calibration"], check_shape=False)
+    if ask:
+        sel = notifDLG(self, self, "quest",
+                       "The diffraction axes were swapped, and the transmitted beam alignment and the "
+                       "detector masks were transposed with them.\n\nIs the transmitted beam alignment "
+                       "valid?", "Swap Diffraction X/Y", ["Yes", "No. Align Again"])
+        keep = str(sel or "").startswith("Yes")
+    else:
+        keep = True
+    if not keep:
+        st.apply(self, fresh, ["calibration"], check_shape=False)    # as after a fresh import
+        return False
+    st.apply(self, swapped, ["annular", "virtual", "custom", "mode"], check_shape=False)
+    return True
 
 
 def checkDataNaN(self) -> None:

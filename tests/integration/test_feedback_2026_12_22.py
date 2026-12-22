@@ -372,3 +372,83 @@ def test_a_redraw_during_a_drag_renews_the_blit_background(loaded_app, qapp):
         rect.on_release(MouseEvent("button_release_event", fig.canvas, x, y, button=1))
     finally:
         rect.remove()
+
+
+# ---------------------------------------------------------------------------
+# Swap Diffraction X/Y
+# ---------------------------------------------------------------------------
+def test_transpose_diffraction_state():
+    from quant4d.callbacks.compute import com
+    from quant4d.callbacks.state import transpose_diffraction
+    state = dict(calibration=dict(beam_centre_px=[10.0, 4.0]),
+                 annular=dict(rotation_deg=30.0, scan_dir_deg=20.0, scan_y_flip=False),
+                 virtual=dict(centre_px=[1.0, 2.0], mirror_angle_deg=10.0),
+                 custom=dict(masks=[dict(p1=np.array([1.0, 2.0]), p2=None, vertices=np.array([[0.0, 1.0], [2.0, 3.0]]),
+                                         axis=np.array([5.0, 6.0]), file_mask=None)]))
+    t = transpose_diffraction(state)
+    assert t["calibration"]["beam_centre_px"] == [4.0, 10.0]
+    assert t["virtual"]["centre_px"] == [2.0, 1.0] and t["virtual"]["mirror_angle_deg"] == 80.0
+    assert t["annular"]["rotation_deg"] == 60.0
+    m = t["custom"]["masks"][0]
+    assert m["p1"].tolist() == [2.0, 1.0] and m["vertices"].tolist() == [[1.0, 0.0], [3.0, 2.0]]
+    assert state["calibration"]["beam_centre_px"] == [10.0, 4.0], "the original is not changed"
+    # the CoM field in the scan frame is the same from the swapped components
+    rng = np.random.default_rng(0)
+    cx, cy = rng.random(5), rng.random(5)
+    for flip in (False, True):
+        a = dict(scan_dir_deg=20.0, scan_y_flip=flip)
+        b = transpose_diffraction(dict(annular=a))["annular"]
+        syf, syf2 = 1 - 2 * flip, 1 - 2 * b["scan_y_flip"]
+        np.testing.assert_allclose(com.rotate_field(cx, cy * syf, a["scan_dir_deg"]),
+                                   com.rotate_field(cy, cx * syf2, b["scan_dir_deg"]), atol=1e-12)
+
+
+@pytest.fixture()
+def square(app, qapp, tmp_path):
+    """A dataset with a square 16 x 16 detector."""
+    from conftest import import_raw, make_dataset
+    data = make_dataset(6, 4, 16, 16)
+    path = tmp_path / "square.raw"
+    data.astype("<f4").tofile(path)
+    import_raw(app, qapp, path, 6, 4, 16, 16)
+    return app
+
+
+@pytest.mark.parametrize("answer", ["Yes", "No. Align Again"])
+def test_swap_diffraction_xy_on_a_square_detector(square, qapp, monkeypatch, answer):
+    import quant4d.callbacks.datasetOptCallbacks as dso
+    from conftest import set_mode
+    w = square
+    set_mode(w, qapp, "VrApMod")
+    w.P.VrApXY = np.array([5.0, 9.0])
+    w.VrApR.setValue(2.0)
+    set_mode(w, qapp, "AnnMod")
+    set_mode(w, qapp, "VrApMod")
+    b0 = np.array(w.B0, float).copy()
+    asked = []
+    monkeypatch.setattr(dso, "notifDLG", lambda *a, **k: asked.append(a[3]) or answer)
+    w.SettingsWindow.SwapDfrnXY.click()
+    qapp.processEvents()
+    assert asked, "a square detector asks whether the alignment is still valid"
+    if answer == "Yes":
+        assert w.DetrMode.currentData() == "VrApMod"
+        assert np.allclose(w.B0, b0[::-1])
+        assert np.allclose(w.P.VrApXY, [9.0, 5.0])
+    else:
+        assert w.DetrMode.currentData() == "AlignMod"
+
+
+def test_swap_diffraction_xy_non_square_goes_to_alignment_without_asking(loaded_app, qapp, monkeypatch):
+    import quant4d.callbacks.datasetOptCallbacks as dso
+    from conftest import set_mode
+    asked = []
+    monkeypatch.setattr(dso, "notifDLG", lambda *a, **k: asked.append(1))
+    set_mode(loaded_app, qapp, "CoMMod")
+    try:
+        loaded_app.SettingsWindow.SwapDfrnXY.click()
+        qapp.processEvents()
+        assert loaded_app.DetrMode.currentData() == "AlignMod" and not asked
+    finally:
+        loaded_app.SettingsWindow.SwapDfrnXY.click()
+        qapp.processEvents()
+        set_mode(loaded_app, qapp, "AnnMod")

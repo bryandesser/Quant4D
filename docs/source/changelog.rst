@@ -22,7 +22,9 @@ Unreleased
   import of the same file (another size or part) imports it again.  File >
   Open Session, Open Recent and Layouts work before any import.  No dead "?"
   button on dialogs, no debug menu entry, and Bandpass masks grey out flip
-  and transpose.  The API reference drops the deprecated ``allFunctions`` and
+  and transpose.  Swap Diffraction X/Y on a square detector transposes the
+  alignment and masks and asks whether the beam is still right (a non-square
+  detector goes to Alignment).  The API reference drops the deprecated ``allFunctions`` and
   ``displayCallbacks`` shims and documents sessions, layouts and recent files.
 - **File > Open Session** no longer moves the windows. It still shows and hides
   them as the session did; **Window > Layouts** puts them in place.

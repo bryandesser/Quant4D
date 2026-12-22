@@ -111,7 +111,11 @@ calculations.  Hover over any control for a short description.
 each reopened with the import settings it was imported with), Swap Dataset, Open with py4DSTEM
 Reader, **Dataset Operations** (Swap Byte Order, Swap Diffraction X/Y and Swap
 Real-space X/Y of the loaded data), the session commands (below) and the save
-commands.  **Edit** has Undo and Redo (below).  **Settings** has
+commands.  Swapping the diffraction axes of a square detector transposes the
+beam alignment and every mask with them and asks, in Alignment mode, whether
+the transmitted beam is still right: **Yes** goes back to the mode in use with
+its masks transposed, **No** stays in Alignment as after a fresh import.  A
+non-square detector goes straight to Alignment.  **Edit** has Undo and Redo (below).  **Settings** has
 Preferences, **Dataset Info** (the Settings window's Info tab) and **Theme**.
 **Window** shows any image window; **Show All Windows** shows those of the
 current mode (the CoM/DPC images and colour wheel only in CoM and DPC).  The
