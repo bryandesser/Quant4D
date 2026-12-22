@@ -147,7 +147,7 @@ class InteractiveCircle(qtc.QObject):
         """Stop listening to the mouse.  A removed annotation that kept its handlers went on reacting
         to every hover/click on the canvas (drawing artists no longer in a figure, emitting moves)."""
         canvas = self.canvas
-        for name in ('cidpress', 'cidrelease', 'cidmotion'):
+        for name in ('cidpress', 'cidrelease', 'cidmotion', 'ciddraw'):
             cid = getattr(self, name, None)
             if cid is not None and canvas is not None:
                 canvas.mpl_disconnect(cid)
@@ -164,11 +164,26 @@ class InteractiveCircle(qtc.QObject):
             circ.remove()
         self.point.remove()
 
+    def _dragArtists(self):
+        comp = [a for a in self._companionArtists() if a.get_visible() and a.axes is self.axis]
+        return comp + list(self.circ) + ([self.point] if self.point.get_visible() else [])
+
+    def _on_full_draw(self, event):
+        """A full redraw while dragging (the image under the annotation changed: a new mask opacity, a
+        new pattern): take the new background, or every motion would blit the one saved at the press
+        and the old image would flicker back; and paint the animated artists back on top."""
+        if not self.dragging or self.axis is None:
+            return
+        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        for art in self._dragArtists():
+            self.axis.draw_artist(art)
+
     def connect(self):
         ''' connect to all the MouseEvents we need '''
         self.cidpress = self.canvas.mpl_connect('button_press_event', self.on_press)
         self.cidrelease = self.canvas.mpl_connect('button_release_event', self.on_release)
         self.cidmotion = self.canvas.mpl_connect('motion_notify_event', self.on_motion)
+        self.ciddraw = self.canvas.mpl_connect('draw_event', self._on_full_draw)
 
     def pointVisibility(self):
         # in case self.interactions is changed programmatically, monitor point visibility
@@ -245,8 +260,10 @@ class InteractiveCircle(qtc.QObject):
         self.point.set_animated(self.point.get_visible())
         for art in self._companionArtists():
             art.set_animated(True)
-        self.canvas.draw()
-        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        self.background = None
+        self.canvas.draw()                  # → _on_full_draw: the background, artists on top
+        if self.background is None:         # (no draw_event: a canvas that only paints)
+            self.background = self.canvas.copy_from_bbox(self.axis.bbox)
 
         # now redraw the circle(s), point(s) and companions, and blit just that area
         self.restoreBackground()

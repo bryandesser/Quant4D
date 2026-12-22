@@ -62,22 +62,14 @@ def test_rect_mask_and_stats():
     assert compute.region_stats(img, np.zeros_like(m))["pixels"] == 0
 
 
-def test_median_and_min_pattern_modes():
+def test_min_pattern_mode_and_no_median():
     rng = np.random.default_rng(1)
     data = rng.random((12, 7)).astype(np.float32)
     w = np.zeros(12)
     w[[1, 4, 5, 9]] = 1
-    np.testing.assert_allclose(compute.combine_frames(data, w, "median"), np.median(data[[1, 4, 5, 9]], axis=0),
-                               rtol=1e-6)
     np.testing.assert_allclose(compute.combine_frames(data, w, "min"), data[[1, 4, 5, 9]].min(axis=0), rtol=1e-6)
-    from quant4d.callbacks.compute import roi
-    saved = roi.MEDIAN_BLOCK_BYTES
-    roi.MEDIAN_BLOCK_BYTES = 4 * 4 * 2                     # two detector pixels per block
-    try:
-        np.testing.assert_allclose(compute.combine_frames(data, w, "median"),
-                                   np.median(data[[1, 4, 5, 9]], axis=0), rtol=1e-6)
-    finally:
-        roi.MEDIAN_BLOCK_BYTES = saved
+    with pytest.raises(ValueError):          # median was removed: far too slow on a large region
+        compute.combine_frames(data, w, "median")
 
 
 # ---------------------------------------------------------------------------
@@ -124,14 +116,13 @@ def test_region_statistics_follow_the_image(fx, qapp, tmp_path):
     assert tool.stats["mean"] == pytest.approx(img[mask].mean())
 
 
-def test_point_roi_greys_out_median_and_min(fx, qapp):
+def test_point_roi_greys_out_min_and_there_is_no_median(fx, qapp):
     combo = fx.DfrnCombine
-    assert combo.findData("median") >= 0 and combo.findData("min") >= 0
+    assert combo.findData("median") < 0 and combo.findData("min") >= 0
     try:
         fx.RealROIShape.setCurrentIndex(fx.RealROIShape.findData("point"))
         qapp.processEvents()
-        for mode in ("median", "min"):
-            assert not combo.model().item(combo.findData(mode)).isEnabled()
+        assert not combo.model().item(combo.findData("min")).isEnabled()
     finally:
         fx.RealROIShape.setCurrentIndex(fx.RealROIShape.findData("full"))
         qapp.processEvents()

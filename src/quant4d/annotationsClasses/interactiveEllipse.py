@@ -102,14 +102,28 @@ class InteractiveEllipse(qtc.QObject):
         self.handles.set_offsets(self._handle_positions())
 
     # ------------------------------------------------------------------ public API
+    def _dragArtists(self):
+        return [self.patch] + ([self.handles] if self.handles.get_visible() else [])
+
+    def _on_full_draw(self, event):
+        """A full redraw while dragging (the image under the annotation changed: a new mask opacity, a
+        new pattern): take the new background, or every motion would blit the one saved at the press
+        and the old image would flicker back; and paint the animated artists back on top."""
+        if not self.dragging or self.axis is None:
+            return
+        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        for art in self._dragArtists():
+            self.axis.draw_artist(art)
+
     def connect(self):
         self._cidpress = self.canvas.mpl_connect('button_press_event', self.on_press)
         self._cidrelease = self.canvas.mpl_connect('button_release_event', self.on_release)
         self._cidmotion = self.canvas.mpl_connect('motion_notify_event', self.on_motion)
+        self._ciddraw = self.canvas.mpl_connect('draw_event', self._on_full_draw)
 
     def disconnect(self):
         """Stop listening to the mouse (a removed annotation must not react any more)."""
-        for name in ('_cidpress', '_cidrelease', '_cidmotion'):
+        for name in ('_cidpress', '_cidrelease', '_cidmotion', '_ciddraw'):
             cid = getattr(self, name, None)
             if cid is not None:
                 self.canvas.mpl_disconnect(cid)
@@ -174,8 +188,10 @@ class InteractiveEllipse(qtc.QObject):
         InteractiveEllipse.lock = self
         self.patch.set_animated(True)
         self.handles.set_animated(self.handles.get_visible())
-        self.canvas.draw()
-        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        self.background = None
+        self.canvas.draw()                  # → _on_full_draw: the background, artists on top
+        if self.background is None:         # (no draw_event: a canvas that only paints)
+            self.background = self.canvas.copy_from_bbox(self.axis.bbox)
         self.restoreBackground()
 
     def on_motion(self, event):

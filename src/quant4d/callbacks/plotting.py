@@ -248,11 +248,7 @@ def plotImage(self, id):
 
     # Plot mask opacity on non-mask/non-preview image; maskOpa is in percent (i.e. 50 => 50%)
     if fig.type not in ["Mask", "Preview"]:
-        mask = self.Fig[fig.space + "Mask"].Image  # should be a logical mask
-        if mask is not None and np.shape(mask) == np.shape(disp)[:2]:     # not a stale one (X/Y just swapped)
-            self.ImageAx[id].set_alpha((1 - fig.maskOpa / 100) * (1 - mask.astype(bool)) + mask.astype(bool))
-        else:       # (an array: matplotlib cannot go from an alpha array back to None)
-            self.ImageAx[id].set_alpha(np.ones(np.shape(disp)[:2]))
+        _setMaskAlpha(self, id, np.shape(disp)[:2])
 
     # Shade CoM/DPC Phase with Magnitude
     if id == "CoMPhMag" and self.Fig.CoMMag.Image is not None \
@@ -277,6 +273,30 @@ def plotImage(self, id):
     # colour-map changes never showed on it; the annotations no longer paint stale backgrounds over it)
     fig.canvas.draw_idle()       # not flushed: rapid changes (a slider drag) coalesce into one redraw
     refreshTools(self, id)       # the line profile / FFT of this window show the new image
+
+
+def _setMaskAlpha(self, id, shape) -> None:
+    """Shade image *id* outside its space's mask by the window's mask opacity."""
+    fig = self.Fig[id]
+    mask = self.Fig[fig.space + "Mask"].Image  # should be a logical mask
+    if mask is not None and np.shape(mask) == tuple(shape):     # not a stale one (X/Y just swapped)
+        m = mask.astype(bool)
+        self.ImageAx[id].set_alpha((1 - fig.maskOpa / 100) * (1 - m) + m)
+    else:       # (an array: matplotlib cannot go from an alpha array back to None)
+        self.ImageAx[id].set_alpha(np.ones(tuple(shape)))
+
+
+def refreshMaskOpacity(self, space: str) -> None:
+    """The mask of *space* changed: shade its images again now, without recomputing or rescaling
+    them (the virtual aperture's controls change the diffraction mask and nothing else there)."""
+    for id, fig in self.Fig.items():
+        if fig is None or fig.space != space or fig.type in ("Mask", "Preview") or not fig.maskOpa:
+            continue
+        image = self.ImageAx[id] if id in self.ImageAx else None
+        if image is None or fig.Image is None:
+            continue
+        _setMaskAlpha(self, id, np.shape(fig.Image)[:2])
+        fig.canvas.draw_idle()
 
 
 def fitAxesToImage(ax, shape) -> None:

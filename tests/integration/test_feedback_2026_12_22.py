@@ -326,3 +326,49 @@ def test_vector_field_arrows_do_not_depend_on_the_zoom(loaded_app, qapp):
         fig.vecField = 0
         plotVectorField(loaded_app, "Real")
         set_mode(loaded_app, qapp, "AnnMod")
+
+
+def test_virtual_aperture_mask_and_shading_follow_its_controls(loaded_app, qapp):
+    from conftest import set_mode
+    fig = loaded_app.Fig.Dfrn
+    set_mode(loaded_app, qapp, "AnnMod")
+    annular = np.array(loaded_app.Fig.DfrnMask.Image, copy=True)
+    old = fig.maskOpa
+    fig.maskOpa = 50
+    try:
+        set_mode(loaded_app, qapp, "VrApMod")
+        set_mode(loaded_app, qapp, "AnnMod")
+        set_mode(loaded_app, qapp, "VrApMod")          # parameters as before: the image is the cached one
+        va = np.array(loaded_app.Fig.DfrnMask.Image, copy=True)
+        assert not np.array_equal(va.astype(bool), annular.astype(bool)), "the annular mask was left"
+        loaded_app.VrApInvert.click()                  # a control that changes only the mask
+        qapp.processEvents()
+        inverted = loaded_app.Fig.DfrnMask.Image.astype(bool)
+        assert np.array_equal(inverted, ~va.astype(bool))
+        alpha = np.asarray(loaded_app.ImageAx["Dfrn"].get_alpha())
+        assert np.allclose(alpha[inverted], 1.0) and np.allclose(alpha[~inverted], 0.5)
+    finally:
+        if loaded_app.VrApInvert.isChecked():
+            loaded_app.VrApInvert.click()
+        fig.maskOpa = old
+        set_mode(loaded_app, qapp, "AnnMod")
+
+
+def test_a_redraw_during_a_drag_renews_the_blit_background(loaded_app, qapp):
+    from matplotlib.backend_bases import MouseEvent
+    from quant4d.annotationsClasses.interactiveRectangle import InteractiveRectangle
+    fig = loaded_app.Fig.Real
+    fig.canvas.draw()
+    rect = InteractiveRectangle(fig.ax, np.array([5.0, 5.0]), np.array([4.0, 4.0]), color="r", interactions="all")
+    rect.connect()
+    try:
+        fig.canvas.draw()
+        x, y = fig.ax.transData.transform((5.0, 5.0))
+        rect.startDrag(MouseEvent("button_press_event", fig.canvas, x, y, button=1), "translate")
+        assert rect.dragging
+        first = rect.background
+        fig.canvas.draw()                               # the image under it changed
+        assert rect.background is not first
+        rect.on_release(MouseEvent("button_release_event", fig.canvas, x, y, button=1))
+    finally:
+        rect.remove()

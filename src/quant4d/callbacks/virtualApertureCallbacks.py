@@ -351,8 +351,12 @@ def virtualApertureCallbacks(self):  # noqa: C901
                              self.VrApMirrRot.value()]):
                 calcVrAp()              # shows the new image itself (now, or when the calculation ends)
             else:
+                # the mask all the same: another mode's may be there (the image is the cached one)
+                self.Fig.DfrnMask.Image = vrApMask().astype(self.D.DataType)
                 plotImage(self, 'Real')
             plotImage(self, 'DfrnMask')
+            from .plotting import refreshMaskOpacity  # noqa: E402
+            refreshMaskOpacity(self, "Dfrn")    # the shading on the pattern follows the apertures now
 
     # ------------------------------------------------------------------
     # calcVrAp — build the mask and compute the virtual image
@@ -371,6 +375,12 @@ def virtualApertureCallbacks(self):  # noqa: C901
           4. Dot-product the boolean mask with self.Data → one value per scan pixel
           5. Store result as self.Fig.Real.Image
         """
+        mask = vrApMask()
+        self.Fig.DfrnMask.Image = mask.astype(self.D.DataType)      # also when empty or inverted
+        calcVrApImage(mask)
+
+    def vrApMask():
+        """The union of the aperture copies (symmetry and mirror), inverted if asked: (NPxY, NPxX) bool."""
         b0 = self.B0
         r = float(self.VrApR.value())
         nsym = int(self.VrApSymm.currentData() or 1)
@@ -392,10 +402,10 @@ def virtualApertureCallbacks(self):  # noqa: C901
 
         # Union of all aperture copies, (NPxY, NPxX)
         mask = compute.circles_mask(shape, centres, r)
-        if invert:
-            mask = ~mask
-        self.Fig.DfrnMask.Image = mask.astype(self.D.DataType)      # also when empty or inverted
+        return ~mask if invert else mask
 
+    def calcVrApImage(mask):
+        """The virtual image of *mask*, shown when it is computed."""
         if not mask.any():
             self.Fig.Real.Image = np.zeros(real_shape(self.D),
                                            dtype=self.D.DataType)
