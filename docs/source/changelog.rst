@@ -24,7 +24,10 @@ Unreleased
   button on dialogs, no debug menu entry, and Bandpass masks grey out flip
   and transpose.  Swap Diffraction X/Y on a square detector transposes the
   alignment and masks and asks whether the beam is still right (a non-square
-  detector goes to Alignment).  The API reference drops the deprecated ``allFunctions`` and
+  detector goes to Alignment).  Arrow keys move the annotation last clicked
+  (one pixel, ten with Shift); Shift while rotating an ROI turns it in 45°
+  steps; a point ROI sits on whole pixels.  Show All Windows is Ctrl+U
+  (Ctrl+A was taken back for select-all).  The API reference drops the deprecated ``allFunctions`` and
   ``displayCallbacks`` shims and documents sessions, layouts and recent files.
 - **File > Open Session** no longer moves the windows. It still shows and hides
   them as the session did; **Window > Layouts** puts them in place.

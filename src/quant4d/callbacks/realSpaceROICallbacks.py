@@ -248,6 +248,7 @@ def realSpaceROICallbacks(self):
                     color=c_mpl, s=50, zorder=5,     # not animated: ordinary redraws must draw it
                 )
                 roi = InteractivePoint(pt_artist)
+                roi.snapToPixels = True             # a point picks one frame: it sits on whole pixels
 
             elif typ == 'ellipse':
                 roi = InteractiveEllipse(

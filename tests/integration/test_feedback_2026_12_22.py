@@ -460,3 +460,95 @@ def test_show_all_is_ctrl_u_and_ctrl_a_is_free(app):
     assert app.actionHide_All_Windows.shortcut().toString() == "Ctrl+H"
     taken = [a.objectName() for a in app.findChildren(qtw.QAction) if a.shortcut().toString() == "Ctrl+A"]
     assert taken == []
+
+
+# ---------------------------------------------------------------------------
+# Arrow keys, whole-pixel point ROI, Shift-rotate
+# ---------------------------------------------------------------------------
+def _key(fig, key):
+    from matplotlib.backend_bases import KeyEvent
+    fig.canvas.callbacks.process("key_press_event", KeyEvent("key_press_event", fig.canvas, key))
+
+
+def _roi_shape(win, qapp, data):
+    win.RealROIShape.setCurrentIndex(win.RealROIShape.findData(data))
+    qapp.processEvents()
+
+
+def test_arrow_keys_move_the_pressed_real_space_roi(loaded_app, qapp):
+    from quant4d.annotationsClasses._keys import set_key_target
+    fig = loaded_app.Fig.Real
+    _roi_shape(loaded_app, qapp, "rectangle")
+    try:
+        roi = loaded_app.A.RealROI["Real"]
+        set_key_target(fig.canvas, roi)                  # what pressing it does
+        c0 = np.array(roi.center, float).copy()
+        _key(fig, "right")
+        _key(fig, "shift+down")
+        qapp.processEvents()
+        moved = np.array(roi.center, float) - c0
+        # one pixel right; ten down the screen (the image's y grows downwards)
+        assert moved == pytest.approx([1.0, 10.0])
+    finally:
+        _roi_shape(loaded_app, qapp, "full")
+
+
+def test_point_roi_sits_on_whole_pixels(loaded_app, qapp):
+    from quant4d.annotationsClasses._keys import set_key_target
+    fig = loaded_app.Fig.Real
+    _roi_shape(loaded_app, qapp, "point")
+    try:
+        roi = loaded_app.A.RealROI["Real"]
+        assert roi.snapToPixels
+        set_key_target(fig.canvas, roi)
+        roi.nudge(0.4, 0.7)
+        xy = np.asarray(roi.point.get_offsets())[0]
+        assert np.allclose(xy, np.round(xy))
+        _key(fig, "left")
+        assert np.allclose(np.asarray(roi.point.get_offsets())[0], np.round(xy) - (1, 0))
+    finally:
+        _roi_shape(loaded_app, qapp, "full")
+
+
+def test_arrow_keys_move_a_line_profile(loaded_app, qapp):
+    import quant4d.callbacks.profile_tools as pt
+    fig = loaded_app.Fig.Dfrn
+    assert pt.armLineProfile(loaded_app, "Dfrn")
+    _mouse(fig, "button_press_event", (3.0, 4.0))
+    _mouse(fig, "motion_notify_event", (13.0, 4.0))
+    _mouse(fig, "button_release_event", (13.0, 4.0))
+    qapp.processEvents()
+    tool = fig.lineTool
+    try:
+        ends = tool.line.ends.copy()
+        _key(fig, "up")
+        assert tool.line.ends - ends == pytest.approx(np.array([[0.0, -1.0], [0.0, -1.0]]))
+    finally:
+        tool.close()
+
+
+@pytest.mark.parametrize("shift, expected", [(True, 45.0), (False, None)])
+def test_shift_snaps_roi_rotation_to_45_degrees(qapp, shift, expected):
+    from matplotlib.backend_bases import MouseEvent
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from quant4d.annotationsClasses.interactiveRectangle import InteractiveRectangle
+    f = Figure()
+    FigureCanvasAgg(f)
+    ax = f.add_subplot()
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 100)
+    rect = InteractiveRectangle(ax, np.array([50.0, 50.0]), np.array([20.0, 20.0]), color="r", interactions="all")
+    rect.connect()
+    f.canvas.draw()
+
+    def ev(name, xy):
+        x, y = ax.transData.transform(xy)
+        e = MouseEvent(name, f.canvas, x, y, button=1, key="shift" if shift else None)
+        return e
+    rect.startDrag(ev("button_press_event", (70.0, 50.0)), "rotate")
+    rect.on_motion(ev("motion_notify_event", (50.0 + 20 * np.cos(np.radians(50)), 50.0 + 20 * np.sin(np.radians(50)))))
+    if expected is None:
+        assert rect.rotation % 45 != pytest.approx(0.0)
+    else:
+        assert rect.rotation == pytest.approx(expected)

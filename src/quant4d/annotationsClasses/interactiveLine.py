@@ -25,6 +25,7 @@ from PyQt5 import QtCore as qtc
 
 END_TOL = 9.0       # screen pixels: a press this close to an end point grabs it
 LINE_TOL = 6.0      # screen pixels: ... this close to the line grabs the line
+from ._keys import set_key_target
 
 
 class InteractiveLine(qtc.QObject):
@@ -84,6 +85,16 @@ class InteractiveLine(qtc.QObject):
             pass
         self.canvas.draw_idle()
 
+    def nudge(self, dx: float, dy: float) -> bool:
+        """Move the whole line by (dx, dy) data units (the arrow keys)."""
+        if not self.line.get_visible():
+            return False
+        self.ends = np.asarray(self.ends, float) + (dx, dy)
+        self._draw_ends()
+        self.canvas.draw_idle()
+        self.updateLine.emit()
+        return True
+
     @property
     def dragging(self) -> bool:
         return self._press is not None
@@ -99,6 +110,7 @@ class InteractiveLine(qtc.QObject):
         self._grab = grab
         self._press = (self.ends.copy(), event.xdata, event.ydata)
         InteractiveLine.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
 
     def on_motion(self, event):
         if InteractiveLine.lock is None and event.inaxes is self.axis:     # hover feedback

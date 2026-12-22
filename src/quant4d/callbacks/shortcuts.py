@@ -38,6 +38,8 @@ OTHER_KEYS: tuple[tuple[str, str, str], ...] = (
     ("+ / =", "Line profile one pixel wider", "Image windows with a line profile"),
     ("- / _", "Line profile one pixel narrower", "Image windows with a line profile"),
     ("Shift+drag", "Snap a line-profile end to 45° steps", "Image windows with a line profile"),
+    ("Arrow keys", "Move the annotation last clicked one pixel (Shift: ten)", "Image windows"),
+    ("Shift+rotate", "Turn a real-space ROI in 45° steps", "Real-space windows"),
     ("Esc", "Cancel drawing a polygon", "Diffraction and real-space windows"),
     ("Esc", "Close the window", "Import Data, Export Data, line profile and FFT windows"),
 )

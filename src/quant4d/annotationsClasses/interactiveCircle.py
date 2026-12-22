@@ -8,6 +8,8 @@ from typing import Any
 
 import numpy as np
 
+from ._keys import set_key_target
+
 
 def _hover_state(canvas) -> dict:
     """{id(circle): cursor or None} of the circles on *canvas*, for the shared hover cursor."""
@@ -253,6 +255,7 @@ class InteractiveCircle(qtc.QObject):
 
         # block any other InteractiveCircle interactions
         InteractiveCircle.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
 
         # draw everything but the artists and store the pixel buffer
         for circ in self.circ:
@@ -406,6 +409,20 @@ class InteractiveCircle(qtc.QObject):
 
         # the drag is over: a final update (the Reduced calculation policy waits for this one)
         self.updateCircle.emit()
+
+    def nudge(self, dx: float, dy: float) -> bool:
+        """Move by (dx, dy) data units (the arrow keys), as a drag would; not a ring that can only be
+        resized (the annular detector: its centre is the beam's)."""
+        if self.interactions not in ('all', 'translate') or not self.shown:
+            return False
+        self.center = np.asarray(self.center, float) + (dx, dy)
+        self.point.set_offsets(np.asarray(self.point.get_offsets(), float) + (dx, dy))
+        for ii in range(len(self.circ)):
+            self.circ[ii].set_xdata(np.asarray(self.circ[ii].get_xdata(), float) + dx)
+            self.circ[ii].set_ydata(np.asarray(self.circ[ii].get_ydata(), float) + dy)
+        self.canvas.draw_idle()
+        self.updateCircle.emit()
+        return True
 
     @property
     def dragging(self) -> bool:

@@ -31,9 +31,10 @@ from matplotlib.patches import Ellipse
 from PyQt5 import QtCore as qtc
 
 from ._geometry import (HANDLE_PICK_PX, ROTATE_PICK_PX, nearest_handle, rotate_cursor_angle, rotation_matrix,
-                        set_rotate_cursor, shift_held, to_local, turn)
+                        set_rotate_cursor, shift_held, snap_angle, to_local, turn)
 
 _MIN_SEMIAXIS = 0.5     # data units (pixels); keeps the ellipse grabbable
+from ._keys import set_key_target
 
 
 class InteractiveEllipse(qtc.QObject):
@@ -160,6 +161,16 @@ class InteractiveEllipse(qtc.QObject):
         self.canvas.draw_idle()
         self.updateEllipse.emit()
 
+    def nudge(self, dx: float, dy: float) -> bool:
+        """Move by (dx, dy) data units (the arrow keys), as a drag would."""
+        if self.interactions not in ('all', 'translate'):
+            return False
+        self.center = np.asarray(self.center, float) + (dx, dy)
+        self._update_artists()
+        self.canvas.draw_idle()
+        self.updateEllipse.emit()
+        return True
+
     @property
     def dragging(self) -> bool:
         return self._press is not None
@@ -186,6 +197,7 @@ class InteractiveEllipse(qtc.QObject):
             return
         self._press = (self.center.copy(), self.semiaxes.copy(), self.rotation, event.xdata, event.ydata)
         InteractiveEllipse.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
         self.patch.set_animated(True)
         self.handles.set_animated(self.handles.get_visible())
         self.background = None
@@ -217,6 +229,8 @@ class InteractiveEllipse(qtc.QObject):
             self.center = center0 + p - np.array([x0, y0])
         elif self._transform == 'rotate':                   # turn only: the semi-axes stay
             self.rotation = rotation0 + turn(center0, (x0, y0), p)
+            if shift_held(event):                       # Shift: 45° steps
+                self.rotation = snap_angle(self.rotation)
             self._rotateCursor(event)
         else:
             k = int(str(self._transform)[-1])

@@ -32,9 +32,10 @@ from matplotlib.patches import Polygon as MplPolygon
 from PyQt5 import QtCore as qtc
 
 from ._geometry import (corner_action, rotation_matrix, rotate_cursor_angle, set_rotate_cursor, shift_held, to_local,
-                                          turn)
+                                          snap_angle, turn)
 
 _UNIT_CORNERS = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], float) / 2.0   # in units of (w, h)
+from ._keys import set_key_target
 
 
 class InteractiveRectangle(qtc.QObject):
@@ -179,6 +180,16 @@ class InteractiveRectangle(qtc.QObject):
     def updateBackground(self):
         self.canvas.draw_idle()
 
+    def nudge(self, dx: float, dy: float) -> bool:
+        """Move by (dx, dy) data units (the arrow keys), as a drag would."""
+        if self.interactions not in ('all', 'translate'):
+            return False
+        self.center = np.asarray(self.center, float) + (dx, dy)
+        self._update_artists()
+        self.canvas.draw_idle()
+        self.updateRect.emit()
+        return True
+
     @property
     def dragging(self) -> bool:
         return self._press is not None
@@ -197,6 +208,7 @@ class InteractiveRectangle(qtc.QObject):
         self._set_cursor(self._transform, event)
         self._press = (self.center.copy(), self.size.copy(), self.rotation, event.xdata, event.ydata)
         InteractiveRectangle.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
         for a in self._artists():
             a.set_animated(True)
         self.background = None
@@ -213,6 +225,7 @@ class InteractiveRectangle(qtc.QObject):
         self._set_cursor(transform, event)
         self._press = (self.center.copy(), self.size.copy(), self.rotation, event.xdata, event.ydata)
         InteractiveRectangle.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
         for a in self._artists():
             a.set_animated(True)
         self.background = None
@@ -238,6 +251,8 @@ class InteractiveRectangle(qtc.QObject):
             self.center = center0 + p - np.array([x0, y0])
         elif self._transform == 'rotate':
             self.rotation = rotation0 + turn(center0, (x0, y0), p)
+            if shift_held(event):                       # Shift: 45° steps
+                self.rotation = snap_angle(self.rotation)
             self._set_cursor('rotate', event)          # follows the corner round
         elif self._transform is not None and self._transform.startswith('resize_'):
             i = int(self._transform[-1])

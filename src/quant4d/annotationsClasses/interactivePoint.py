@@ -3,6 +3,7 @@ from matplotlib.backend_bases import MouseButton, MouseEvent
 from matplotlib.backend_tools import Cursors
 from PyQt5 import QtCore as qtc
 import numpy as np
+from ._keys import set_key_target
 
 
 class InteractivePoint(qtc.QObject):
@@ -38,6 +39,7 @@ class InteractivePoint(qtc.QObject):
         # a callable returning them, blitted with the point while it is dragged.
         self.companions: Any = None
         self.isAxis = False     # a custom mask's centre axis (customDetectorCallbacks)
+        self.snapToPixels = False   # moves land on whole pixels (the real-space point ROI: one frame)
 
     def disconnect(self):
         """Stop listening to the mouse.  A removed annotation that kept its handlers went on reacting
@@ -99,6 +101,7 @@ class InteractivePoint(qtc.QObject):
         self.press = np.array(self.point.get_offsets()[attrd["ind"][0]], dtype=float), event.xdata, event.ydata
 
         InteractivePoint.lock = self
+        set_key_target(self.point.figure.canvas, self)     # the arrow keys move it now
 
         # Blit while dragging: draw everything but the point, keep that as the background.  Any full
         # redraw during the drag (e.g. one the move itself triggers) would leave the animated point
@@ -166,7 +169,8 @@ class InteractivePoint(qtc.QObject):
         dx = event.xdata - xpress
         dy = event.ydata - ypress
         centers = self.point.get_offsets()
-        centers[self.idx] = np.array([self.point.center[0] + dx, self.point.center[1] + dy])
+        new = np.array([self.point.center[0] + dx, self.point.center[1] + dy])
+        centers[self.idx] = np.round(new) if self.snapToPixels else new
 
         self.point.set_offsets(centers)
 
@@ -199,6 +203,17 @@ class InteractivePoint(qtc.QObject):
 
         # the drag is over: a final update (the Reduced calculation policy waits for this one)
         self.positionChanged.emit()
+
+    def nudge(self, dx: float, dy: float) -> bool:
+        """Move by (dx, dy) data units (the arrow keys), as a drag would (whole pixels for a point
+        that snaps to them)."""
+        centers = np.asarray(self.point.get_offsets(), float).copy()
+        new = centers[self.idx] + (dx, dy)
+        centers[self.idx] = np.round(new) if self.snapToPixels else new
+        self.point.set_offsets(centers)
+        self.point.figure.canvas.draw_idle()
+        self.positionChanged.emit()
+        return True
 
     @property
     def dragging(self) -> bool:

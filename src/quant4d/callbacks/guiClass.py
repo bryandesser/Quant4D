@@ -455,6 +455,8 @@ class ImageWindow(qtw.QMainWindow):
         return super().resizeEvent(a0)
 
     def on_key_press(self, event):
+        if self._nudgeAnnotation(event):
+            return
         if event.key == "delete":
             if self.lineTool is not None and self.lineTool.line.selected and self.lineTool.line.line.get_visible():
                 self.lineTool.close()
@@ -467,6 +469,22 @@ class ImageWindow(qtw.QMainWindow):
         if zoom_keys is not None and zoom_keys(event):
             return
         key_press_handler(event, self.canvas, self.toolbar)
+
+    def _nudgeAnnotation(self, event) -> bool:
+        """Arrow keys (Shift: ten pixels) move the annotation last pressed on this window: an ROI,
+        a mask, a line profile, an FFT region, a measurement line (feedback 2026-12-22)."""
+        from ..annotationsClasses._keys import arrow_step, key_target
+        step = arrow_step(self.ax, event.key)
+        target = key_target(self.canvas)
+        if step is None or target is None:
+            return False
+        try:
+            artist_axes = getattr(target, "axis", None) or getattr(getattr(target, "point", None), "axes", None)
+            if artist_axes is not self.ax:
+                return False
+            return bool(target.nudge(float(step[0]), float(step[1])))
+        except (RuntimeError, AttributeError, ValueError):     # removed with its axes
+            return False
 
     def mousePressEvent(self, a0: qtg.QMouseEvent) -> None:
         self.activateFigure.emit(self.id)  # pyright: ignore[reportAttributeAccessIssue] (class-level pyqtSignal)

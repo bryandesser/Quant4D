@@ -54,6 +54,11 @@ def turn(center, press, now) -> float:
     return float((np.degrees(a1 - a0) + 180.0) % 360.0 - 180.0)    # in [-180, 180)
 
 
+def snap_angle(angle: float, step: float = 45.0) -> float:
+    """*angle* to the nearest multiple of *step* degrees (Shift while rotating)."""
+    return float(np.round(float(angle) / step) * step)
+
+
 def shift_held(event) -> bool:
     """True if Shift is held during a mouse *event* (resizing then keeps the aspect ratio)."""
     mods = getattr(event, "modifiers", None) or ()          # matplotlib >= 3.8

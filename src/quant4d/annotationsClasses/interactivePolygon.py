@@ -34,7 +34,9 @@ from matplotlib.patches import Polygon as MplPolygon
 from matplotlib.path import Path
 from PyQt5 import QtCore as qtc
 
-from ._geometry import HANDLE_PICK_PX, nearest_handle, corner_action, rotation_matrix, rotate_cursor_angle, set_rotate_cursor, turn
+from ._geometry import (HANDLE_PICK_PX, nearest_handle, corner_action, rotation_matrix, rotate_cursor_angle,
+                        set_rotate_cursor, shift_held, snap_angle, turn)
+from ._keys import set_key_target
 
 
 class InteractivePolygon(qtc.QObject):
@@ -216,6 +218,16 @@ class InteractivePolygon(qtc.QObject):
         """Redraw the canvas (kept for compatibility; the background is taken when a drag starts)."""
         self.canvas.draw_idle()
 
+    def nudge(self, dx: float, dy: float) -> bool:
+        """Move by (dx, dy) data units (the arrow keys), as a drag would."""
+        if self.interactions not in ('all', 'translate'):
+            return False
+        self.vertices = np.asarray(self.vertices, float) + (dx, dy)
+        self._update_artists()
+        self.canvas.draw_idle()
+        self.updatePoly.emit()
+        return True
+
     @property
     def dragging(self) -> bool:
         """True while the user is dragging this polygon."""
@@ -234,6 +246,7 @@ class InteractivePolygon(qtc.QObject):
             return
         self._press = (self.vertices.copy(), self.rotation, event.xdata, event.ydata)
         InteractivePolygon.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
         self._set_cursor(self._transform, event)
         # the companions (mask outline) are left out of the background too, or their old position
         # would stay painted there until the release
@@ -263,6 +276,8 @@ class InteractivePolygon(qtc.QObject):
         elif self._transform == 'rotate':
             c = verts0.mean(axis=0)
             angle = turn(c, (xpress, ypress), now)
+            if shift_held(event):                       # Shift: 45° steps
+                angle = snap_angle(rotation0 + angle) - rotation0
             self.vertices = c + (verts0 - c) @ rotation_matrix(angle).T
             self.rotation = rotation0 + angle
             self._set_cursor('rotate', event)          # follows the corner round
