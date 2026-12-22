@@ -546,12 +546,17 @@ def test_shift_snaps_roi_rotation_to_45_degrees(qapp, shift, expected):
         x, y = ax.transData.transform(xy)
         e = MouseEvent(name, f.canvas, x, y, button=1, key="shift" if shift else None)
         return e
+    end = (50.0 + 20 * np.cos(np.radians(50)), 50.0 + 20 * np.sin(np.radians(50)))
     rect.startDrag(ev("button_press_event", (70.0, 50.0)), "rotate")
-    rect.on_motion(ev("motion_notify_event", (50.0 + 20 * np.cos(np.radians(50)), 50.0 + 20 * np.sin(np.radians(50)))))
-    if expected is None:
-        assert rect.rotation % 45 != pytest.approx(0.0)
-    else:
-        assert rect.rotation == pytest.approx(expected)
+    try:
+        rect.on_motion(ev("motion_notify_event", end))
+        if expected is None:
+            assert rect.rotation % 45 != pytest.approx(0.0)
+        else:
+            assert rect.rotation == pytest.approx(expected)
+    finally:
+        rect.on_release(ev("button_release_event", end))       # frees the class-wide drag lock
+        assert InteractiveRectangle.lock is None
 
 
 def test_session_brings_back_brightness_contrast_and_mask_colours(loaded_app, qapp, tmp_path):
