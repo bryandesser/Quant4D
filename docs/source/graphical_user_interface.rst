@@ -603,21 +603,25 @@ real-space image (lattice fringes, moiré) or of a diffraction pattern.
 What is shown:
 
 - The FFT is of the image data, not the brightness, contrast and gamma of the
-  display.  The mean is subtracted and a Hann window applied before the
-  transform, so that the zero-frequency spot and the streaks from the region's
-  edges do not hide the rest; the **Subtract mean** and **Window** boxes at the
-  bottom of the window switch either off.
+  display.  A Hann window is applied before the transform, so that the streaks
+  from the region's edges do not hide the rest (untick **Window** to leave it
+  out); tick **Subtract mean** to remove the zero-frequency spot as well.
 - A rotated rectangle is cut out along its own axes, so its FFT is drawn in the
   rectangle's frame.  A region that runs off the image is padded with zeros.
-- **Log** (the default) or linear modulus, or **Phase (colour)**: the hue is the
+- Linear modulus (the default), **Log** modulus, or **Phase (colour)**: the hue is the
   phase and the brightness the modulus.  The shown values are clipped at the
   **Clip %** percentiles (1 % and 99 % by default), which set black and white.
 - **Bin** combines n × n pixels of the FFT (their mean, or the maximum) to
   bring weak spots up; the array saved with **NPY...** is not binned.
 - The axes are in the true aspect: a rectangle that is not square gives
-  frequency pixels that are not square.  They are in cycles per pixel, or for a
-  real-space image with a scale, in 1/nm (untick **Calibrated** for cycles per
-  pixel).  A diffraction-space FFT is always in cycles per pixel.
+  frequency pixels that are not square.  They are in the reciprocal of the
+  image's calibration: 1/nm (or the scan step's other unit) for a real-space
+  image; 1/mrad for a diffraction pattern, or Å when the diffraction scale is
+  shown in 1/Å.  Untick **Calibrated** for cycles per pixel.  An image without
+  a calibration is in cycles per pixel, and the window links to where the
+  calibration is set (the scan step, or the diffraction scale).
+- The wheel zooms, a drag pans and a double-click shows the whole FFT again;
+  the zoom is kept while the region moves.
 - Click in the FFT for the frequency, the spacing ``d = 1/|k|`` and the angle of
   that point (angle from the kx axis, measured towards ky, which points down
   as in the image).

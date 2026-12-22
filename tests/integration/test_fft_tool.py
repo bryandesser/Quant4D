@@ -75,7 +75,7 @@ class TestDrawing:
         np.testing.assert_allclose(tool.rect.size, [10, 10], atol=1e-6)
         assert tool.window.isVisible()
         crop = compute.roi_crop(fig.Image, tool.rect.center, tool.rect.size, tool.rect.rotation)
-        np.testing.assert_allclose(tool.F, compute.roi_fft(crop))
+        np.testing.assert_allclose(tool.F, compute.roi_fft(crop, subtract_mean=False))
         assert tool.F.shape == (10, 10)
         assert tool.shown.image.shape == (10, 10)
         assert pt.InteractiveLine.lock is None and ft.InteractiveRectangle.lock is None
@@ -137,7 +137,7 @@ class TestFollowsTheRegion:
         _settle(qapp, tool)
         np.testing.assert_allclose(tool.rect.center, [11, 9], atol=1e-6)
         crop = compute.roi_crop(fig.Image, tool.rect.center, tool.rect.size, 0.0)
-        np.testing.assert_allclose(tool.F, compute.roi_fft(crop))
+        np.testing.assert_allclose(tool.F, compute.roi_fft(crop, subtract_mean=False))
         assert not np.allclose(tool.F, before)
 
     def test_resizing_changes_the_fft_size(self, fx, qapp):
@@ -185,7 +185,7 @@ class TestFollowsTheRegion:
             fig.Image = np.asarray(old, float) ** 2 + 1.0
             plotImage(fx, "Dfrn")
             crop = compute.roi_crop(fig.Image, tool.rect.center, tool.rect.size, 0.0)
-            np.testing.assert_allclose(tool.F, compute.roi_fft(crop))
+            np.testing.assert_allclose(tool.F, compute.roi_fft(crop, subtract_mean=False))
             fig.Image = np.zeros((old.shape[0] + 2, old.shape[1]))
             plotImage(fx, "Dfrn")
             assert fig.fftTool is None
@@ -195,6 +195,10 @@ class TestFollowsTheRegion:
 
 
 class TestDisplayControls:
+    @pytest.fixture(autouse=True)
+    def _in_pixels(self, monkeypatch):
+        monkeypatch.setattr(ft, "fftScale", lambda app, id: (1.0, None))      # cycles/px
+
     def test_display_controls_do_not_transform_again(self, fx, qapp, monkeypatch):
         tool = _draw(fx, qapp)
         calls = []
@@ -209,16 +213,16 @@ class TestDisplayControls:
         assert calls == []
         w.windowBox.setChecked(False)                                  # these change the transform itself
         assert len(calls) == 1
-        w.meanBox.setChecked(False)
+        w.meanBox.setChecked(True)
         assert len(calls) == 2
 
-    def test_log_is_the_default_and_linear_differs(self, fx, qapp):
+    def test_linear_is_the_default_and_log_differs(self, fx, qapp):
         tool = _draw(fx, qapp)
-        assert tool.window.logBox.isChecked() and tool.window.mode == "mod"
-        log = tool.shown.values.copy()
-        tool.window.logBox.setChecked(False)
+        assert not tool.window.logBox.isChecked() and tool.window.mode == "mod"     # feedback 2026-12-22
         np.testing.assert_allclose(tool.shown.values, np.abs(tool.F))
-        assert not np.allclose(log, tool.shown.values)
+        linear = tool.shown.values.copy()
+        tool.window.logBox.setChecked(True)
+        assert not np.allclose(linear, tool.shown.values)
 
     def test_phase_is_a_colour_image(self, fx, qapp):
         tool = _draw(fx, qapp)
@@ -248,13 +252,14 @@ class TestDisplayControls:
     def test_window_and_mean_toggles(self, fx, qapp):
         fig = fx.Fig.Dfrn
         tool = _draw(fx, qapp)
-        assert tool.window.windowBox.isChecked() and tool.window.meanBox.isChecked()    # both on by default
+        # window on, the mean kept (feedback 2026-12-22)
+        assert tool.window.windowBox.isChecked() and not tool.window.meanBox.isChecked()
         cx, cy = tool.F.shape[1] // 2, tool.F.shape[0] // 2
-        assert abs(tool.F[cy, cx]) < 1e-6 * max(1.0, np.abs(tool.F).max())             # the mean is gone
-        tool.window.meanBox.setChecked(False)
         assert abs(tool.F[cy, cx]) > 1e-3
         crop = compute.roi_crop(fig.Image, tool.rect.center, tool.rect.size, 0.0)
         np.testing.assert_allclose(tool.F, compute.roi_fft(crop, window=True, subtract_mean=False))
+        tool.window.meanBox.setChecked(True)
+        assert abs(tool.F[cy, cx]) < 1e-6 * max(1.0, np.abs(tool.F).max())             # the mean is gone
 
     def test_aspect_is_equal_in_frequency(self, fx, qapp):
         tool = _draw(fx, qapp, (3.0, 2.0), (21.0, 12.0))                  # 18 wide, 10 high: k pixels not square
@@ -265,11 +270,30 @@ class TestDisplayControls:
 
 
 class TestUnits:
-    def test_diffraction_is_always_cycles_per_pixel(self, fx, qapp, monkeypatch):
-        monkeypatch.setattr(ft, "axisScale", lambda app, id: (0.25, "mrad"))
+    def test_calibrated_diffraction_is_one_over_mrad(self, fx, qapp, monkeypatch):
+        monkeypatch.setattr(ft, "fftScale", lambda app, id: (0.25, "mrad"))
         tool = _draw(fx, qapp)
-        assert not tool.window.unitsBox.isVisibleTo(tool.window)
-        assert tool.kunits == "cycles/px" and tool.window.ax.get_xlabel() == "kx (cycles/px)"
+        assert tool.window.unitsBox.isEnabled() and tool.window.unitsBox.isChecked()
+        assert tool.kunits == "1/mrad" and tool.dunits == "mrad"
+        assert not tool.window.calibLink.isVisibleTo(tool.window)
+        tool.window.unitsBox.setChecked(False)
+        assert tool.kunits == "cycles/px"
+
+    def test_diffraction_in_inverse_angstrom_gives_angstrom(self, fx, qapp, monkeypatch):
+        monkeypatch.setattr(ft, "fftScale", lambda app, id: (0.01, "1/Å"))
+        tool = _draw(fx, qapp)
+        assert tool.kunits == "Å" and tool.dunits == "1/Å"
+
+    def test_uncalibrated_diffraction_links_to_the_calibration(self, fx, qapp, monkeypatch):
+        monkeypatch.setattr(ft, "fftScale", lambda app, id: (1.0, None))
+        tool = _draw(fx, qapp)
+        assert not tool.window.unitsBox.isEnabled() and tool.kunits == "cycles/px"
+        assert tool.window.calibLink.isVisibleTo(tool.window)
+        assert "diffraction calibration" in tool.window.calibLink.text()
+        tool.window.calibLink.linkActivated.emit("#")
+        qapp.processEvents()
+        sw = fx.SettingsWindow
+        assert sw.SettingsTabGroup.currentWidget() is sw.WindowsTab
 
     def test_real_space_is_one_over_nm_with_a_toggle_to_pixels(self, fx, qapp, monkeypatch):
         monkeypatch.setattr(ft, "axisScale", lambda app, id: (0.5, "nm"))
@@ -287,9 +311,14 @@ class TestUnits:
         tool = _draw(fx, qapp, (0.0, 0.0), (5.0, 3.0), id="Real")
         assert not tool.window.unitsBox.isEnabled()
         assert tool.kunits == "cycles/px"
+        assert "scan step" in tool.window.calibLink.text() and tool.window.calibLink.isVisibleTo(tool.window)
 
 
 class TestReadoutAndExport:
+    @pytest.fixture(autouse=True)
+    def _in_pixels(self, monkeypatch):
+        monkeypatch.setattr(ft, "fftScale", lambda app, id: (1.0, None))      # cycles/px
+
     def test_click_gives_frequency_spacing_and_angle(self, fx, qapp):
         tool = _draw(fx, qapp)
         ax = tool.window.ax

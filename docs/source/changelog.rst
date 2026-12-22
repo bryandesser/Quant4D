@@ -31,7 +31,9 @@ Unreleased
   with the wheel, pan with a drag and show everything again on a double-click.
   The annular integration step is fitted so a whole number of steps reaches the
   transmitted beam's edge.  The wheel steps the numbers in the custom mask
-  coordinate table.  The API reference drops the deprecated ``allFunctions`` and
+  coordinate table.  The FFT window starts linear with the mean kept, is
+  calibrated for a diffraction pattern too (1/mrad, or Å with the scale in 1/Å)
+  and links to the calibration when there is none.  The API reference drops the deprecated ``allFunctions`` and
   ``displayCallbacks`` shims and documents sessions, layouts and recent files.
 - **File > Open Session** no longer moves the windows. It still shows and hides
   them as the session did; **Window > Layouts** puts them in place.
