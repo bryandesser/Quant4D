@@ -37,9 +37,14 @@ class SelectOnFocus(qtc.QObject):
 
 
 def installSelectOnFocus(self) -> SelectOnFocus:
+    """Install the filter once per application (it serves every window, so a second main window,
+    in a notebook or a test run, adds no second filter: each one sees every event)."""
     app = qtw.QApplication.instance()
     assert app is not None, "a QApplication is needed"
-    f = SelectOnFocus(self)
-    app.installEventFilter(f)
+    f = getattr(app, "_quant4dSelectOnFocus", None)
+    if f is None:
+        f = SelectOnFocus(app)
+        app.installEventFilter(f)
+        app._quant4dSelectOnFocus = f
     self.selectOnFocus = f
     return f
