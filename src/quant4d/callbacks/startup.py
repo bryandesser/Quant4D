@@ -136,6 +136,8 @@ def slotsSignals(self):
     from .line_scan import connectLineScan  # noqa: E402
     connectLineScan(self)         # one-position-wide real-space images as line plots (series, 1-D scans)
     connectROIDelete(self)
+    from .customDetectorCallbacks import connectDeleteKey  # noqa: E402
+    connectDeleteKey(self)        # Delete removes the selected custom mask
     from .file_drop import installFileDrop  # noqa: E402
     installFileDrop(self)         # drop a dataset file on any window to open it in the Import window
     from .select_on_focus import installSelectOnFocus  # noqa: E402

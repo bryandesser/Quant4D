@@ -597,6 +597,27 @@ def _duplicateMask(self, cmask):
     _addMask(self, new)
 
 
+def deleteSelectedMask(self) -> bool:
+    """The Delete key (diffraction window or mask table): delete the selected custom mask, as the
+    trash button does.  False when there is none (custom mode off, nothing selected)."""
+    if self.DetrMode.currentData() != "CustMod" or _selected(self) is None or not self.CDDelMask.isEnabled():
+        return False
+    self.CDDelMask.click()
+    return True
+
+
+def connectDeleteKey(self) -> None:
+    """Delete removes the selected custom mask: on the diffraction window and in the mask table
+    (not while a cell is being edited: there it edits the text)."""
+    fig = self.Fig.Dfrn
+    fig.deleteSelectedROI = lambda: deleteSelectedMask(self)
+    sc = qtw.QShortcut(qtg.QKeySequence(qtc.Qt.Key.Key_Delete), self.CDT)
+    sc.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+    sc.activated.connect(lambda: self.CDT.state() != qtw.QAbstractItemView.State.EditingState
+                         and deleteSelectedMask(self))
+    self.CDT.deleteShortcut = sc
+
+
 def _deleteMask(self, cmask):
     _removeArtists(cmask)
     ids = list(self.A.Custom)

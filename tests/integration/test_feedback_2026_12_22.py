@@ -275,3 +275,27 @@ def test_clicking_into_a_number_field_selects_it(app, qapp):
     assert box.hasFocus()
     assert box.lineEdit().selectedText() == box.lineEdit().text()
     box.deleteLater()
+
+
+def test_delete_key_removes_the_selected_custom_mask(loaded_app, qapp):
+    from matplotlib.backend_bases import KeyEvent
+    from conftest import set_mode
+    set_mode(loaded_app, qapp, "CustMod")
+    try:
+        loaded_app.CDNewCircle.click()
+        loaded_app.CDNewCircle.click()
+        qapp.processEvents()
+        assert len(loaded_app.A.Custom) == 2
+        fig = loaded_app.Fig.Dfrn
+        fig.canvas.callbacks.process("key_press_event", KeyEvent("key_press_event", fig.canvas, "delete"))
+        qapp.processEvents()
+        assert len(loaded_app.A.Custom) == 1
+        loaded_app.CDT.deleteShortcut.activated.emit()          # in the mask table
+        qapp.processEvents()
+        assert len(loaded_app.A.Custom) == 0
+    finally:
+        while loaded_app.A.Custom:
+            loaded_app.CDT.selectRow(0)
+            loaded_app.CDDelMask.click()
+            qapp.processEvents()
+        set_mode(loaded_app, qapp, "AnnMod")
