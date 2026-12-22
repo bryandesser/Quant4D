@@ -566,7 +566,16 @@ class NavigationToolbar(NavigationToolbar2QT):
         first = self.actions()[0]
         action = self.insertWidget(first, widget)
         self.insertSeparator(first)
+        self._controls = getattr(self, "_controls", []) + [action]
         return action
+
+    def controlsOnly(self) -> None:
+        """Hide the navigation buttons and the cursor readout, keeping the window controls
+        (:meth:`addControl`): the diffraction window, whose readout is longer than the window is
+        wide and whose navigation the mouse wheel and keys already do."""
+        controls = getattr(self, "_controls", [])
+        for action in self.actions():
+            action.setVisible(action in controls)
 
     def set_message(self, s):
         label = getattr(self, "readout", None)         # matplotlib reports before __init__ has made it

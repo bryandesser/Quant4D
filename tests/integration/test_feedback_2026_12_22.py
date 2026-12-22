@@ -1,4 +1,5 @@
 """UI feedback of 2026-12-22 (Python items)."""
+import numpy as np
 import pytest
 from PyQt5 import QtCore as qtc
 
@@ -41,3 +42,75 @@ def test_dialogs_have_no_help_button(app):
     for dialog in (BatchDialog(app), ShortcutsWindow(app)):
         assert not dialog.windowFlags() & qtc.Qt.WindowType.WindowContextHelpButtonHint
         dialog.deleteLater()
+
+
+# ---------------------------------------------------------------------------
+# helpers: events as the canvas delivers them
+# ---------------------------------------------------------------------------
+def _mouse(fig, name, xy):
+    from matplotlib.backend_bases import MouseEvent
+    x, y = fig.ax.transData.transform(xy)
+    fig.canvas.callbacks.process(name, MouseEvent(name, fig.canvas, x, y, button=1))
+
+
+def test_diffraction_window_has_only_the_pattern_list(loaded_app, qapp):
+    tb = loaded_app.Fig.Dfrn.toolbar
+    visible = [a for a in tb.actions() if a.isVisible()]
+    assert [tb.widgetForAction(a) for a in visible] == [loaded_app.DfrnCombine]
+    assert any(a.isVisible() for a in loaded_app.Fig.Real.toolbar.actions() if a.text() == "Zoom")
+
+
+def test_profile_window_takes_plus_and_minus(loaded_app, qapp):
+    import quant4d.callbacks.profile_tools as pt
+    fig = loaded_app.Fig.Dfrn
+    assert pt.armLineProfile(loaded_app, "Dfrn")
+    _mouse(fig, "button_press_event", (3.0, 4.0))
+    _mouse(fig, "motion_notify_event", (13.0, 4.0))
+    _mouse(fig, "button_release_event", (13.0, 4.0))
+    qapp.processEvents()
+    tool = fig.lineTool
+    try:
+        keys = {sc.key().toString(): sc for sc in tool.window._widthKeys}
+        keys["+"].activated.emit()
+        keys["+"].activated.emit()
+        assert tool.line.width == 3
+        keys["-"].activated.emit()
+        assert tool.line.width == 2
+    finally:
+        tool.close()
+
+
+def test_closing_an_fft_redraws_at_once(loaded_app, qapp, monkeypatch):
+    import quant4d.callbacks.fft_tools as ft
+    fig = loaded_app.Fig.Dfrn
+    tool = ft.FFTTool(loaded_app, "Dfrn", np.array([8.0, 8.0]), (6.0, 6.0))
+    qapp.processEvents()
+    calls = []
+    monkeypatch.setattr(fig.canvas, "draw_idle", lambda *a, **k: calls.append(1))
+    tool.close()
+    assert calls, "the rectangle disappears without waiting for the next mouse move"
+    assert tool.rect.patch not in fig.ax.patches
+
+
+def test_both_grid_apertures_show_the_grab_cursor(loaded_app, qapp):
+    from conftest import set_mode
+    set_mode(loaded_app, qapp, "CustMod")
+    try:
+        for button in ("CDNewGrid", "CDNewGridNoCenter"):
+            getattr(loaded_app, button).click()
+            qapp.processEvents()
+            m = list(loaded_app.A.Custom.values())[-1]
+            fig = loaded_app.Fig.Dfrn
+            fig.canvas.draw()
+            shapes = []
+            for h in m.handles[:2]:
+                _mouse(fig, "motion_notify_event", tuple(h.center))
+                shapes.append(fig.canvas.cursor().shape())
+                _mouse(fig, "motion_notify_event", (0.5, 0.5))         # away again
+            assert shapes[0] == shapes[1] != qtc.Qt.CursorShape.ArrowCursor, button
+    finally:
+        while loaded_app.A.Custom:
+            loaded_app.CDT.selectRow(0)
+            loaded_app.CDDelMask.click()
+            qapp.processEvents()
+        set_mode(loaded_app, qapp, "AnnMod")

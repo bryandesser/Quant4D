@@ -144,6 +144,10 @@ class InteractiveRectangle(qtc.QObject):
         self.disconnect()
         self.patch.remove()
         self.handles.remove()
+        try:
+            self.canvas.draw_idle()         # gone now, not at the next mouse move (an FFT region)
+        except RuntimeError:                # the window is already closed
+            pass
 
     def redraw(self):
         self._update_artists()

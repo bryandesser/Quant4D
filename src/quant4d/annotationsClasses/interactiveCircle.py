@@ -9,6 +9,15 @@ from typing import Any
 import numpy as np
 
 
+def _hover_state(canvas) -> dict:
+    """{id(circle): cursor or None} of the circles on *canvas*, for the shared hover cursor."""
+    state = getattr(canvas, "_circleHover", None)
+    if state is None:
+        state = {}
+        canvas._circleHover = state
+    return state
+
+
 class InteractiveCircle(qtc.QObject):
     """
     Generate one or more circles with which the user can interact
@@ -148,6 +157,8 @@ class InteractiveCircle(qtc.QObject):
 
     def remove(self):
         ''' remove all circle(s) and points(s) from axes, and stop listening to the mouse '''
+        if self.canvas is not None:
+            _hover_state(self.canvas).pop(id(self), None)
         self.disconnect()
         for circ in self.circ:
             circ.remove()
@@ -258,12 +269,22 @@ class InteractiveCircle(qtc.QObject):
         # are any artists under the mouse?
         containsPoint, contains = self.containsArtist(event)
 
-        # check if the user has clicked on/near the point or the circle
+        # check if the user has clicked on/near the point or the circle.  Every circle on the canvas
+        # sees every move, so what each one finds is kept per canvas and the cursor follows them all:
+        # a circle not under the mouse must not undo the hand another one shows (a grid's apertures)
         if (contains) and (self.interactions in ["all", "resize"]) and (containsPoint):
-            self.canvas.set_cursor(Cursors.HAND)
+            cursor = Cursors.HAND
         elif (contains) and (self.interactions in ["all", "translate"]):
-            self.canvas.set_cursor(Cursors.MOVE)
+            cursor = Cursors.MOVE
         else:
+            cursor = None
+        hover = _hover_state(self.canvas)
+        was_hovering = any(c is not None for c in hover.values())
+        hover[id(self)] = cursor
+        shown = [c for c in hover.values() if c is not None]
+        if shown:
+            self.canvas.set_cursor(Cursors.HAND if Cursors.HAND in shown else shown[0])
+        elif was_hovering:                  # the last circle under the mouse was left
             self.canvas.set_cursor(Cursors.POINTER)
 
         # if no press event has happened, quit now

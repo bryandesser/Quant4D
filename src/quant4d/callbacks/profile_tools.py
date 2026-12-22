@@ -125,6 +125,13 @@ class ProfileWindow(qtw.QWidget):
         shortcut.setContext(qtc.Qt.ShortcutContext.WindowShortcut)
         shortcut.activated.connect(slot(self.close))
         self._esc = shortcut
+        # + / - (also = / _) change the width here too, as on the image
+        self._widthKeys = []
+        for key, step in (("+", 1), ("=", 1), ("-", -1), ("_", -1)):
+            sc = qtw.QShortcut(qtg.QKeySequence(key), self)
+            sc.setContext(qtc.Qt.ShortcutContext.WindowShortcut)
+            sc.activated.connect(lambda step=step: self.widthBox.stepBy(step))
+            self._widthKeys.append(sc)
 
     def setWidth(self, width: int) -> None:
         old = self.widthBox.blockSignals(True)

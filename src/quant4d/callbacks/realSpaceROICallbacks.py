@@ -504,6 +504,7 @@ def connectPatternCombine(self) -> None:
     # first in the diffraction window's toolbar: navigation buttons overflow before it does, and the
     # readout only takes the width left over, so the dropdown stays visible (it once went behind ">>")
     self.Fig.Dfrn.toolbar.addControl(combo)
+    self.Fig.Dfrn.toolbar.controlsOnly()        # no navigation buttons or readout (feedback 2026-12-22)
     self.DfrnCombine = combo
     combo.currentIndexChanged.connect(lambda *_: realSpaceROICallbacks(self))
 
