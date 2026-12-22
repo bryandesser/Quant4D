@@ -422,7 +422,7 @@ tall, so its controls are never squeezed):
   settings (in the MATLAB version this is a separate **Variables** window)
 
   .. image:: ../_static/settings_info_variables.png
-      :width: 300
+      :width: 200
       :class: no-scaled-link
 
 - **Math** — formula for custom-detector Math masks (shown in Custom Detectors
