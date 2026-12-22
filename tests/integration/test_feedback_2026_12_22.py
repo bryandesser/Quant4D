@@ -299,3 +299,30 @@ def test_delete_key_removes_the_selected_custom_mask(loaded_app, qapp):
             loaded_app.CDDelMask.click()
             qapp.processEvents()
         set_mode(loaded_app, qapp, "AnnMod")
+
+
+def test_vector_field_arrows_do_not_depend_on_the_zoom(loaded_app, qapp):
+    from conftest import set_mode
+    from quant4d.callbacks.plotting import plotVectorField
+    set_mode(loaded_app, qapp, "CoMMod")
+    fig = loaded_app.Fig.Real
+    fig.vecField = 1
+    try:
+        fig.canvas.draw()
+        plotVectorField(loaded_app, "Real")
+        q = loaded_app.A.vectField["Real"]
+        fig.canvas.draw()
+        full = (q.scale, q.width)
+        xlim, ylim = fig.ax.get_xlim(), fig.ax.get_ylim()
+        fig.ax.set_xlim(xlim[0], xlim[0] + (xlim[1] - xlim[0]) / 4)          # zoomed in, redrawn
+        fig.ax.set_ylim(ylim[0], ylim[0] + (ylim[1] - ylim[0]) / 4)
+        plotVectorField(loaded_app, "Real")
+        q = loaded_app.A.vectField["Real"]
+        fig.canvas.draw()
+        assert (q.scale, q.width) == pytest.approx(full)
+        fig.ax.set_xlim(xlim)
+        fig.ax.set_ylim(ylim)
+    finally:
+        fig.vecField = 0
+        plotVectorField(loaded_app, "Real")
+        set_mode(loaded_app, qapp, "AnnMod")

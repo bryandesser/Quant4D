@@ -469,6 +469,18 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
         self.SettingsWindow.HistAxes.figure.canvas.draw_idle()
 
 
+def vectorFieldScale(u, v, span: float) -> tuple[float, float]:
+    """(scale, width) of a quiver over an image *span* pixels wide: matplotlib's autoscale for the
+    whole image (arrows of the mean length about 1/1.8 of the spacing of max(10, sqrt(N)) arrows
+    across it), whatever part of it is on screen."""
+    mag = np.hypot(np.asarray(u, float), np.asarray(v, float))
+    sn = max(10.0, float(np.sqrt(mag.size)))
+    amean = float(np.nanmean(mag)) if mag.size and np.isfinite(mag).any() else 0.0
+    span = max(float(span), 1.0)
+    scale = 1.8 * amean * sn / span if amean > 0 else 1.0
+    return scale, 0.06 * span / sn
+
+
 def plotVectorField(self, id):
     """Vector field (the CoM/DPC deflection, sampled every *vec* scan pixels) over a real-space image,
     in CoM/DPC modes only.  Replaces the previous arrows of that image."""
@@ -490,8 +502,13 @@ def plotVectorField(self, id):
     u = self.Fig.CoMX.Image[0::vec, 0::vec]
     v = self.Fig.CoMY.Image[0::vec, 0::vec]
     colour = fig.vecColor.name() if hasattr(fig.vecColor, "name") else fig.vecColor   # QColor -> '#rrggbb'
-    # angles='xy': the arrows point along (u, v) in the image's own coordinates (y down the scan)
-    self.A.vectField[id] = fig.ax.quiver(x, y, u, v, color=colour, angles='xy', units='xy', pivot='mid')
+    # angles='xy': the arrows point along (u, v) in the image's own coordinates (y down the scan).
+    # Length and width are fixed in image pixels from the whole image, as matplotlib's own default
+    # would make them for the unzoomed view: left to matplotlib they were worked out from the view at
+    # the first draw, so a redraw while zoomed in made the arrows small for good (feedback 2026-12-22)
+    scale, width = vectorFieldScale(u, v, float(self.D.NFrX))
+    self.A.vectField[id] = fig.ax.quiver(x, y, u, v, color=colour, angles='xy', units='xy', pivot='mid',
+                                         scale_units='xy', scale=scale, width=width)
     fig.canvas.draw_idle()
 
 
