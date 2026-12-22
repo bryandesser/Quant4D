@@ -552,3 +552,40 @@ def test_shift_snaps_roi_rotation_to_45_degrees(qapp, shift, expected):
         assert rect.rotation % 45 != pytest.approx(0.0)
     else:
         assert rect.rotation == pytest.approx(expected)
+
+
+def test_session_brings_back_brightness_contrast_and_mask_colours(loaded_app, qapp, tmp_path):
+    from conftest import set_mode
+    from quant4d.callbacks import session
+    w = loaded_app
+    sw = w.SettingsWindow
+    sw.DispImage.setCurrentIndex(sw.DispImage.findData("Real"))
+    sw.DispBrightness.setValue(70)
+    sw.DispContrast.setValue(35)
+    qapp.processEvents()
+    set_mode(w, qapp, "CustMod")
+    try:
+        w.CDNewCircle.click()
+        qapp.processEvents()
+        mask = list(w.A.Custom.values())[-1]
+        mask.color = np.array([0.2, 0.6, 0.9])
+        path = session.saveSession(w, str(tmp_path / "s.q4d.json"))
+        sw.DispBrightness.setValue(50)
+        sw.DispContrast.setValue(50)
+        mask.color = np.array([1.0, 0.0, 0.0])
+        qapp.processEvents()
+        assert session.openSession(w, path)
+        qapp.processEvents()
+        assert (w.Fig.Real.brightness, w.Fig.Real.contrast) == (70, 35)
+        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Real"))
+        qapp.processEvents()
+        assert (sw.DispBrightness.value(), sw.DispContrast.value()) == (70, 35)
+        assert np.allclose(list(w.A.Custom.values())[-1].color, [0.2, 0.6, 0.9])
+    finally:
+        sw.DispBrightness.setValue(50)
+        sw.DispContrast.setValue(50)
+        while w.A.Custom:
+            w.CDT.selectRow(0)
+            w.CDDelMask.click()
+            qapp.processEvents()
+        set_mode(w, qapp, "AnnMod")
