@@ -1,10 +1,33 @@
 Changelog
 =========
 
-Unreleased
-----------
+1.3.0 (2026-12-19)
+------------------
 
-Keyboard shortcuts, menu wording and several layouts now match the MATLAB version.
+Keyboard shortcuts, menu wording and several layouts now match the MATLAB
+version (3.5); a real-space ROI editor; and a fix to reading py4DSTEM
+calibrations.
+
+- **Fixed: py4DSTEM calibration.**  Reading a py4DSTEM ``DataCube`` took
+  ``probe_semiangle`` as the convergence semi-angle (a regression in 1.2.0).
+  The angle now comes from ``convergence_semiangle_mrad`` and the transmitted
+  disk's radius in pixels from ``probe_semiangle`` (or
+  ``convergence_semiangle_pixels``), as py4DSTEM defines them.
+- **Real-space ROI Edit panel.**  A flap in the main window sets the ROI's
+  centre, size and angle and a polygon's vertices, in calibrated units with a
+  link to the scan step; a summary line describes the current ROI.  Ellipse
+  handles only resize.
+- **Annular radii:** a typed radius recomputes the image at once (it lagged one
+  edit behind).
+- **Colormaps:** diffraction images default to inferno, and the Display tab's
+  colormap list shows the selected image's colormap.
+- **Import:** **Pixels** and **Frames** rows; the preview is binned as the import
+  will be; flat file-picker buttons; no real-space controls in Import Preview;
+  free memory is checked again just before importing; dataset sizes are
+  computed in 64-bit integers, so large datasets no longer overflow on Windows.
+- **Save Images** lists Diffraction.  Every button that stays on uses a faint
+  accent; the DPC rotation handle sits off the outer ring; image statistics
+  never wrap; the histogram has no outline; the scan step shows five decimals.
 
 - **File > Open Session** no longer moves the windows. It still shows and hides
   them as the session did; **Window > Layouts** puts them in place.
@@ -103,6 +126,11 @@ Keyboard shortcuts, menu wording and several layouts now match the MATLAB versio
 - **Ctrl+F** (Cmd+F) in an image window starts **FFT of Region** on that image.
 - **Menu wording:** no trailing ellipses; major words capitalised (Line Profile,
   FFT of Region, Reset View, Fix Aspect Ratio, Match System, ...).
+- **Documentation:** new screenshots, the main window modes as tabs, the
+  Preview window and the ROI Edit panel; a contributing guide, security policy
+  and issue/pull request templates.
+- **CI:** coverage is measured with py4DSTEM and CPU PyTorch on Linux and
+  Windows and reported to Codecov.
 
 1.2.0 (2026-12-16)
 ------------------

@@ -16,6 +16,7 @@ Main window
       .. figure:: ../_static/main_window_preview.png
          :alt: Main window in Import Preview mode
          :align: center
+         :width: 255px
 
          **Import Preview:** Check individual diffraction frames before importing.
 
@@ -24,38 +25,43 @@ Main window
       .. figure:: ../_static/main_window_alignment.png
          :alt: Main window in Alignment mode
          :align: center
+         :width: 255px
 
          **Alignment:** Fit and calibrate the transmitted beam.
 
-   .. tab-item:: Annular/Round
+   .. tab-item:: Annular
 
       .. figure:: ../_static/main_window_annular.png
-         :alt: Main window in Annular/Round mode
+         :alt: Main window in Annular mode
          :align: center
+         :width: 255px
 
-         **Annular/Round:** BF and DF imaging with a round or annular detector.
-
-   .. tab-item:: Segmented (DPC)
-
-      .. figure:: ../_static/main_window_dpc.png
-         :alt: Main window in Segmented (DPC) mode
-         :align: center
-
-         **Segmented (DPC):** Segmented annular detector and DPC images.
+         **Annular:** BF and DF imaging with a round or annular detector.
 
    .. tab-item:: Center of Mass
 
       .. figure:: ../_static/main_window_com.png
          :alt: Main window in Center of Mass mode
          :align: center
+         :width: 255px
 
          **Center of Mass:** CoM images from an annular or round detector.
+
+   .. tab-item:: Segmented (DPC)
+
+      .. figure:: ../_static/main_window_dpc.png
+         :alt: Main window in Segmented (DPC) mode
+         :align: center
+         :width: 255px
+
+         **Segmented (DPC):** Segmented annular detector and DPC images.
 
    .. tab-item:: Virtual Aperture
 
       .. figure:: ../_static/main_window_virtual.png
          :alt: Main window in Virtual Aperture mode
          :align: center
+         :width: 255px
 
          **Virtual Aperture:** A round aperture with rotational and mirror symmetry.
 
@@ -64,6 +70,7 @@ Main window
       .. figure:: ../_static/main_window_custom.png
          :alt: Main window in Custom Detectors mode
          :align: center
+         :width: 255px
 
          **Custom Detectors:** Any number of masks combined into one detector.
 
@@ -375,18 +382,24 @@ loaded).
 Settings window
 ---------------
 
-.. image:: ../_static/settings_display_tab.png
-    :align: right
-    :width: 300
-    :class: no-scaled-link
-
-.. image:: ../_static/settings_windows_tab.png
-    :align: right
-    :width: 300
-    :class: no-scaled-link
-
 Contains the Display, Windows and Info tabs (it does not shrink below 600 px
 tall, so its controls are never squeezed):
+
+.. list-table::
+   :widths: 33 33 34
+
+   * - .. image:: ../_static/settings_display_tab.png
+          :width: 100%
+          :class: no-scaled-link
+     - .. image:: ../_static/settings_windows_tab.png
+          :width: 100%
+          :class: no-scaled-link
+     - .. image:: ../_static/settings_info_tab.png
+          :width: 100%
+          :class: no-scaled-link
+   * - **Display** tab
+     - **Windows** tab
+     - **Info** tab
 
 - **Display** — image selection (and lock), colour map, histogram, brightness,
   contrast, gamma and mask opacity.  Each slider's button resets it (the mask
@@ -416,14 +429,7 @@ tall, so its controls are never squeezed):
     export sampling; choosing ``px`` returns to uncalibrated
 
 - **Info** — dataset information, including both scan steps (e.g.
-  ``Scan Step: 0.5 nm (file 0.25 nm × sampling 2)``).  Debug > **Show all
-  variables** (the Debug menu only appears when Quant4D is started with
-  ``quant4d --debug``) adds a **Variables** tab listing the dataset parameters and
-  settings (in the MATLAB version this is a separate **Variables** window)
-
-  .. image:: ../_static/settings_info_variables.png
-      :width: 200
-      :class: no-scaled-link
+  ``Scan Step: 0.5 nm (file 0.25 nm × sampling 2)``).
 
 - **Math** — formula for custom-detector Math masks (shown in Custom Detectors
   mode while a Math mask exists)
@@ -433,65 +439,24 @@ calculation policy to the main window's Settings menu, the detector coordinate o
 (polar/Cartesian, relative/absolute) to the Custom Detectors page, and the
 byte-order and X/Y swaps to File > Dataset Operations.
 
-Export Data window
-------------------
+Variables
+^^^^^^^^^
 
-.. image:: ../_static/export_window.png
-    :align: center
-    :class: no-scaled-link
+.. image:: ../_static/settings_variables_window.png
+   :align: right
+   :width: 380px
+   :class: no-scaled-link
 
-Opened by **Save Images** (Ctrl+S); Esc closes it, as it does the Import Data
-window.  See :ref:`export` for full details.
+**Debug > Show all variables** adds a **Variables** tab to the Settings window,
+listing the dataset parameters and the application's settings.  The Debug menu
+only appears when Quant4D is started with ``quant4d --debug``.  In the MATLAB
+version the same tool opens as a separate **Variables** window beside Settings.
 
-Window icons
-------------
-
-Each window's title bar and taskbar entry show what it holds, so its entry can
-be found among many open image windows.  The app icon (the main window and
-Quant4D's taskbar button) is a Q drawn as a diffraction disc, with "4D" in the
-disc; at title-bar size it is the plain disc.
-
-.. |app| image:: ../../src/quant4d/gui/appicons/app.svg
-   :width: 32px
-.. |appsmall| image:: ../../src/quant4d/gui/appicons/app-small.svg
-   :width: 32px
-.. |diffraction| image:: ../../src/quant4d/gui/appicons/diffraction.svg
-   :width: 32px
-.. |realspace| image:: ../../src/quant4d/gui/appicons/realspace.svg
-   :width: 32px
-.. |mask| image:: ../../src/quant4d/gui/appicons/mask.svg
-   :width: 32px
-.. |com| image:: ../../src/quant4d/gui/appicons/com.svg
-   :width: 32px
-.. |settings| image:: ../../src/quant4d/gui/appicons/settings.svg
-   :width: 32px
-.. |import| image:: ../../src/quant4d/gui/appicons/import.svg
-   :width: 32px
-.. |export| image:: ../../src/quant4d/gui/appicons/export.svg
-   :width: 32px
-
-.. list-table::
-   :header-rows: 1
-   :widths: 12 88
-
-   * - Icon
-     - Windows
-   * - |app| |appsmall|
-     - Quant4D (the main window); the plain disc at 24 px and smaller
-   * - |diffraction|
-     - Diffraction pattern, Preview, and the diffraction window group
-   * - |realspace|
-     - Real-space image and the real-space window group
-   * - |mask|
-     - Diffraction mask and real-space mask
-   * - |com|
-     - CoM and DPC images (iCoM, dCoM, CoM X/Y, magnitude, phase) and the colour wheel
-   * - |settings|
-     - Settings
-   * - |import|
-     - Import Data
-   * - |export|
-     - Export Data (save images, export datasets)
+The tab shows a tree of the application's variables above a table of the value
+of the selected one.  Top-level nodes are the main groups of the running
+application, and each node's name is the path to that variable, so a value
+seen here can be read back from a script or notebook with the same name.  The
+values are read-only.
 
 Image windows
 -------------
@@ -686,3 +651,63 @@ calibrated units, and the sum, mean, standard deviation (N − 1), median,
 minimum and maximum of the image there (pixels that are not finite are left
 out).  The values follow the rectangle and the image.  They are of the image
 data, not of the display's brightness, contrast and gamma.
+
+Window icons
+------------
+
+Each window's title bar and taskbar entry show what it holds, so its entry can
+be found among many open image windows.  The app icon (the main window and
+Quant4D's taskbar button) is a Q drawn as a diffraction disc, with "4D" in the
+disc; at title-bar size it is the plain disc.
+
+.. |app| image:: ../../src/quant4d/gui/appicons/app.svg
+   :width: 32px
+.. |appsmall| image:: ../../src/quant4d/gui/appicons/app-small.svg
+   :width: 32px
+.. |diffraction| image:: ../../src/quant4d/gui/appicons/diffraction.svg
+   :width: 32px
+.. |realspace| image:: ../../src/quant4d/gui/appicons/realspace.svg
+   :width: 32px
+.. |mask| image:: ../../src/quant4d/gui/appicons/mask.svg
+   :width: 32px
+.. |com| image:: ../../src/quant4d/gui/appicons/com.svg
+   :width: 32px
+.. |settings| image:: ../../src/quant4d/gui/appicons/settings.svg
+   :width: 32px
+.. |import| image:: ../../src/quant4d/gui/appicons/import.svg
+   :width: 32px
+.. |export| image:: ../../src/quant4d/gui/appicons/export.svg
+   :width: 32px
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 88
+
+   * - Icon
+     - Windows
+   * - |app| |appsmall|
+     - Quant4D (the main window); the plain disc at 24 px and smaller
+   * - |diffraction|
+     - Diffraction pattern, Preview, and the diffraction window group
+   * - |realspace|
+     - Real-space image and the real-space window group
+   * - |mask|
+     - Diffraction mask and real-space mask
+   * - |com|
+     - CoM and DPC images (iCoM, dCoM, CoM X/Y, magnitude, phase) and the colour wheel
+   * - |settings|
+     - Settings
+   * - |import|
+     - Import Data
+   * - |export|
+     - Export Data (save images, export datasets)
+
+Export Data window
+------------------
+
+.. image:: ../_static/export_window.png
+    :align: center
+    :class: no-scaled-link
+
+Opened by **Save Images** (Ctrl+S); Esc closes it, as it does the Import Data
+window.  See :ref:`export` for full details.

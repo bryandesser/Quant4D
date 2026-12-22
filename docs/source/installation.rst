@@ -6,6 +6,9 @@ Installation
 Requirements
 ------------
 
+Quant4D needs the packages below, but they are installed automatically along with
+Quant4D, so there is nothing to install by hand.
+
 - **Python** 3.10 or later
 - **PyQt5** ≥ 5.15
 - **NumPy** ≥ 1.24
