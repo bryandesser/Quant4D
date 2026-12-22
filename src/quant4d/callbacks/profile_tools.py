@@ -390,6 +390,20 @@ def refreshTools(self, id) -> None:
         tool.refresh()
 
 
+def showToolWindows(self, shown: bool) -> None:
+    """Hide the line profile, FFT and measurement windows (Hide All, the Import window opening), or
+    bring back the ones hidden that way."""
+    for fig in list(self.Fig.values()):
+        for tool in _tools(fig) if fig is not None else ():
+            w = tool.window
+            if not shown and w.isVisible():
+                w._hiddenWithAll = True
+                w.hide()
+            elif shown and getattr(w, "_hiddenWithAll", False):
+                w._hiddenWithAll = False
+                w.show()
+
+
 def closeTools(self) -> None:
     """End every tool (a dataset is being unloaded)."""
     disarm(self)

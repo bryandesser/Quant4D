@@ -149,3 +149,79 @@ def test_ctrl_w_closes_the_tool_windows(app, qapp):
         sc.activated.emit()
         qapp.processEvents()
         assert not w.isVisible(), w.objectName()
+
+
+def test_figure_panel_dialog_starts_in_the_chosen_format(loaded_app, qapp, monkeypatch, tmp_path):
+    import quant4d.callbacks.figure_export as fe
+    from PyQt5 import QtWidgets as qtw
+    sw = loaded_app.SaveWindow
+    lst = sw.SaveImgList
+    lst.clearSelection()
+    lst.item(0).setSelected(True)
+    sw.AnnotFormat.setCurrentIndex(sw.AnnotFormat.findData("pdf"))
+    asked = {}
+
+    def fake(parent, title, start, filters, selected=""):
+        asked.update(start=start, selected=selected)
+        return str(tmp_path / "panel"), selected           # no extension typed
+
+    saved = []
+    monkeypatch.setattr(qtw.QFileDialog, "getSaveFileName", staticmethod(fake))
+    monkeypatch.setattr(fe, "savePanel", lambda app, path, spec: saved.append(path))
+    monkeypatch.setattr("quant4d.callbacks.save_export._tell", lambda *a, **k: None)
+    try:
+        fe._panelDialog(loaded_app)
+    finally:
+        sw.AnnotFormat.setCurrentIndex(sw.AnnotFormat.findData("png"))
+        lst.clearSelection()
+    assert asked["start"].endswith("panel.pdf") and asked["selected"].startswith("PDF")
+    assert saved == [str(tmp_path / "panel.pdf")]
+
+
+def test_figure_panel_follows_the_list_order(loaded_app, qapp):
+    import quant4d.callbacks.figure_export as fe
+    from conftest import set_mode
+    from quant4d.callbacks.save_export import _item_id
+    lst = loaded_app.SaveWindow.SaveImgList
+    assert lst.dragDropMode() == lst.DragDropMode.InternalMove
+    moved = _item_id(lst.item(lst.count() - 1))
+    lst.insertItem(0, lst.takeItem(lst.count() - 1))      # what a drag to the top does
+    lst.clearSelection()
+    lst.item(0).setSelected(True)
+    lst.item(1).setSelected(True)
+    try:
+        assert fe.panelIds(loaded_app) == [moved, _item_id(lst.item(1))]
+        set_mode(loaded_app, qapp, "CoMMod")              # the list is rebuilt: the order stays
+        set_mode(loaded_app, qapp, "AnnMod")
+        assert _item_id(lst.item(0)) == moved
+    finally:
+        lst.clearSelection()
+
+
+def test_tall_save_window_keeps_its_title_bar_on_screen(app, qapp):
+    from quant4d.callbacks.window_manager import keepOnScreen
+    sw = app.SaveWindow
+    avail = app.screen().availableGeometry()
+    sw.resize(sw.width(), avail.height() + 300)
+    sw.move(avail.left(), avail.top() - 200)
+    keepOnScreen(app, sw)
+    frame = sw.frameGeometry()
+    assert frame.top() >= avail.top() and frame.bottom() <= avail.bottom()
+
+
+def test_import_window_hides_tool_windows_and_an_import_closes_them(loaded_app, qapp):
+    import quant4d.callbacks.profile_tools as pt
+    from quant4d.callbacks.window_manager import hideAllWindows, unHideOpenWindows
+    fig = loaded_app.Fig.Dfrn
+    assert pt.armLineProfile(loaded_app, "Dfrn")
+    _mouse(fig, "button_press_event", (3.0, 4.0))
+    _mouse(fig, "button_release_event", (13.0, 4.0))
+    qapp.processEvents()
+    tool = fig.lineTool
+    assert tool.window.isVisible()
+    hideAllWindows(loaded_app)
+    assert not tool.window.isVisible()
+    unHideOpenWindows(loaded_app)
+    assert tool.window.isVisible()
+    pt.closeTools(loaded_app)
+    assert fig.lineTool is None

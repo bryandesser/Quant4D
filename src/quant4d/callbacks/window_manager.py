@@ -25,6 +25,28 @@ def placeBesideMain(self, window) -> None:
     window.move(x, main.top())
 
 
+def keepOnScreen(self, window) -> None:
+    """Put *window* on the main window's screen, whole: shorter or narrower if it is larger than the
+    screen, and moved so its title bar is never above the top (where it cannot be dragged back).
+    A window not yet on that screen opens centred on it (the Import window on the main window's
+    display, not the primary one)."""
+    screen = self.screen() if self.screen() is not None else qtw.QApplication.primaryScreen()
+    if screen is None:
+        return
+    avail = screen.availableGeometry()
+    frame = window.frameGeometry()
+    deco_w = max(0, frame.width() - window.width())
+    deco_h = max(0, frame.height() - window.height())
+    if frame.height() > avail.height() or frame.width() > avail.width():
+        window.resize(min(window.width(), avail.width() - deco_w), min(window.height(), avail.height() - deco_h))
+        frame = window.frameGeometry()
+    if not avail.intersects(frame) or not window.isVisible() and window.screen() is not screen:
+        frame.moveCenter(avail.center())
+    x = min(max(frame.left(), avail.left()), avail.right() - frame.width() + 1)
+    y = min(max(frame.top(), avail.top()), avail.bottom() - frame.height() + 1)
+    window.move(x, y)
+
+
 # stagger order of each space's windows: the primary image at the column's corner, the others
 # offset behind it (title bars and edges showing), the CoM/DPC windows that come up together first
 # The masks are not in it: each opens just below its image (ImageWindow.placeBelowAnchor).
@@ -121,8 +143,10 @@ def showAllWindows(self):
 
 
 def hideAllWindows(self):
+    from .profile_tools import showToolWindows  # noqa: E402
     for ii in self.Fig:
         self.Fig[ii].hide()
+    showToolWindows(self, False)        # line profiles, FFTs and measurements too
     self.actionShow_All_Windows.setChecked(False)
     self.actionHide_All_Windows.setChecked(True)
     self.activateWindow()
@@ -130,6 +154,8 @@ def hideAllWindows(self):
 
 def unHideOpenWindows(self):
     # figure out which windows should be re-shown after a hideAll event
+    from .profile_tools import showToolWindows  # noqa: E402
+    showToolWindows(self, True)
     for action in self.menuDiffraction.actions() + self.menuReal_Space.actions() + self.menuCenter_of_Mass.actions():
         if not action.isSeparator() and action.isChecked():
             action.trigger()
@@ -142,6 +168,8 @@ def on_ShowImportWdw_triggered(self):
         return
 
     self.ShowImportWdw.setChecked(not self.ImportWindow.isVisible())
+    if self.ShowImportWdw.isChecked():
+        keepOnScreen(self, self.ImportWindow)          # on the main window's display
     self.ImportWindow.show(self.ShowImportWdw.isChecked())
 
     if self.ShowImportWdw.isChecked():

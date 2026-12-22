@@ -30,6 +30,7 @@ from typing import Any, Optional
 import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.patheffects import withStroke
+from PyQt5 import QtCore as qtc
 from PyQt5 import QtWidgets as qtw
 
 __all__ = ["labelFields", "formatLabel", "stateText", "overlays", "savePanel", "panelSpec",
@@ -300,19 +301,32 @@ def annotatedFormat(self) -> str:
     return self.SaveWindow.AnnotFormat.currentData() or "png"
 
 
+def panelIds(self) -> list:
+    """The images selected in the Save window's list, in the list's order (drag to reorder)."""
+    from .save_export import _item_id
+    lst = self.SaveWindow.SaveImgList
+    return [_item_id(lst.item(r)) for r in range(lst.count()) if lst.item(r).isSelected()]
+
+
 def _panelDialog(self) -> None:
     from .save_export import _item_id, _tell
     sw = self.SaveWindow
-    ids = [_item_id(item) for item in sw.SaveImgList.selectedItems()]
+    ids = panelIds(self)
     if not ids:
         return _tell(self, "warn", "Select the images for the panel in the list.", "Nothing Selected")
     spec = lastPanel()
     spec.update(ids=ids, columns=sw.PanelColumns.value(), dpi=sw.SaveImgAnnotDPI.value())
-    start = os.path.join(sw.SaveDir.text() or os.getcwd(), sw.SaveImgPrefix.text() + "panel.png")
-    path, _ = qtw.QFileDialog.getSaveFileName(sw, "Save Figure Panel", start,
-                                              "PNG (*.png);;PDF (*.pdf);;SVG (*.svg);;TIFF (*.tif)")
+    # start in the format chosen for annotated images (png, svg or pdf), with its filter selected
+    fmt = annotatedFormat(self)
+    filters = dict(png="PNG (*.png)", pdf="PDF (*.pdf)", svg="SVG (*.svg)", tif="TIFF (*.tif)")
+    start = os.path.join(sw.SaveDir.text() or os.getcwd(), sw.SaveImgPrefix.text() + f"panel.{fmt}")
+    path, chosen = qtw.QFileDialog.getSaveFileName(sw, "Save Figure Panel", start, ";;".join(filters.values()),
+                                                   filters.get(fmt, filters["png"]))
     if not path:
         return None
+    if not os.path.splitext(path)[1]:           # no extension typed: the filter's
+        ext = next((k for k, v in filters.items() if v == chosen), fmt)
+        path += f".{ext}"
     try:
         savePanel(self, path, spec)
     except (ValueError, OSError) as exc:
@@ -361,7 +375,12 @@ def connectFigureExport(self) -> None:
     row.addWidget(sw.PanelColumns)
     row.addStretch(1)
     sw.SavePanelButton = qtw.QPushButton("Save Figure Panel…")
-    sw.SavePanelButton.setToolTip("Tile the selected images into one figure, labelled a, b, c, ...")
+    sw.SavePanelButton.setToolTip("Tile the selected images into one figure, labelled a, b, c, ... in the "
+                                  "list's order (drag images in the list to reorder them)")
+    lst = sw.SaveImgList           # drag to reorder: a figure panel takes the images in the list's order
+    lst.setDragDropMode(qtw.QAbstractItemView.DragDropMode.InternalMove)
+    lst.setDefaultDropAction(qtc.Qt.DropAction.MoveAction)
+    lst.setToolTip("The images to save.  Drag an image to change the order of a figure panel.")
     sw.SavePanelButton.clicked.connect(lambda *_: _panelDialog(self))
     row.addWidget(sw.SavePanelButton)
     grid.addLayout(row, 3, 0, 1, 2)

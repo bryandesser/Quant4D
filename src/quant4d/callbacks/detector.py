@@ -151,11 +151,16 @@ def detectorModeCallbacks(self):
 
     # Define images in the saving list
     with signals_blocked(self.SaveWindow.SaveImgList):
-        self.SaveWindow.SaveImgList.clear()
         from PyQt5.QtWidgets import QListWidgetItem  # noqa: E402
         from PyQt5.QtCore import Qt  # noqa: E402
-        for ii in range(self.SettingsWindow.DispImage.count()):
-            id = self.SettingsWindow.DispImage.itemData(ii)
+        lst = self.SaveWindow.SaveImgList
+        # an order the user dragged the images into is kept (it is a figure panel's order)
+        before = [lst.item(r).data(Qt.ItemDataRole.UserRole) for r in range(lst.count())]
+        ids = [self.SettingsWindow.DispImage.itemData(ii) for ii in range(self.SettingsWindow.DispImage.count())]
+        default = list(ids)
+        ids.sort(key=lambda i: (before.index(i), 0) if i in before else (len(before), default.index(i)))
+        lst.clear()
+        for id in ids:
             item = QListWidgetItem(id.replace("Dfrn", "Diffraction"))   # shown as in MATLAB; the id stays the data
             item.setData(Qt.ItemDataRole.UserRole, id)
             self.SaveWindow.SaveImgList.addItem(item)

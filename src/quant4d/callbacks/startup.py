@@ -195,6 +195,8 @@ def slotsSignals(self):
         button.setProperty("role", "state")
     self.ShowSettingsWdw.triggered.connect(lambda checked: toggleSettingsWindow(self, checked))
     self._settingsWatcher = _WindowShownWatcher(self.SettingsWindow, self.ShowSettingsWdw)
+    from .window_manager import keepOnScreen  # noqa: E402
+    self.ShowSaveWdw.triggered.connect(lambda: keepOnScreen(self, self.SaveWindow))   # title bar on screen
     self.ShowSaveWdw.triggered.connect(lambda: self.SaveWindow.show())
     self.ShowSaveWdw.triggered.connect(lambda: self.SaveWindow.activateWindow())
 

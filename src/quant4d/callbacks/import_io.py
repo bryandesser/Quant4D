@@ -1065,6 +1065,9 @@ def importData(self):
         return
 
     if os.path.isfile(self.ImportWindow.ImpFilePath.text()):
+        # a new dataset: the line profiles, FFTs and measurements of the old one end
+        from .profile_tools import closeTools  # noqa: E402
+        closeTools(self)
         # Set save/export filenames etc.
         self.setWindowTitle(self.fileName)
         # the status bar names the file being read now, not the dataset it replaces once the read is done
