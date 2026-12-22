@@ -19,6 +19,7 @@ beside Quant4D's settings file; File > Restore Autosaved Session opens it, e.g. 
 """
 from __future__ import annotations
 
+import json
 import os
 
 from PyQt5 import QtCore as qtc
@@ -106,6 +107,24 @@ def _sameFile(a: str | None, b: str | None) -> bool:
         return False
 
 
+#: What makes two imports of one file different datasets (sizes, part, binning, frame of a stack)
+_SHAPE_KEYS = ("detector", "scan", "detector_part", "scan_part", "sub_image", "axis_order")
+
+
+def _sameImport(loaded: dict, recorded: dict) -> bool:
+    """Whether the dataset loaded now was imported as the session's was (a partial import of the
+    same file, e.g. 256 x 200 of 256 x 256 frames, is another dataset: it is imported again).  A
+    session with no import settings recorded takes the loaded dataset as it is."""
+    want = recorded.get("import_") or recorded.get("import")
+    if not want:
+        return True
+    have = loaded.get("import_") or {}
+
+    def norm(v):
+        return json.loads(json.dumps(v)) if v is not None else None
+    return all(norm(have.get(k)) == norm(want.get(k)) for k in _SHAPE_KEYS if k in want)
+
+
 def _findDataset(self, session_path: str, recorded: str | None, ask: bool) -> str | None:
     """The session's dataset: where it was, beside the session file, or where the user says."""
     if recorded and os.path.isfile(recorded):
@@ -143,7 +162,7 @@ def openSession(self, path: str | None = None, *, dataset: str | None = None, as
 
     from .state import capture_dataset
     loaded = capture_dataset(self) if self.D is not None and self.Data is not None else None
-    if loaded and _sameFile(loaded.get("path"), target):
+    if loaded and _sameFile(loaded.get("path"), target) and _sameImport(loaded, ds):
         return _applyNow(self, state, path)
 
     target = dataset if dataset and os.path.isfile(dataset) else _findDataset(self, path, target, ask)

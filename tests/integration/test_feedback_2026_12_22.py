@@ -1,4 +1,6 @@
 """UI feedback of 2026-12-22 (Python items)."""
+import json
+
 import numpy as np
 import pytest
 from PyQt5 import QtCore as qtc
@@ -225,3 +227,33 @@ def test_import_window_hides_tool_windows_and_an_import_closes_them(loaded_app, 
     assert tool.window.isVisible()
     pt.closeTools(loaded_app)
     assert fig.lineTool is None
+
+
+def test_open_session_reimports_a_differently_sized_import_of_the_same_file(loaded_app, qapp, tmp_path,
+                                                                             monkeypatch):
+    from quant4d.callbacks import session
+    path = session.saveSession(loaded_app, str(tmp_path / "s.q4d.json"))
+    calls = []
+    monkeypatch.setattr(session, "_importFor", lambda app, state, ds, p: calls.append(state) or True)
+    monkeypatch.setattr(session, "_applyNow", lambda app, state, p: calls.append("applied") or True)
+    assert session.openSession(loaded_app, path, ask=False)
+    assert calls == ["applied"], "same file, same import: applied at once"
+
+    raw = json.loads(open(path, encoding="utf-8").read())
+    imp = raw["dataset"]["import"]
+    det = imp["detector"]
+    imp["detector_part"] = dict(start=[0, 0], size=[det[0], det[1] - 1], binning=1)   # a partial import
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(raw, f)
+    calls.clear()
+    assert session.openSession(loaded_app, path, ask=False)
+    assert calls and calls[0] != "applied", "another size of the same file: imported again"
+
+
+def test_same_import_compares_the_dataset_shape():
+    from quant4d.callbacks.session import _sameImport
+    have = dict(import_=dict(detector=[8, 8], scan=[4, 4], detector_part=None, scan_part=None, kV=200.0))
+    assert _sameImport(have, dict(import_=dict(detector=[8, 8], scan=[4, 4], detector_part=None, kV=300.0)))
+    assert not _sameImport(have, dict(import_=dict(detector=[8, 8], scan=[4, 4],
+                                                   scan_part=dict(start=[0, 0], size=[4, 3], sampling=1))))
+    assert _sameImport(have, {})
