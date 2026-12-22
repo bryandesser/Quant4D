@@ -333,6 +333,8 @@ class BatchDialog(qtw.QDialog):
         self.setWindowTitle("Batch Process")
         self.setObjectName("BatchDialog")
         self.setWindowFlag(qtc.Qt.WindowType.WindowContextHelpButtonHint, False)   # no dead "?" button
+        from .shortcuts import closeOnCtrlW
+        closeOnCtrlW(self)
         form = qtw.QFormLayout(self)
 
         self.Analysis = qtw.QComboBox()

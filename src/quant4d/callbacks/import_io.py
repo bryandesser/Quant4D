@@ -1067,6 +1067,11 @@ def importData(self):
     if os.path.isfile(self.ImportWindow.ImpFilePath.text()):
         # Set save/export filenames etc.
         self.setWindowTitle(self.fileName)
+        # the status bar names the file being read now, not the dataset it replaces once the read is done
+        status = getattr(self, "StatusSummary", None)
+        if status is not None:
+            status.setText(f"{self.fileName}: importing…")
+            status.setToolTip(self.ImportWindow.ImpFilePath.text())
         self.SaveWindow.SaveDir.setText(self.fileDir)
         self.SaveWindow.SaveImgPrefix.setText(self.fileName.replace(self.fileExt, "") + "_")
         from .save_export import prefillExportName  # noqa: E402

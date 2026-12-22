@@ -52,6 +52,8 @@ class FFTWindow(qtw.QWidget):
 
     def __init__(self, title: str, can_calibrate: bool):
         super().__init__(None, qtc.Qt.WindowType.Window)
+        from .shortcuts import closeOnCtrlW
+        closeOnCtrlW(self)
         self.setWindowTitle(title)
         self.resize(560, 620)
         layout = qtw.QVBoxLayout(self)

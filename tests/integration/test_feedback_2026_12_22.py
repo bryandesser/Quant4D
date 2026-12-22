@@ -114,3 +114,38 @@ def test_both_grid_apertures_show_the_grab_cursor(loaded_app, qapp):
             loaded_app.CDDelMask.click()
             qapp.processEvents()
         set_mode(loaded_app, qapp, "AnnMod")
+
+
+def test_status_bar_names_the_file_as_soon_as_its_import_starts(loaded_app, qapp, monkeypatch, sample_raw_file):
+    import quant4d.callbacks.io.file_reader as fr
+    from quant4d.callbacks.import_io import importData
+    seen = []
+    monkeypatch.setattr(fr, "readFile", lambda app: seen.append(app.StatusSummary.text()))
+    from quant4d.callbacks.main_layout import updateStatusSummary
+    sw = loaded_app.SaveWindow
+    before = (loaded_app.windowTitle(), sw.SaveDir.text(), sw.SaveImgPrefix.text(),
+              loaded_app.ImportWindow.ImpFilePath.text())
+    loaded_app.ImportWindow.ImpFilePath.setText(str(sample_raw_file))
+    monkeypatch.setattr(loaded_app, "fileName", "next_dataset.raw")
+    try:
+        importData(loaded_app)
+    finally:
+        loaded_app.setWindowTitle(before[0])
+        sw.SaveDir.setText(before[1])
+        sw.SaveImgPrefix.setText(before[2])
+        loaded_app.ImportWindow.ImpFilePath.setText(before[3])
+        updateStatusSummary(loaded_app)
+    assert seen and seen[0].startswith("next_dataset.raw")
+
+
+def test_ctrl_w_closes_the_tool_windows(app, qapp):
+    from quant4d.callbacks.shortcuts import showShortcuts
+    windows = [app.SettingsWindow, app.ImportWindow, app.SaveWindow, showShortcuts(app)]
+    for w in windows:
+        w.show()
+        qapp.processEvents()
+        sc = w._closeShortcut
+        assert sc.key().toString() == "Ctrl+W"
+        sc.activated.emit()
+        qapp.processEvents()
+        assert not w.isVisible(), w.objectName()

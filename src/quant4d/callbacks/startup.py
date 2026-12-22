@@ -849,6 +849,9 @@ def startupFcn(self):
     self.ImportWindow = ImportWindow()
     self.SettingsWindow = SettingsWindow()
     self.SaveWindow = SaveWindow()
+    from .shortcuts import closeOnCtrlW  # noqa: E402
+    for window in (self.ImportWindow, self.SettingsWindow, self.SaveWindow):
+        closeOnCtrlW(window)
 
     # lock and unlock icons for the scanning-direction button (vector icons from gui.icons)
     from ..gui import icons  # noqa: E402

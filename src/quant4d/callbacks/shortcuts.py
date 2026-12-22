@@ -13,7 +13,18 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
-__all__ = ["OTHER_KEYS", "shortcutList", "showShortcuts", "connectShortcutsMenu"]
+__all__ = ["OTHER_KEYS", "shortcutList", "showShortcuts", "connectShortcutsMenu", "closeOnCtrlW"]
+
+
+def closeOnCtrlW(window: qtw.QWidget) -> qtw.QShortcut:
+    """Ctrl+W closes *window* (as its title bar's close button does) while it has the focus, as on
+    the image windows."""
+    sc = qtw.QShortcut(qtg.QKeySequence("Ctrl+W"), window)
+    sc.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+    sc.activated.connect(window.close)
+    window._closeShortcut = sc
+    return sc
+
 
 #: Keys that are not menu actions: (keys, what they do, where they work)
 OTHER_KEYS: tuple[tuple[str, str, str], ...] = (
@@ -21,7 +32,7 @@ OTHER_KEYS: tuple[tuple[str, str, str], ...] = (
     ("Ctrl+-", "Zoom out", "Image windows"),
     ("Mouse wheel", "Zoom about the cursor", "Image windows"),
     ("Home", "Reset view", "Image windows"),
-    ("Ctrl+W", "Close the window", "Image windows"),
+    ("Ctrl+W", "Close the window", "Image, Settings, Import, Save, Keyboard Shortcuts and tool windows"),
     ("Ctrl+F", "FFT of Region on this image", "Image windows"),
     ("Delete", "Delete the selected real-space ROI", "Image windows"),
     ("+ / =", "Line profile one pixel wider", "Image windows with a line profile"),
@@ -67,6 +78,7 @@ class ShortcutsWindow(qtw.QDialog):
         self.setWindowTitle("Keyboard Shortcuts")
         self.setObjectName("ShortcutsWindow")
         self.setWindowFlag(qtc.Qt.WindowType.WindowContextHelpButtonHint, False)   # no dead "?" button
+        closeOnCtrlW(self)
         layout = qtw.QVBoxLayout(self)
         self.search = qtw.QLineEdit(self)
         self.search.setPlaceholderText("Search keys or actions")
