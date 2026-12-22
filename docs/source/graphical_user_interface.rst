@@ -170,7 +170,7 @@ typing first.
 is, which image windows are open and whether the image windows are grouped into
 tabs, under a name; choose the name in **Window > Layouts** to arrange the
 windows that way again (also on another day: layouts are kept in Quant4D's
-settings).  **Default** is the arrangement made at the first import.
+settings).  **Default** puts the main window at the top-left of its monitor, the Settings window beside it (tops aligned) and the image windows as at the first import.
 **Delete Layout** removes one.
 
 **Keyboard shortcuts.**  **Help > Keyboard Shortcuts** (Ctrl+/) lists every key, with a search

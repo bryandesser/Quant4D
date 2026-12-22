@@ -664,3 +664,22 @@ def test_wheel_steps_a_custom_mask_coordinate(loaded_app, qapp):
             w.CDDelMask.click()
             qapp.processEvents()
         set_mode(w, qapp, "AnnMod")
+
+
+def test_default_layout_puts_main_top_left_and_settings_beside_it(loaded_app, qapp):
+    from quant4d.callbacks.layouts import DEFAULT, applyLayout
+    w = loaded_app
+    sw = w.SettingsWindow
+    pos0, spos0 = w.pos(), sw.pos()
+    try:
+        w.move(w.pos() + qtc.QPoint(120, 80))
+        assert applyLayout(w, DEFAULT)
+        qapp.processEvents()
+        avail = w.screen().availableGeometry()
+        assert (w.frameGeometry().left(), w.frameGeometry().top()) == (avail.left(), avail.top())
+        assert sw.frameGeometry().top() == w.frameGeometry().top()
+        if w.frameGeometry().right() + sw.frameGeometry().width() < avail.right():     # room beside it
+            assert sw.frameGeometry().left() > w.frameGeometry().right()
+    finally:
+        w.move(pos0)
+        sw.move(spos0)

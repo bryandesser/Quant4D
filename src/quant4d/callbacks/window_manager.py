@@ -25,6 +25,17 @@ def placeBesideMain(self, window) -> None:
     window.move(x, main.top())
 
 
+def placeMainAndSettings(self) -> None:
+    """The Default layout's first step (feedback 2026-12-22): the main window at the top-left of
+    the monitor it is on, the Settings window beside it with the tops aligned."""
+    screen = self.screen() if self.screen() is not None else qtw.QApplication.primaryScreen()
+    if screen is None:
+        return
+    avail = screen.availableGeometry()
+    self.move(avail.left(), avail.top())               # move() places the frame: title bar on screen
+    placeBesideMain(self, self.SettingsWindow)
+
+
 def keepOnScreen(self, window) -> None:
     """Put *window* on the main window's screen, whole: shorter or narrower if it is larger than the
     screen, and moved so its title bar is never above the top (where it cannot be dragged back).

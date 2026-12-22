@@ -70,8 +70,9 @@ def deleteLayout(self, name: str) -> None:
 def applyLayout(self, name: str) -> bool:
     """Arrange the windows as layout *name* (or :data:`DEFAULT`)."""
     from .state import apply_windows
-    from .window_manager import placeImageWindows
+    from .window_manager import placeImageWindows, placeMainAndSettings
     if name == DEFAULT:
+        placeMainAndSettings(self)              # main top-left of its monitor, Settings beside it
         self._imageWindowsPlaced = False
         placeImageWindows(self)
         return True
