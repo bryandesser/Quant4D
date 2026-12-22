@@ -87,7 +87,6 @@ MOVED: dict[str, str] = {
     "resizeWindowCallbacks": "callbacks.window_manager",
     "showAllWindows": "callbacks.window_manager",
     "showWindowCallbacks": "callbacks.window_manager",
-    "toggleWindows": "callbacks.window_manager",
     "unHideOpenWindows": "callbacks.window_manager",
 }
 

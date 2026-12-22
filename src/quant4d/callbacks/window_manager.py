@@ -114,13 +114,6 @@ def hideProgressBar(self) -> None:
     self.progressBarPanel.setVisible(False)
 
 
-def toggleWindows(self):
-    print(self.sender())
-    match self.sender():
-        case self.Fig.Dfrn:
-            print(999)
-
-
 def modeWindowIds(self) -> list:
     """The image windows that belong to the current detector mode: the Preview window in Import Preview;
     otherwise the diffraction and real-space images and masks, and in CoM/DPC the CoM/DPC images and the

@@ -100,22 +100,6 @@ quant4d.callbacks.guiClass
    :undoc-members:
    :show-inheritance:
 
-quant4d.callbacks.allFunctions
---------------------------------
-
-.. warning::
-   **Deprecated.** ``quant4d.callbacks.allFunctions`` only re-exports names that now live in other
-   modules (each access warns and names the new module).  Import from those
-   modules instead; this module will be removed in Quant4D 2.0.
-
-.. automodule:: quant4d.callbacks.allFunctions
-   :no-members:
-   :no-undoc-members:
-   :no-special-members:
-
-.. autodata:: quant4d.callbacks.allFunctions.MOVED
-   :no-value:
-
 quant4d.callbacks.annularDetectorCallbacks
 --------------------------------------------
 
@@ -155,13 +139,30 @@ quant4d.callbacks.customDetectorCallbacks
    :members:
    :show-inheritance:
 
-quant4d.callbacks.displayCallbacks
-------------------------------------
+quant4d.callbacks.plotting
+----------------------------
 
-.. automodule:: quant4d.callbacks.displayCallbacks
+.. automodule:: quant4d.callbacks.plotting
    :members:
-   :undoc-members:
    :show-inheritance:
+
+Sessions, layouts and recent files
+----------------------------------
+
+A session (**File > Save Session** / **Open Session**) is the analysis state below written as
+``.q4d.json``; the same files are read and written by MATLAB Quant4D.
+
+.. automodule:: quant4d.callbacks.state
+   :members:
+
+.. automodule:: quant4d.callbacks.session
+   :members:
+
+.. automodule:: quant4d.callbacks.layouts
+   :members:
+
+.. automodule:: quant4d.callbacks.recent_files
+   :members:
 
 quant4d.callbacks.importCallbacks
 -----------------------------------

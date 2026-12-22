@@ -1,34 +1,29 @@
 Changelog
 =========
 
-1.3.0 (2026-12-19)
-------------------
+Unreleased
+----------
 
-Keyboard shortcuts, menu wording and several layouts now match the MATLAB
-version (3.5); a real-space ROI editor; and a fix to reading py4DSTEM
-calibrations.
-
-- **Fixed: py4DSTEM calibration.**  Reading a py4DSTEM ``DataCube`` took
-  ``probe_semiangle`` as the convergence semi-angle (a regression in 1.2.0).
-  The angle now comes from ``convergence_semiangle_mrad`` and the transmitted
-  disk's radius in pixels from ``probe_semiangle`` (or
-  ``convergence_semiangle_pixels``), as py4DSTEM defines them.
-- **Real-space ROI Edit panel.**  A flap in the main window sets the ROI's
-  centre, size and angle and a polygon's vertices, in calibrated units with a
-  link to the scan step; a summary line describes the current ROI.  Ellipse
-  handles only resize.
-- **Annular radii:** a typed radius recomputes the image at once (it lagged one
-  edit behind).
-- **Colormaps:** diffraction images default to inferno, and the Display tab's
-  colormap list shows the selected image's colormap.
-- **Import:** **Pixels** and **Frames** rows; the preview is binned as the import
-  will be; flat file-picker buttons; no real-space controls in Import Preview;
-  free memory is checked again just before importing; dataset sizes are
-  computed in 64-bit integers, so large datasets no longer overflow on Windows.
-- **Save Images** lists Diffraction.  Every button that stays on uses a faint
-  accent; the DPC rotation handle sits off the outer ring; image statistics
-  never wrap; the histogram has no outline; the scan step shows five decimals.
-
+- **Feedback fixes (2026-12-22).**
+  The diffraction window's toolbar has only the Pattern list (its navigation
+  buttons and readout went; the mouse wheel and keys still zoom and pan).
+  **median** is gone from the Pattern list: on a 128 × 128 × 256 × 256 dataset
+  it took about 24 s.  Clicking into a number field selects its value.  Delete
+  removes the selected custom mask; Ctrl+W closes the Settings, Import, Save,
+  Keyboard Shortcuts and tool windows.  The status bar names a file as soon as
+  its import starts, and an import closes the line profiles, FFTs and
+  measurements (Hide All and the Import window hide them).  Both Grid
+  apertures show the grab cursor.  Vector-field arrows keep their size when
+  zoomed.  Mask shading follows annotations while they are dragged, and the
+  virtual aperture's controls update it.  Closing an FFT removes its
+  rectangle at once.  Save Figure Panel starts in the chosen format and
+  follows the Save list's order (drag to reorder).  The Save and Import windows
+  open whole on the main window's screen.  Opening a session made on another
+  import of the same file (another size or part) imports it again.  File >
+  Open Session, Open Recent and Layouts work before any import.  No dead "?"
+  button on dialogs, no debug menu entry, and Bandpass masks grey out flip
+  and transpose.  The API reference drops the deprecated ``allFunctions`` and
+  ``displayCallbacks`` shims and documents sessions, layouts and recent files.
 - **File > Open Session** no longer moves the windows. It still shows and hides
   them as the session did; **Window > Layouts** puts them in place.
 - **Batch processing.**  **File > Batch Process**, ``quant4d batch`` on the
@@ -75,6 +70,34 @@ calibrations.
   geometry, real-space ROI, display, window layout) as versioned JSON, the same
   format MATLAB Quant4D reads and writes.  Sessions, undo and batch processing
   are built on it.
+
+1.3.0 (2026-12-19)
+------------------
+
+Keyboard shortcuts, menu wording and several layouts now match the MATLAB
+version (3.5); a real-space ROI editor; and a fix to reading py4DSTEM
+calibrations.
+
+- **Fixed: py4DSTEM calibration.**  Reading a py4DSTEM ``DataCube`` took
+  ``probe_semiangle`` as the convergence semi-angle (a regression in 1.2.0).
+  The angle now comes from ``convergence_semiangle_mrad`` and the transmitted
+  disk's radius in pixels from ``probe_semiangle`` (or
+  ``convergence_semiangle_pixels``), as py4DSTEM defines them.
+- **Real-space ROI Edit panel.**  A flap in the main window sets the ROI's
+  centre, size and angle and a polygon's vertices, in calibrated units with a
+  link to the scan step; a summary line describes the current ROI.  Ellipse
+  handles only resize.
+- **Annular radii:** a typed radius recomputes the image at once (it lagged one
+  edit behind).
+- **Colormaps:** diffraction images default to inferno, and the Display tab's
+  colormap list shows the selected image's colormap.
+- **Import:** **Pixels** and **Frames** rows; the preview is binned as the import
+  will be; flat file-picker buttons; no real-space controls in Import Preview;
+  free memory is checked again just before importing; dataset sizes are
+  computed in 64-bit integers, so large datasets no longer overflow on Windows.
+- **Save Images** lists Diffraction.  Every button that stays on uses a faint
+  accent; the DPC rotation handle sits off the outer ring; image statistics
+  never wrap; the histogram has no outline; the scan step shows five decimals.
 
 - **Import: axis ordering.**  A new **Axis ordering** list says how the file
   stores its axes, fastest first: (kₓ kᵧ rₓ rᵧ) is the usual layout (the
