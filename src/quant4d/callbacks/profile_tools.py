@@ -99,7 +99,10 @@ class ProfileWindow(qtw.QWidget):
         self.ax.set_ylabel("Intensity")
         (self.curve,) = self.ax.plot([], [], color=_LINE, lw=1.2)
         self.canvas = FigureCanvas(self.fig)
+        self.canvas.setToolTip("Wheel: zoom.  Drag: pan.  Double-click: whole profile.")
         layout.addWidget(self.canvas, 1)
+        from .plot_zoom import PlotZoom
+        self.zoom = PlotZoom(self.ax, self.canvas)
 
         row = qtw.QHBoxLayout()
         row.addWidget(qtw.QLabel("Width"))
@@ -147,14 +150,16 @@ class ProfileWindow(qtw.QWidget):
         self.curve.set_marker("o" if len(x) == 1 else "None")
         self.ax.set_xlabel(xlabel)
         if len(x) == 1:
-            self.ax.set_xlim(x[0] - 0.5, x[0] + 0.5)
+            xlim = (x[0] - 0.5, x[0] + 0.5)
         else:
-            self.ax.set_xlim(float(x.min()), float(x.max()))
+            xlim = (float(x.min()), float(x.max()))
+        ylim = self.ax.get_ylim()
         finite = y[np.isfinite(y)]
         if finite.size:
             lo, hi = float(finite.min()), float(finite.max())
             pad = 0.05 * (hi - lo) if hi > lo else max(abs(hi) * 0.05, 0.5)
-            self.ax.set_ylim(lo - pad, hi + pad)
+            ylim = (lo - pad, hi + pad)
+        self.zoom.setFull(xlim, ylim)          # the whole profile, or the user's zoom kept
         self.info.setText(info)
         self.canvas.draw_idle()
 

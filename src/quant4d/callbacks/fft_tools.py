@@ -69,7 +69,10 @@ class FFTWindow(qtw.QWidget):
         self.image = self.ax.imshow(np.zeros((2, 2)), cmap="gray", vmin=0, vmax=1, interpolation="nearest")
         (self.marker,) = self.ax.plot([], [], "+", color="#ffd400", ms=12, mew=1.5)
         self.canvas = FigureCanvas(self.fig)
+        self.canvas.setToolTip("Wheel: zoom.  Drag: pan.  Double-click: whole FFT.")
         layout.addWidget(self.canvas, 1)
+        from .plot_zoom import PlotZoom
+        self.zoom = PlotZoom(self.ax, self.canvas)
 
         row = qtw.QHBoxLayout()
         self.modeBox = qtw.QComboBox()
@@ -244,8 +247,7 @@ class FFTTool(qtc.QObject):
         im.set_cmap("gray")
         im.set_clim(0, 1)
         im.set_extent((kx[0] - dkx / 2, kx[-1] + dkx / 2, ky[-1] + dky / 2, ky[0] - dky / 2))
-        w.ax.set_xlim(kx[0] - dkx / 2, kx[-1] + dkx / 2)
-        w.ax.set_ylim(ky[-1] + dky / 2, ky[0] - dky / 2)
+        w.zoom.setFull((kx[0] - dkx / 2, kx[-1] + dkx / 2), (ky[-1] + dky / 2, ky[0] - dky / 2))
         w.ax.set_aspect("equal", adjustable="box")          # the frequency axes to the same scale
         w.ax.set_xlabel(f"kx ({self.kunits})")
         w.ax.set_ylabel(f"ky ({self.kunits})")

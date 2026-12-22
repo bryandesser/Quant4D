@@ -683,3 +683,35 @@ def test_default_layout_puts_main_top_left_and_settings_beside_it(loaded_app, qa
     finally:
         w.move(pos0)
         sw.move(spos0)
+
+
+def test_plot_zoom_wheel_pan_and_double_click(qapp):
+    from matplotlib.backend_bases import MouseEvent
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from quant4d.callbacks.plot_zoom import PlotZoom
+    f = Figure()
+    FigureCanvasAgg(f)
+    ax = f.add_subplot()
+    z = PlotZoom(ax, f.canvas)
+    z.setFull((0.0, 100.0), (10.0, -10.0))             # an inverted y, as on the FFT
+    f.canvas.draw()
+
+    def ev(name, xy, **kw):
+        x, y = ax.transData.transform(xy)
+        e = MouseEvent(name, f.canvas, x, y, **kw)
+        f.canvas.callbacks.process(name, e)
+    ev("scroll_event", (50.0, 0.0), step=1)
+    assert ax.get_xlim() == pytest.approx((10.0, 90.0))
+    assert ax.get_ylim()[0] > ax.get_ylim()[1], "direction kept"
+    ev("button_press_event", (50.0, 0.0), button=1)
+    ev("motion_notify_event", (40.0, 0.0), button=1)
+    ev("button_release_event", (40.0, 0.0), button=1)
+    assert ax.get_xlim() == pytest.approx((20.0, 100.0))       # dragged left: clamped at the end
+    z.setFull((0.0, 200.0), (10.0, -10.0))                     # redrawn: the zoom kept in proportion
+    assert ax.get_xlim() == pytest.approx((40.0, 200.0))
+    ev("button_press_event", (100.0, 0.0), button=1, dblclick=True)
+    assert ax.get_xlim() == pytest.approx((0.0, 200.0))
+    for _ in range(30):
+        ev("scroll_event", (100.0, 0.0), step=-1)              # never past the whole plot
+    assert ax.get_xlim() == pytest.approx((0.0, 200.0))

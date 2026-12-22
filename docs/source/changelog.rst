@@ -27,7 +27,11 @@ Unreleased
   detector goes to Alignment).  Arrow keys move the annotation last clicked
   (one pixel, ten with Shift); Shift while rotating an ROI turns it in 45°
   steps; a point ROI sits on whole pixels.  Show All Windows is Ctrl+U
-  (Ctrl+A was taken back for select-all).  The API reference drops the deprecated ``allFunctions`` and
+  (Ctrl+A was taken back for select-all).  The FFT and line-profile plots zoom
+  with the wheel, pan with a drag and show everything again on a double-click.
+  The annular integration step is fitted so a whole number of steps reaches the
+  transmitted beam's edge.  The wheel steps the numbers in the custom mask
+  coordinate table.  The API reference drops the deprecated ``allFunctions`` and
   ``displayCallbacks`` shims and documents sessions, layouts and recent files.
 - **File > Open Session** no longer moves the windows. It still shows and hides
   them as the session did; **Window > Layouts** puts them in place.
