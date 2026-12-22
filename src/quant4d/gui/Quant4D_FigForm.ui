@@ -830,7 +830,7 @@
              <item row="2" column="0">
               <widget class="QLabel" name="AnnStepLabel">
                <property name="toolTip">
-                <string>Step size of the annular integration (mrad). Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.</string>
+                <string>Step size of the annular integration (mrad), rounded so a whole number of steps fits the transmitted beam (an annulus can then be set to α exactly). Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.</string>
                </property>
                <property name="text">
                 <string>Annular integration step</string>
@@ -849,7 +849,7 @@
                 </size>
                </property>
                <property name="toolTip">
-                <string>Step size of the annular integration (mrad). Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.</string>
+                <string>Step size of the annular integration (mrad), rounded so a whole number of steps fits the transmitted beam (an annulus can then be set to α exactly). Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.</string>
                </property>
                <property name="suffix">
                 <string> mrad</string>

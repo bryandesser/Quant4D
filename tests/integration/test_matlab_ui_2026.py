@@ -70,7 +70,9 @@ class TestAnnularStep:
         # one place in every mode: Diffraction Calibration on the Alignment page (Bryan, 2026-12-09)
         set_mode(w, qapp, "AlignMod")
         assert w.DfrnCalibPanel.isAncestorOf(w.AnnStep) and w.AnnStep.isVisibleTo(w.AlignmentTab)
-        assert w.D.annWidth == pytest.approx(max(1.0, w.P.RMax / 250))
+        # one pixel or 250 rings, fitted to the beam's radius (feedback 2026-12-22)
+        from quant4d.callbacks.annularDetectorCallbacks import fitRingWidth
+        assert w.D.annWidth == pytest.approx(fitRingWidth(w, max(1.0, w.P.RMax / 250)))
         assert w.AnnStep.value() == pytest.approx(w.D.annWidth * w.mradPx.value(), abs=1e-3)
         for mode in ("AnnMod", "CoMMod", "DPCMod"):
             set_mode(w, qapp, mode)
@@ -90,7 +92,8 @@ class TestAnnularStep:
         try:
             w.AnnStep.setValue(2 * step0)
             qapp.processEvents()
-            assert w.D.annWidth == pytest.approx(2 * step0 / w.mradPx.value())
+            from quant4d.callbacks.annularDetectorCallbacks import fitRingWidth
+            assert w.D.annWidth == pytest.approx(fitRingWidth(w, 2 * step0 / w.mradPx.value()))
             assert w.adfImages.shape[2] < rings0, "annular images not integrated again"
             np.testing.assert_allclose(np.array(w.AnnRi.value()) * w.D.annWidth, px0, atol=w.D.annWidth)
             ri, ro = w.AnnRi.value()

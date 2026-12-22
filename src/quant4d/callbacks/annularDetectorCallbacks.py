@@ -769,15 +769,31 @@ def removeScanDir(self) -> None:
             setattr(self.A, f"ScanDir{k}circ", None)
 
 
+def fitRingWidth(self, width_px: float) -> float:
+    """*width_px* made to divide the transmitted beam's radius: radius / n for the whole number n
+    nearest radius / width_px, so a ring edge falls exactly on the beam's edge and the annulus can
+    be set to α (feedback 2026-12-22).  Unchanged while there is no beam radius."""
+    radius = float(self.TBR.value())
+    width_px = float(width_px)
+    if radius <= 0 or width_px <= 0:
+        return width_px
+    return radius / max(1, int(round(radius / width_px)))
+
+
 def annStepChanged(self) -> None:
-    """Annular Integration Step (mrad) edited: the ring width in pixels; in Annular/CoM/DPC modes the
-    annular images are integrated again (in Alignment mode that happens on leaving it)."""
+    """Annular Integration Step (mrad) edited: the ring width in pixels, fitted to the beam
+    (:func:`fitRingWidth`); in Annular/CoM/DPC modes the annular images are integrated again (in
+    Alignment mode that happens on leaving it)."""
     if self.blockAllSignals or self.Data is None:
         return
     mrad_per_px = float(self.mradPx.value())
     if mrad_per_px <= 0:
         return
-    self.D.annWidth = float(self.AnnStep.value()) / mrad_per_px
+    self.D.annWidth = fitRingWidth(self, float(self.AnnStep.value()) / mrad_per_px)
+    shown = self.D.annWidth * mrad_per_px
+    if abs(shown - float(self.AnnStep.value())) > 0.5 * 10 ** -self.AnnStep.decimals():
+        with signals_blocked(self.AnnStep):
+            self.AnnStep.setValue(shown)            # the step that fits, as it is used
     if self.DetrMode.currentData() in ("AnnMod", "CoMMod", "DPCMod"):
         annularDetectorCallbacks(self)
 

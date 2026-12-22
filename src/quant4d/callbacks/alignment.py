@@ -142,7 +142,8 @@ def moveTransBeam(self, sender=_FROM_SIGNAL):
 
         # Annular integration step (MATLAB's AnnularStep): one pixel, but at most 250 rings out to the
         # farthest corner (finer makes the pre-computed annular images slow), shown in mrad
-        self.D.annWidth = float(max(1.0, self.P.RMax / 250.0))
+        from .annularDetectorCallbacks import fitRingWidth  # noqa: E402
+        self.D.annWidth = fitRingWidth(self, float(max(1.0, self.P.RMax / 250.0)))   # divides the beam's radius
         self.AnnStep.setValue(self.D.annWidth * float(self.mradPx.value()))   # the scale as shown (rounded)
 
         # Update transmitted beam annotation

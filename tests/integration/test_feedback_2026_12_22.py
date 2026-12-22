@@ -612,3 +612,23 @@ def test_mask_buttons_are_show_hide_state_buttons(loaded_app, qapp, button, id):
         if was != fig.isVisible():
             b.click()
             qapp.processEvents()
+
+
+def test_annular_step_divides_the_transmitted_beam(loaded_app, qapp):
+    from conftest import set_mode
+    w = loaded_app
+    set_mode(w, qapp, "AnnMod")
+    r = float(w.TBR.value())
+    n = r / float(w.D.annWidth)
+    assert n == pytest.approx(round(n)), "the default step fits the beam"
+    before = float(w.AnnStep.value())
+    try:
+        w.AnnStep.setValue(before * 1.37)               # any step: made to fit
+        qapp.processEvents()
+        n = r / float(w.D.annWidth)
+        assert n == pytest.approx(round(n)) and round(n) >= 1
+        assert float(w.AnnStep.value()) == pytest.approx(w.D.annWidth * float(w.mradPx.value()),
+                                                         abs=10 ** -w.AnnStep.decimals())
+    finally:
+        w.AnnStep.setValue(before)
+        qapp.processEvents()
