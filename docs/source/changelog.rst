@@ -6,6 +6,8 @@ Unreleased
 
 Keyboard shortcuts, menu wording and several layouts now match the MATLAB version.
 
+- **File > Open Session** no longer moves the windows. It still shows and hides
+  them as the session did; **Window > Layouts** puts them in place.
 - **Batch processing.**  **File > Batch Process**, ``quant4d batch`` on the
   command line and ``quant4d.batch(...)`` run a session's analysis over many
   datasets: each is imported with the session's settings, the beam is found

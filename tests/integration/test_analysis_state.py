@@ -149,6 +149,18 @@ def test_display_round_trip(loaded_app, qapp):
     st.apply(win, s, sections=["display"])
 
 
+def test_windows_stay_where_they_are(loaded_app, qapp):
+    """A session says which windows are shown, but does not move them (that is a layout's job)."""
+    win = loaded_app
+    fig = win.Fig["Dfrn"]
+    here = fig.geometry()
+    s = st.capture(win, sections=["windows"])
+    s["windows"]["Dfrn"]["geometry"] = [here.x() + 80, here.y() + 60, here.width(), here.height()]
+    st.apply(win, s, sections=["windows"])
+    qapp.processEvents()
+    assert (fig.geometry().x(), fig.geometry().y()) == (here.x(), here.y())
+
+
 def test_wrong_detector_size_is_refused(loaded_app):
     s = st.capture(loaded_app)
     s["dataset"]["import_"]["detector"] = [64, 64]

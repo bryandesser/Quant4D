@@ -117,9 +117,10 @@ the colour wheel.
 ``.q4d.json`` file: the calibration (beam centre, scale, convergence angle,
 scan direction and step), the detector mode with the annular, virtual aperture
 and custom detector settings (masks included), the real-space ROI, the display
-settings of each image and where the windows are, together with the dataset's
+settings of each image and which windows are shown, together with the dataset's
 path and the settings it was imported with.  The data themselves are not in the
-file.  **File > Open Session** puts it all back: on the loaded dataset at once,
+file.  **File > Open Session** puts it all back (the windows stay where they
+are; **Window > Layouts** moves them): on the loaded dataset at once,
 otherwise after importing the session's dataset with the session's import
 settings.  A dataset that has moved is looked for beside the session file, and
 then Quant4D asks where it is.  The MATLAB version reads and writes the same

@@ -502,7 +502,9 @@ def apply(self, state: dict, sections: Iterable[str] | None = None, *, check_sha
         if "display" in wanted:
             apply_display(self, state["display"])
         if "windows" in wanted:
-            apply_windows(self, state["windows"])
+            # which windows are shown, not where: positions belong to Window > Layouts (a session
+            # may come from another screen, or from the MATLAB version)
+            apply_windows(self, state["windows"], geometry=False)
     finally:
         self._applyingState = False
     if any(s in wanted for s in GEOMETRY_SECTIONS):
