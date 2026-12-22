@@ -46,7 +46,7 @@ calibrations.
   menu: a line's calibrated length, direction and (in mrad) lattice spacing;
   a rectangle's pixel count, area, sum, mean, std, median, min and max.  Both
   copy to the clipboard or save as CSV.
-- The diffraction window's **Pattern** list adds **median** and **min**.
+- The diffraction window's **Pattern** list adds **min**.
 - **Sessions.**  **File > Save Session** / **Open Session** keep the whole
   analysis (calibration, detectors and masks, ROI, display, windows) in a
   ``.q4d.json`` file with the dataset's path and import settings; opening one

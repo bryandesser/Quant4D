@@ -10,10 +10,7 @@ from .backend import project_frames, project_frames_on_device
 __all__ = ["roi_pattern", "combine_frames", "COMBINE_MODES"]
 
 #: How the patterns of a real-space region are combined (MATLAB Quant4D's diffraction dropdown).
-COMBINE_MODES = ("sum", "mean", "median", "max", "min", "std", "sqrt", "ln", "log10")
-
-#: ``median`` reads the selected frames a block of detector pixels at a time, at most this many bytes.
-MEDIAN_BLOCK_BYTES = 256 * 1024 ** 2
+COMBINE_MODES = ("sum", "mean", "max", "min", "std", "sqrt", "ln", "log10")
 
 _EPS = float(np.finfo(np.float32).eps)
 
@@ -103,28 +100,6 @@ def _min_numpy(data, w, n_pixels):
     return out
 
 
-def _median_numpy(data, w, n_pixels):
-    """Per-pixel median over the selected frames (each weighted).  All the selected frames are needed
-    at once for a pixel, so the detector pixels are taken a block at a time (at most
-    :data:`MEDIAN_BLOCK_BYTES` of frames in memory)."""
-    selected = np.flatnonzero(w)
-    ww = w[selected]
-    dtype = np.result_type(data.dtype, np.float32)
-    cols = max(1, int(MEDIAN_BLOCK_BYTES // max(1, selected.size * dtype.itemsize)))
-    contiguous = selected[-1] - selected[0] + 1 == selected.size
-    out = np.empty(n_pixels)
-    for c0 in range(0, n_pixels, cols):
-        c1 = min(n_pixels, c0 + cols)
-        if contiguous:
-            block = np.asarray(data[int(selected[0]):int(selected[-1]) + 1, c0:c1], dtype=dtype)
-        else:
-            block = np.asarray(data[selected, c0:c1], dtype=dtype)
-        if not np.all(ww == 1.0):
-            block = block * ww.astype(dtype)[:, None]
-        out[c0:c1] = np.median(block, axis=0)
-    return out
-
-
 def _std_numpy(data, w, n_pixels):
     """Two passes (mean, then squared deviations from it): accurate in float32 blocks, with
     float64 accumulators, and without a float64 copy of the data."""
@@ -190,7 +165,7 @@ def combine_frames(data: np.ndarray, weights: np.ndarray, mode: str = "sum", dev
     * ``sum`` — ``weights @ data``;  ``mean`` — that divided by ``weights.sum()``;
     * ``sqrt``, ``ln``, ``log10`` — of the sum (``sqrt`` of negatives is 0; the logarithms are
       of the magnitude and clipped at 0, as MATLAB's ``clip(real(log(x)), 0, Inf)``);
-    * ``max``, ``min``, ``median``, ``std`` — per pixel over the selected frames, each weighted
+    * ``max``, ``min``, ``std`` — per pixel over the selected frames, each weighted
       (``std`` with N-1, 0 for a single frame).  MATLAB multiplies the whole dataset by the mask, so frames outside
       the region count as zeros there; here only the region's frames are used.
 
@@ -205,8 +180,6 @@ def combine_frames(data: np.ndarray, weights: np.ndarray, mode: str = "sum", dev
     if not np.any(w):
         return np.zeros(n_pixels)
 
-    if mode == "median":
-        return _median_numpy(data, w, n_pixels)
     if mode in ("max", "min", "std"):
         # per pixel over the selected frames: on the device holding the dataset if there is one
         out = _max_std_on_device(data, w, mode, device)

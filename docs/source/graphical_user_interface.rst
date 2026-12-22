@@ -505,13 +505,12 @@ a window by hand shows its display area in the fields.
   window to tear it off; closing a torn-off window returns it to the tabs.
   Untick to float every window again where it was.
 - **Cursor readout** (right of the toolbar): the pixel under the cursor and
-  its raw value (``x=12, y=8  1.23e+04``).  The diffraction window's
-  **Pattern** list (sum, mean, median, max, min, std, sqrt, ln, log10: how the
-  patterns of the real-space ROI are combined, the per-pixel statistic over the
-  ROI's frames) comes first in its toolbar, so it stays visible at any
-  window width.  Median holds a block of detector pixels of every frame in the
-  ROI at a time, so it is the slowest.  For a point ROI (one frame) mean,
-  median, max, min and std are greyed out
+  its raw value (``x=12, y=8  1.23e+04``).  The diffraction window has no
+  navigation buttons or readout, only its **Pattern** list (sum, mean, max,
+  min, std, sqrt, ln, log10: how the patterns of the real-space ROI are
+  combined, the per-pixel statistic over the ROI's frames); the mouse wheel and
+  keys zoom and pan it.  For a point ROI (one frame) mean, max, min and std are
+  greyed out
   and sum shows the frame itself; the choice made before comes back with a
   larger ROI.
 
