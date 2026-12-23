@@ -20,6 +20,11 @@ or, equivalently::
 Save images
 -----------
 
+.. image:: ../_static/save_window.png
+    :align: center
+    :class: no-scaled-link
+    :alt: The Save Images tab of the Save/Export window
+
 Select one or more images from the list, choose a directory and filename
 prefix, then save as:
 

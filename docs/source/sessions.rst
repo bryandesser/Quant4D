@@ -112,6 +112,11 @@ settings).  **Default** puts the main window at the top-left of its monitor, the
 Batch processing
 ----------------
 
+.. image:: ../_static/batch_window.png
+    :align: center
+    :class: no-scaled-link
+    :alt: The Batch Process window
+
 **File > Batch Process** runs one analysis (the current
 one, or a session file) over many datasets.  Each file is imported with the
 session's import settings; the transmitted beam is found again in each file

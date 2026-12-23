@@ -505,6 +505,11 @@ a window by hand shows its display area in the fields.
 Line profile
 ------------
 
+.. image:: ../_static/line_profile.png
+    :align: center
+    :width: 100%
+    :alt: A line on the real-space image and its intensity profile
+
 The intensity along a line on any image (diffraction pattern, real-space
 image, CoM/DPC images, masks).
 
@@ -554,6 +559,11 @@ Controls, as in Digital Micrograph:
 FFT of a region
 ---------------
 
+.. image:: ../_static/region_fft.png
+    :align: center
+    :width: 100%
+    :alt: A rectangle on the real-space image and its FFT
+
 The 2-D Fourier transform of a rectangle on any image: the periodicities of a
 real-space image (lattice fringes, moiré) or of a diffraction pattern.
 
@@ -601,6 +611,11 @@ What is shown:
 
 Measure and region statistics
 -----------------------------
+
+.. image:: ../_static/measure.png
+    :align: center
+    :width: 100%
+    :alt: A line on the real-space image and the Measure table
 
 Two more tools in an image's right-click menu.  Each draws its own line or
 rectangle, separate from the real-space ROI, and opens a small window with a
