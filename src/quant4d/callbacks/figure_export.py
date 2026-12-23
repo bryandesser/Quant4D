@@ -302,10 +302,70 @@ def annotatedFormat(self) -> str:
 
 
 def panelIds(self) -> list:
-    """The images selected in the Save window's list, in the list's order (drag to reorder)."""
+    """The images selected in the Save window's list, in the order they were clicked (feedback
+    2026-12-23: dragging in the list to reorder was hard to use).  Images selected together (Select
+    All, a session) follow in the list's order."""
     from .save_export import _item_id
-    lst = self.SaveWindow.SaveImgList
-    return [_item_id(lst.item(r)) for r in range(lst.count()) if lst.item(r).isSelected()]
+    sw = self.SaveWindow
+    lst = sw.SaveImgList
+    selected = [_item_id(lst.item(r)) for r in range(lst.count()) if lst.item(r).isSelected()]
+    order = [i for i in getattr(sw, "_panelOrder", []) if i in selected]
+    order += [i for i in selected if i not in order]
+    sw._panelOrder = order
+    return list(order)
+
+
+def panelLetter(k: int) -> str:
+    """a, b, ..., z, aa, ab, ... for the k-th panel (0-based)."""
+    s = ""
+    k += 1
+    while k:
+        k, r = divmod(k - 1, 26)
+        s = chr(ord("a") + r) + s
+    return s
+
+
+class _PanelLetterDelegate(qtw.QStyledItemDelegate):
+    """Draws each selected image's panel letter at the right of its row in the Save list."""
+
+    def __init__(self, app, parent=None):
+        super().__init__(parent)
+        self._app = app
+
+    def paint(self, painter, option, index):
+        super().paint(painter, option, index)
+        from .save_export import _item_id
+        lst = self._app.SaveWindow.SaveImgList
+        item = lst.item(index.row())
+        if item is None or not item.isSelected():
+            return
+        order = getattr(self._app.SaveWindow, "_panelOrder", [])
+        id = _item_id(item)
+        if id not in order:
+            return
+        painter.save()
+        font = painter.font()
+        font.setBold(True)
+        painter.setFont(font)
+        rect = option.rect.adjusted(0, 0, -8, 0)
+        painter.drawText(rect, int(qtc.Qt.AlignmentFlag.AlignRight | qtc.Qt.AlignmentFlag.AlignVCenter),
+                         f"({panelLetter(order.index(id))})")
+        painter.restore()
+
+
+def _panelOrderChanged(self) -> None:
+    from .save_export import _item_id
+    sw = self.SaveWindow
+    ids = panelIds(self)
+    names = {}
+    lst = sw.SaveImgList
+    for r in range(lst.count()):
+        names[_item_id(lst.item(r))] = lst.item(r).text()
+    text = ("Panel: " + ", ".join(f"({panelLetter(k)}) {names.get(i, i)}" for k, i in enumerate(ids))
+            if ids else "Panel: click images in the list in the order you want them")
+    sw.PanelOrderLabel.setText(text)
+    sw.PanelOrderLabel.setToolTip(text + "\n(the order the images were clicked in the list)")
+    lst.viewport().update()
 
 
 def _panelDialog(self) -> None:
@@ -373,17 +433,25 @@ def connectFigureExport(self) -> None:
     sw.PanelColumns.setRange(1, 12)
     sw.PanelColumns.setValue(lastPanel()["columns"])
     row.addWidget(sw.PanelColumns)
-    row.addStretch(1)
+    # the panel's order, in the row (a line of its own made the window taller than small screens)
+    sw.PanelOrderLabel = qtw.QLabel()
+    sw.PanelOrderLabel.setSizePolicy(qtw.QSizePolicy.Policy.Ignored, qtw.QSizePolicy.Policy.Preferred)
+    sw.PanelOrderLabel.setMinimumWidth(1)
+    row.addWidget(sw.PanelOrderLabel, 1)
     sw.SavePanelButton = qtw.QPushButton("Save Figure Panel…")
     sw.SavePanelButton.setToolTip("Tile the selected images into one figure, labelled a, b, c, ... in the "
-                                  "list's order (drag images in the list to reorder them)")
-    lst = sw.SaveImgList           # drag to reorder: a figure panel takes the images in the list's order
-    lst.setDragDropMode(qtw.QAbstractItemView.DragDropMode.InternalMove)
-    lst.setDefaultDropAction(qtc.Qt.DropAction.MoveAction)
-    lst.setToolTip("The images to save.  Drag an image to change the order of a figure panel.")
+                                  "order they were clicked in the list")
+    # a figure panel takes the images in the order they are clicked: each shows its letter in the list
+    lst = sw.SaveImgList
+    lst.setItemDelegate(_PanelLetterDelegate(self, lst))
+    lst.setToolTip("The images to save.  A figure panel takes them in the order you click them: each "
+                   "shows its panel letter; click one off and on again to move it to the end.")
     sw.SavePanelButton.clicked.connect(lambda *_: _panelDialog(self))
     row.addWidget(sw.SavePanelButton)
     grid.addLayout(row, 3, 0, 1, 2)
+    sw._panelOrder = []
+    lst.itemSelectionChanged.connect(lambda: _panelOrderChanged(self))
+    _panelOrderChanged(self)
 
     layout = sw.SaveImgTab.layout()
     layout.addWidget(box, layout.rowCount(), 0, 1, layout.columnCount())

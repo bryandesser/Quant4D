@@ -48,7 +48,10 @@ save:
 The choices are remembered.
 
 **Save Figure Panel…** tiles the images selected in the list into one figure
-(PNG, PDF, SVG or TIFF) with the number of **Panel columns** chosen, a/b/c
+(PNG, PDF, SVG or TIFF) in the order they were clicked: each selected image
+shows its panel letter in the list, and the line under the panel controls
+spells the order out (click an image off and on again to move it to the end).
+It uses the number of **Panel columns** chosen, a/b/c
 labels and the image names; when every image has the same scale the panel has
 one scale bar (on the last tile), otherwise each tile has its own.  The last
 panel is remembered.  In Python, ``callbacks.figure_export.savePanel(app, path,

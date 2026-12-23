@@ -17,7 +17,8 @@ Unreleased
   zoomed.  Mask shading follows annotations while they are dragged, and the
   virtual aperture's controls update it.  Closing an FFT removes its
   rectangle at once.  Save Figure Panel starts in the chosen format and
-  follows the Save list's order (drag to reorder).  The Save and Import windows
+  takes the images in the order they are clicked in the Save list (each shows
+  its panel letter).  The Save and Import windows
   open whole on the main window's screen.  Opening a session made on another
   import of the same file (another size or part) imports it again.  File >
   Open Session, Open Recent and Layouts work before any import.  No dead "?"

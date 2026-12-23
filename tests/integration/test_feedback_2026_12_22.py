@@ -182,26 +182,6 @@ def test_figure_panel_dialog_starts_in_the_chosen_format(loaded_app, qapp, monke
     assert saved == [str(tmp_path / "panel.pdf")]
 
 
-def test_figure_panel_follows_the_list_order(loaded_app, qapp):
-    import quant4d.callbacks.figure_export as fe
-    from conftest import set_mode
-    from quant4d.callbacks.save_export import _item_id
-    lst = loaded_app.SaveWindow.SaveImgList
-    assert lst.dragDropMode() == lst.DragDropMode.InternalMove
-    moved = _item_id(lst.item(lst.count() - 1))
-    lst.insertItem(0, lst.takeItem(lst.count() - 1))      # what a drag to the top does
-    lst.clearSelection()
-    lst.item(0).setSelected(True)
-    lst.item(1).setSelected(True)
-    try:
-        assert fe.panelIds(loaded_app) == [moved, _item_id(lst.item(1))]
-        set_mode(loaded_app, qapp, "CoMMod")              # the list is rebuilt: the order stays
-        set_mode(loaded_app, qapp, "AnnMod")
-        assert _item_id(lst.item(0)) == moved
-    finally:
-        lst.clearSelection()
-
-
 def test_tall_save_window_keeps_its_title_bar_on_screen(app, qapp):
     from quant4d.callbacks.window_manager import keepOnScreen
     sw = app.SaveWindow
@@ -846,3 +826,23 @@ def test_point_roi_stays_on_the_scan(loaded_app, qapp):
     assert tuple(roi.position) == (app.D.NFrX - 1, app.D.NFrY - 1)
     app.RealROIShape.setCurrentIndex(app.RealROIShape.findData("full"))
     qapp.processEvents()
+
+
+def test_panel_takes_the_images_in_click_order(loaded_app, qapp):
+    from quant4d.callbacks.figure_export import panelIds, panelLetter
+    sw = loaded_app.SaveWindow
+    lst = sw.SaveImgList
+    lst.clearSelection()
+    rows = [lst.item(r) for r in range(lst.count())]
+    assert len(rows) >= 3
+    ids = [(it.data(qtc.Qt.ItemDataRole.UserRole) or it.text()) for it in rows]
+    for r in (2, 0, 1):                          # clicked in this order
+        rows[r].setSelected(True)
+    qapp.processEvents()
+    assert panelIds(loaded_app) == [ids[2], ids[0], ids[1]]
+    assert sw.PanelOrderLabel.text().startswith(f"Panel: (a) {rows[2].text()}")
+    rows[2].setSelected(False)
+    rows[2].setSelected(True)                    # off and on: to the end
+    assert panelIds(loaded_app) == [ids[0], ids[1], ids[2]]
+    assert [panelLetter(k) for k in (0, 25, 26)] == ["a", "z", "aa"]
+    lst.clearSelection()
