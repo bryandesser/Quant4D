@@ -931,3 +931,43 @@ def test_file_roi_from_a_session_can_be_inverted(loaded_app, qapp):
     finally:
         w.RealROIShape.setCurrentIndex(w.RealROIShape.findData("full"))
         qapp.processEvents()
+
+
+@pytest.mark.parametrize("tool", ["profile", "fft", "measure", "stats"])
+def test_tool_window_home_and_delete(loaded_app, qapp, tool):
+    """Feedback 2026-12-23: Home shows the whole plot; Delete closes the window with its annotation."""
+    import quant4d.callbacks.fft_tools as ft
+    import quant4d.callbacks.measure_tools as mt
+    import quant4d.callbacks.profile_tools as pt
+    from PyQt5 import QtCore, QtTest
+    arm, attr = {"profile": (pt.armLineProfile, "lineTool"), "fft": (ft.armFFT, "fftTool"),
+                 "measure": (mt.armMeasure, mt.MeasureTool.attr),
+                 "stats": (mt.armRegionStats, mt.RegionStatsTool.attr)}[tool]
+    fig = loaded_app.Fig.Diffraction
+    before = len(fig.ax.lines) + len(fig.ax.patches)
+    assert arm(loaded_app, "Diffraction")
+    _mouse(fig, "button_press_event", (3.0, 4.0))
+    _mouse(fig, "motion_notify_event", (13.0, 12.0))
+    _mouse(fig, "button_release_event", (13.0, 12.0))
+    qapp.processEvents()
+    try:
+        win = getattr(fig, attr).window
+        win.activateWindow()
+        qapp.processEvents()
+        if tool in ("profile", "fft"):
+            whole = win.ax.get_xlim()
+            win.zoom.zoom(2.0)
+            assert win.ax.get_xlim() != whole
+            QtTest.QTest.keyClick(win.canvas, QtCore.Qt.Key.Key_Home)
+            assert win.ax.get_xlim() == pytest.approx(whole)
+            box = win.widthBox if tool == "profile" else win.binBox
+            box.setFocus()
+            QtTest.QTest.keyClick(box, QtCore.Qt.Key.Key_Delete)       # edits the number
+            assert getattr(fig, attr) is not None
+            win.canvas.setFocus()
+        QtTest.QTest.keyClick(win.canvas if hasattr(win, "canvas") else win.table, QtCore.Qt.Key.Key_Delete)
+        qapp.processEvents()
+        assert getattr(fig, attr) is None and not win.isVisible()
+        assert len(fig.ax.lines) + len(fig.ax.patches) == before
+    finally:
+        pt.closeTools(loaded_app)

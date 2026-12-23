@@ -43,6 +43,9 @@ class MeasureWindow(qtw.QWidget):
 
     def __init__(self, title: str):
         super().__init__(None, qtc.Qt.WindowType.Window)
+        from .shortcuts import closeOnCtrlW, toolKeys
+        closeOnCtrlW(self)
+        toolKeys(self)
         self.setWindowTitle(title)
         self.resize(360, 300)
         layout = qtw.QVBoxLayout(self)

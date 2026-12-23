@@ -95,7 +95,7 @@ class FFTWindow(qtw.QWidget):
 
     def __init__(self, title: str, can_calibrate: bool):
         super().__init__(None, qtc.Qt.WindowType.Window)
-        from .shortcuts import closeOnCtrlW
+        from .shortcuts import closeOnCtrlW, toolKeys
         closeOnCtrlW(self)
         self.setWindowTitle(title)
         self.resize(560, 620)
@@ -112,10 +112,14 @@ class FFTWindow(qtw.QWidget):
         self.image = self.ax.imshow(np.zeros((2, 2)), cmap="gray", vmin=0, vmax=1, interpolation="nearest")
         (self.marker,) = self.ax.plot([], [], "+", color="#ffd400", ms=12, mew=1.5)
         self.canvas = FigureCanvas(self.fig)
-        self.canvas.setToolTip("Wheel: zoom.  Drag: pan.  Double-click: whole FFT.")
+        self.canvas.setToolTip("Wheel: zoom.  Drag: pan.  Double-click or Home: whole FFT.")
         layout.addWidget(self.canvas, 1)
         from .plot_zoom import PlotZoom
         self.zoom = PlotZoom(self.ax, self.canvas)
+        # the plot takes the focus (at first, and when clicked), so Home and Delete are not a box's
+        self.canvas.setFocusPolicy(qtc.Qt.FocusPolicy.StrongFocus)
+        self.setFocusProxy(self.canvas)
+        toolKeys(self, self.zoom.reset)
 
         row = qtw.QHBoxLayout()
         self.modeBox = qtw.QComboBox()

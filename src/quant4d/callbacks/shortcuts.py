@@ -13,7 +13,7 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
-__all__ = ["OTHER_KEYS", "shortcutList", "showShortcuts", "connectShortcutsMenu", "closeOnCtrlW"]
+__all__ = ["OTHER_KEYS", "shortcutList", "showShortcuts", "connectShortcutsMenu", "closeOnCtrlW", "toolKeys"]
 
 
 def closeOnCtrlW(window: qtw.QWidget) -> qtw.QShortcut:
@@ -24,6 +24,21 @@ def closeOnCtrlW(window: qtw.QWidget) -> qtw.QShortcut:
     sc.activated.connect(window.close)
     window._closeShortcut = sc
     return sc
+
+
+def toolKeys(window: qtw.QWidget, reset=None) -> None:
+    """The keys of a tool window (line profile, FFT, Measure, Region Statistics; feedback
+    2026-12-23): Delete closes it, which takes its line or rectangle off the image too, and Home
+    calls *reset* (the whole plot again).  A number being edited keeps both keys for its text."""
+    keys = [(qtc.Qt.Key.Key_Delete, window.close)]
+    if reset is not None:
+        keys.append((qtc.Qt.Key.Key_Home, reset))
+    window._toolKeys = []
+    for key, what in keys:
+        sc = qtw.QShortcut(qtg.QKeySequence(key), window)
+        sc.setContext(qtc.Qt.ShortcutContext.WindowShortcut)
+        sc.activated.connect(lambda what=what: what())
+        window._toolKeys.append(sc)
 
 
 #: Keys that are not menu actions: (keys, what they do, where they work)
@@ -43,7 +58,10 @@ OTHER_KEYS: tuple[tuple[str, str, str], ...] = (
     ("Arrow keys", "Move the annotation last clicked one pixel (Shift: ten)", "Image windows"),
     ("Shift+rotate", "Turn a real-space ROI in 45° steps", "Real-space windows"),
     ("Esc", "Cancel drawing a polygon", "Diffraction and real-space windows"),
-    ("Esc", "Close the window", "Import Data, Export Data, line profile and FFT windows"),
+    ("Esc", "Close the window", "Import Data, Export Data and tool windows"),
+    ("Home", "Show the whole plot", "Line profile and FFT windows"),
+    ("Delete", "Close the window and remove its line or rectangle",
+     "Line profile, FFT, Measure and Region Statistics windows"),
 )
 
 

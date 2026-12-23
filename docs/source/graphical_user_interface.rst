@@ -201,8 +201,14 @@ box.  On macOS, Cmd takes the place of Ctrl.
      - Snap a line-profile end to 45° steps
      - Image windows with a line profile
    * - Esc
-     - Cancel drawing a polygon; close Import Data, Export Data, line profile and FFT windows
+     - Cancel drawing a polygon; close Import Data, Export Data and tool windows
      - Those windows
+   * - Home
+     - Show the whole plot
+     - Line profile and FFT windows
+   * - Delete
+     - Close the window and remove its line or rectangle from the image
+     - Line profile, FFT, Measure and Region Statistics windows
 
 **Theme.**  Settings > Theme > **Match System**, **Light** or **Dark**.
 Match System (the default) follows the operating system's light or dark mode
@@ -533,7 +539,7 @@ Controls, as in Digital Micrograph:
   lines giving the line's end points and width; the NumPy file is an N × 2
   array of distance and intensity, in the units on screen).
 - The arrow points in the direction of increasing profile distance. Click the
-  line and press **Delete**, or close the profile window, to remove it. Drawing
+  line and press **Delete**, or press Delete in (or close) the profile window, to remove it. Drawing
   a new line replaces the previous one on that image. The line turns with the image when the
   view is flipped or rotated (Settings > Windows).  The tool is not available
   on the line plot for a one-probe-position-wide real-space image. The arrow
@@ -580,7 +586,7 @@ What is shown:
   shown in 1/Å.  Untick **Calibrated** for cycles per pixel.  An image without
   a calibration is in cycles per pixel, and the window links to where the
   calibration is set (the scan step, or the diffraction scale).
-- The wheel zooms, a drag pans and a double-click shows the whole FFT again;
+- The wheel zooms, a drag pans and a double-click or **Home** shows the whole FFT again;
   the zoom is kept while the region moves.
 - Click in the FFT for the frequency, the spacing ``d = 1/|k|`` and the angle of
   that point (angle from the kx axis, measured towards ky, which points down

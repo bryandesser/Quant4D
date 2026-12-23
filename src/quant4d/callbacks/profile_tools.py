@@ -82,7 +82,7 @@ class ProfileWindow(qtw.QWidget):
 
     def __init__(self, title: str):
         super().__init__(None, qtc.Qt.WindowType.Window)
-        from .shortcuts import closeOnCtrlW
+        from .shortcuts import closeOnCtrlW, toolKeys
         closeOnCtrlW(self)
         self.setWindowTitle(title)
         self.resize(560, 400)
@@ -100,12 +100,13 @@ class ProfileWindow(qtw.QWidget):
         (self.curve,) = self.ax.plot([], [], color=_LINE, lw=1.2)
         self.canvas = FigureCanvas(self.fig)
         self.canvas.setToolTip("Wheel: zoom along the line.  Drag: pan.  Ctrl+drag: scale the axes "
-                               "(right / up: in).  Double-click: whole profile.")
+                               "(right / up: in).  Double-click or Home: whole profile.")
         # the window opens with the plot focused, so + / - change the width (not typed into the box)
         self.canvas.setFocusPolicy(qtc.Qt.FocusPolicy.StrongFocus)
         layout.addWidget(self.canvas, 1)
         from .plot_zoom import PlotZoom
         self.zoom = PlotZoom(self.ax, self.canvas, lock_y=True)
+        toolKeys(self, self.zoom.reset)
 
         row = qtw.QHBoxLayout()
         row.addWidget(qtw.QLabel("Width"))
