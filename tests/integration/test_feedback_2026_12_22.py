@@ -814,3 +814,35 @@ def test_ctrl_l_arms_the_line_profile(loaded_app, qapp):
 
 def test_metadata_notes_are_read_only(app):
     assert app.ImportWindow.ImpFileMetaNotes.isReadOnly()
+
+
+@pytest.mark.parametrize("shape", ["rectangle", "point"])
+def test_choosing_an_roi_selects_it_for_the_arrow_keys(loaded_app, qapp, shape):
+    from quant4d.annotationsClasses._keys import key_target
+    app = loaded_app
+    app.Fig.Real.show()
+    app.RealROIShape.setCurrentIndex(app.RealROIShape.findData(shape))
+    qapp.processEvents()
+    roi = app.A.RealROI["Real"]
+    assert key_target(app.Fig.Real.canvas) is roi
+    assert app.Fig.Real.selectedRealROI is None          # Delete waits for a press on it
+    app.RealROIShape.setCurrentIndex(app.RealROIShape.findData("full"))
+    qapp.processEvents()
+
+
+def test_point_roi_stays_on_the_scan(loaded_app, qapp):
+    app = loaded_app
+    app.RealROIShape.setCurrentIndex(app.RealROIShape.findData("point"))
+    qapp.processEvents()
+    roi = app.A.RealROI["Real"]
+    for _ in range(3):
+        roi.nudge(-10.0, -10.0)
+    qapp.processEvents()
+    assert tuple(roi.position) == (0.0, 0.0)
+    assert (app.FrameX.value(), app.FrameY.value()) == (0, 0)
+    for _ in range(5):
+        roi.nudge(100.0, 100.0)
+    qapp.processEvents()
+    assert tuple(roi.position) == (app.D.NFrX - 1, app.D.NFrY - 1)
+    app.RealROIShape.setCurrentIndex(app.RealROIShape.findData("full"))
+    qapp.processEvents()

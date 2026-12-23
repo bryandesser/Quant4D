@@ -40,6 +40,17 @@ class InteractivePoint(qtc.QObject):
         self.companions: Any = None
         self.isAxis = False     # a custom mask's centre axis (customDetectorCallbacks)
         self.snapToPixels = False   # moves land on whole pixels (the real-space point ROI: one frame)
+        self.bounds = None          # ((xmin, xmax), (ymin, ymax)): moves stay inside (the scan's frames)
+
+    def _placed(self, new) -> np.ndarray:
+        """*new* (x, y) as the point may take it: on whole pixels if it snaps, inside its bounds."""
+        new = np.asarray(new, float)
+        if self.snapToPixels:
+            new = np.round(new)
+        if self.bounds is not None:
+            (x0, x1), (y0, y1) = self.bounds
+            new = np.array([min(max(new[0], x0), x1), min(max(new[1], y0), y1)])
+        return new
 
     def disconnect(self):
         """Stop listening to the mouse.  A removed annotation that kept its handlers went on reacting
@@ -170,7 +181,7 @@ class InteractivePoint(qtc.QObject):
         dy = event.ydata - ypress
         centers = self.point.get_offsets()
         new = np.array([self.point.center[0] + dx, self.point.center[1] + dy])
-        centers[self.idx] = np.round(new) if self.snapToPixels else new
+        centers[self.idx] = self._placed(new)
 
         self.point.set_offsets(centers)
 
@@ -209,7 +220,7 @@ class InteractivePoint(qtc.QObject):
         that snaps to them)."""
         centers = np.asarray(self.point.get_offsets(), float).copy()
         new = centers[self.idx] + (dx, dy)
-        centers[self.idx] = np.round(new) if self.snapToPixels else new
+        centers[self.idx] = self._placed(new)
         self.point.set_offsets(centers)
         self.point.figure.canvas.draw_idle()
         self.positionChanged.emit()

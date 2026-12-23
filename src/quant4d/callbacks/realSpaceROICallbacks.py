@@ -194,6 +194,7 @@ def realSpaceROICallbacks(self):
                     )
                     roi.rightClick.connect(lambda event, _roi=roi: showROIMenu(self, _roi, event))
                     self.A.RealROI[img_id] = roi
+                    selectRealROI(self, img_id, roi)
 
                 moveRealROI()
 
@@ -249,6 +250,7 @@ def realSpaceROICallbacks(self):
                 )
                 roi = InteractivePoint(pt_artist)
                 roi.snapToPixels = True             # a point picks one frame: it sits on whole pixels
+                roi.bounds = ((0, self.D.NFrX - 1), (0, self.D.NFrY - 1))     # ... and on the scan
 
             elif typ == 'ellipse':
                 roi = InteractiveEllipse(
@@ -295,8 +297,12 @@ def realSpaceROICallbacks(self):
                 roi.rightClick.connect(lambda event, _roi=roi: showROIMenu(self, _roi, event))
 
             self.A.RealROI[img_id] = roi
+            if typ in ('point', 'ellipse', 'rectangle'):
+                selectRealROI(self, img_id, roi)
 
         moveRealROI()
+        if typ in ('point', 'ellipse', 'rectangle'):
+            focusRealROI(self)
 
     # ----------------------------------------------------------------------
 
@@ -570,6 +576,28 @@ def roiMenu(self, roi, event=None):
     delete.setToolTip("Remove this ROI from every real-space window (ROI shape: Full Image)")
     delete.triggered.connect(lambda *_: deleteRealROI(self))
     return menu
+
+
+def selectRealROI(self, img_id, roi) -> None:
+    """Make *roi* the one the arrow keys move in window *img_id*.  Delete still waits for a press on
+    it (a stray key must not remove an ROI just chosen)."""
+    from ..annotationsClasses._keys import set_key_target
+    set_key_target(self.Fig[img_id].canvas, roi)
+
+
+def focusRealROI(self) -> None:
+    """Bring the real-space window with the new ROI forward (the one chosen in Settings > Display, if
+    it is a real-space image, else the first one shown), so the arrow keys move the ROI at once
+    (feedback 2026-12-23)."""
+    rois = getattr(self.A, "RealROI", {})
+    shown = [i for i in rois if self.Fig[i].isVisible()]
+    if not shown:
+        return
+    chosen = self.SettingsWindow.DispImage.currentData()
+    target = self.Fig[chosen if chosen in shown else shown[0]]
+    target.raise_()
+    target.activateWindow()
+    target.canvas.setFocus(qtc.Qt.FocusReason.OtherFocusReason)
 
 
 def deleteRealROI(self) -> None:
