@@ -33,8 +33,9 @@ So the problem is a small fit around the click, and a general `imfindcircles` re
    a bright neighbour or one bright arc cannot decide the result.
 4. **Refine** centre and radius together to a fraction of a pixel, with the radius kept near the
    transmitted beam's.
-5. **Decide** whether a disk was found, by comparing the score with what background alone gives. If not,
-   leave the aperture where it was and say so.
+5. **Decide** whether a disk was found: divide the score by the noise measured in the same cut-out, and
+   accept it above a threshold (about 1.5 in the simulations). If it is lower, leave the aperture where
+   it was and say so.
 
 This replaces steps 1 to 5 of the first proposal (background removal, Hough votes over a radius
 range, peak picking). The lattice step is kept, as phase 4.
@@ -61,15 +62,16 @@ Further checks, with 60 to 80 trials each:
 
 - **Radius and click:** it tolerates an expected radius 20% too small or 35% too large (98% or more
   within 1 px), and clicks up to 1.2 radii off.
-- **Scale:** multiplying the values by 0.0001 to 1000 does not matter, so the mean pattern works as well
-  as the sum.
-- **Empty clicks:** on background alone the score stayed below about 0.35 in 95% of trials. Disks it could
-  centre reliably (98% or more within 1 px) scored 0.65 or higher in 95% of trials.
+- **Scale:** multiplying the values by 0.0001 to 1000 barely changes the centring, so the mean pattern
+  works as well as the sum. The raw score does change with scale, which is why step 5 divides it by the noise.
+- **Empty clicks:** on background alone the score divided by noise stayed below about 1.05 in 95% of trials,
+  at all three scales tried (0.0001, 1 and 1000). For the disks it could centre reliably (97% or more
+  within 1 px), 95% of trials scored above 1.59. The two are separate, but not by much.
 
 ### Known limits
 
 - **A much brighter neighbour that touches the disk.** With a neighbour 10x brighter exactly 2 radii away,
-  the result was 1.3 px off every time. At 1.6 radii (overlapping) 22% of trials missed. At 2.2 radii or
+  the result was about 1.3 px off, and never within 1 px. At 1.6 radii (overlapping) 22% of trials missed. At 2.2 radii or
   more, and for equally bright neighbours, it was fine.
 - **Faint disks on strong background.** At 50 electrons/px of background, a disk adding 20% was found in
   98% of trials, one adding 10% in 59%, and one adding 5% in 22%.
