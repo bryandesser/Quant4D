@@ -846,3 +846,26 @@ def test_panel_takes_the_images_in_click_order(loaded_app, qapp):
     assert panelIds(loaded_app) == [ids[0], ids[1], ids[2]]
     assert [panelLetter(k) for k in (0, 25, 26)] == ["a", "z", "aa"]
     lst.clearSelection()
+
+
+@pytest.mark.parametrize("radius_px, mpp, asked_mrad, expected_mrad", [
+    (12.5, 0.8, 0.3, 0.25),        # α = 10 mrad: a round step that divides it
+    (12.5, 0.8, 0.5, 0.5),         # asked for one that fits: kept
+    (12.5, 0.8, 0.1, 0.1),
+    (25.0, 1.0, 0.9, 1.0),         # α = 25 mrad
+    (10.0, 0.2, 0.25, 0.25),       # α = 2 mrad
+])
+def test_ring_step_prefers_a_round_step_dividing_alpha(radius_px, mpp, asked_mrad, expected_mrad):
+    from quant4d.callbacks.annularDetectorCallbacks import fitRingStep
+    width = fitRingStep(asked_mrad / mpp, radius_px, mpp)
+    assert width * mpp == pytest.approx(expected_mrad)
+    n = radius_px / width
+    assert n == pytest.approx(round(n))          # divides the beam's radius
+
+
+def test_ring_step_without_a_round_alpha_divides_the_radius():
+    from quant4d.callbacks.annularDetectorCallbacks import fitRingStep
+    width = fitRingStep(0.3 / 0.7371, 13.37, 0.7371)          # α = 9.855... mrad: no round step fits
+    n = 13.37 / width
+    assert n == pytest.approx(round(n))
+    assert fitRingStep(1.7, 10.0) == pytest.approx(10.0 / 6)  # uncalibrated: radius / n

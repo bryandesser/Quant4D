@@ -769,15 +769,32 @@ def removeScanDir(self) -> None:
             setattr(self.A, f"ScanDir{k}circ", None)
 
 
-def fitRingWidth(self, width_px: float) -> float:
-    """*width_px* made to divide the transmitted beam's radius: radius / n for the whole number n
-    nearest radius / width_px, so a ring edge falls exactly on the beam's edge and the annulus can
-    be set to α (feedback 2026-12-22).  Unchanged while there is no beam radius."""
-    radius = float(self.TBR.value())
-    width_px = float(width_px)
-    if radius <= 0 or width_px <= 0:
+ROUND_STEPS_MRAD = (0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5, 1.0, 2.0, 2.5, 5.0, 10.0)
+
+
+def fitRingStep(width_px: float, radius_px: float, mrad_per_px: float = 0.0) -> float:
+    """The annular ring width (pixels) for one asked for, made to divide the transmitted beam's
+    radius so a ring edge falls on the beam's edge and an annulus can be set to α exactly
+    (feedback 2026-12-22).  With a calibration, a round step in mrad (0.1, 0.25, 0.5, ...) that
+    divides α is preferred, the one nearest the step asked for within a factor of 2 (feedback
+    2026-12-23: α = 10 mrad and 0.3 asked: 0.25); otherwise radius / n for the whole number n
+    nearest radius / width_px.  Unchanged while there is no beam radius."""
+    width_px, radius_px, mrad_per_px = float(width_px), float(radius_px), float(mrad_per_px)
+    if radius_px <= 0 or width_px <= 0:
         return width_px
-    return radius / max(1, int(round(radius / width_px)))
+    if mrad_per_px > 0:
+        alpha, asked = radius_px * mrad_per_px, width_px * mrad_per_px
+        fits = [s for s in ROUND_STEPS_MRAD
+                if abs(alpha / s - round(alpha / s)) < 1e-6 * max(1.0, alpha / s) and 0.5 <= s / asked <= 2.0]
+        if fits:
+            best = min(fits, key=lambda s: (abs(np.log(s / asked)), -s))
+            return best / mrad_per_px
+    return radius_px / max(1, int(round(radius_px / width_px)))
+
+
+def fitRingWidth(self, width_px: float) -> float:
+    """:func:`fitRingStep` for this window's beam radius and calibration."""
+    return fitRingStep(width_px, float(self.TBR.value()), float(self.mradPx.value()))
 
 
 def annStepChanged(self) -> None:
