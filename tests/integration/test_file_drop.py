@@ -77,7 +77,7 @@ class TestDropOpensImport:
         assert iw.ImportDataButton.isEnabled()
 
     def test_drop_on_an_image_canvas(self, app, qapp, sample_hdf5_file):
-        canvas = [w for w in app.Fig.Dfrn.findChildren(qtw.QWidget) if "Canvas" in type(w).__name__][0]
+        canvas = [w for w in app.Fig.Diffraction.findChildren(qtw.QWidget) if "Canvas" in type(w).__name__][0]
         assert _drop(qapp, canvas, sample_hdf5_file)
         assert app.ImportWindow.ImpFilePath.text() == str(sample_hdf5_file)
 

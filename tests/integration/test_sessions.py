@@ -119,7 +119,7 @@ def test_layout_save_apply_delete(loaded_app, qapp, no_layouts):
     win = loaded_app
     fig = win.Fig.Real
     g = fig.geometry()
-    win.SettingsWindow.GroupDfrn.setChecked(False)
+    win.SettingsWindow.GroupDiffraction.setChecked(False)
     fig.setGeometry(g.x() + 40, g.y() + 30, g.width(), g.height())
     qapp.processEvents()
     want = fig.geometry()

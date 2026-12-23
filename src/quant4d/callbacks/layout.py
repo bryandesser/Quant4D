@@ -30,7 +30,7 @@ this module rather than by hand.
 
 Note that ``D.NPx`` is ``[NPxX, NPxY]`` (an ``(x, y)`` size vector, used for
 clipping UI coordinates) and is **not** a valid image shape.  Use
-:func:`dfrn_shape` instead.
+:func:`diffraction_shape` instead.
 """
 from __future__ import annotations
 
@@ -38,8 +38,8 @@ import numpy as np
 
 __all__ = [
     "real_shape",
-    "dfrn_shape",
-    "dfrn_grids",
+    "diffraction_shape",
+    "diffraction_grids",
     "pixel_grids",
     "as_4d",
     "check_layout",
@@ -52,12 +52,12 @@ def real_shape(D) -> tuple[int, int]:
     return int(D.NFrY), int(D.NFrX)
 
 
-def dfrn_shape(D) -> tuple[int, int]:
+def diffraction_shape(D) -> tuple[int, int]:
     """Shape of a diffraction-space image: ``(NPxY, NPxX)``."""
     return int(D.NPxY), int(D.NPxX)
 
 
-def dfrn_grids(D, origin=(0.0, 0.0)) -> tuple[np.ndarray, np.ndarray]:
+def diffraction_grids(D, origin=(0.0, 0.0)) -> tuple[np.ndarray, np.ndarray]:
     """Pixel coordinate grids for diffraction space.
 
     Parameters
@@ -75,14 +75,14 @@ def dfrn_grids(D, origin=(0.0, 0.0)) -> tuple[np.ndarray, np.ndarray]:
         ``xx.ravel()`` / ``yy.ravel()`` line up with the pixel axis of
         ``self.Data``.
     """
-    return pixel_grids(dfrn_shape(D), origin)
+    return pixel_grids(diffraction_shape(D), origin)
 
 
 def pixel_grids(shape, origin=(0.0, 0.0)) -> tuple[np.ndarray, np.ndarray]:
     """``(xx, yy)`` coordinate grids for an image of *shape* ``(ny, nx)``.
 
     ``xx[y, x] == x - origin[0]`` and ``yy[y, x] == y - origin[1]``; *origin* is
-    an ``(x, y)`` point.  This is the shape-only form of :func:`dfrn_grids`.
+    an ``(x, y)`` point.  This is the shape-only form of :func:`diffraction_grids`.
     """
     ny, nx = int(shape[0]), int(shape[1])
     yy, xx = np.mgrid[0:ny, 0:nx]
@@ -91,7 +91,7 @@ def pixel_grids(shape, origin=(0.0, 0.0)) -> tuple[np.ndarray, np.ndarray]:
 
 def check_layout(data, D) -> None:
     """Raise ``ValueError`` if *data* is not the ``(frame, pixel)`` array *D* describes."""
-    (nfy, nfx), (npy, npx) = real_shape(D), dfrn_shape(D)
+    (nfy, nfx), (npy, npx) = real_shape(D), diffraction_shape(D)
     expected = (nfy * nfx, npy * npx)
     if tuple(data.shape) != expected:
         raise ValueError(
@@ -103,7 +103,7 @@ def check_layout(data, D) -> None:
 def as_4d(data, D) -> np.ndarray:
     """View the flat ``(frame, pixel)`` array as ``(ry, rx, py, px)`` without copying."""
     check_layout(data, D)
-    return data.reshape(*real_shape(D), *dfrn_shape(D))
+    return data.reshape(*real_shape(D), *diffraction_shape(D))
 
 
 def ensure_c_contiguous(arr: np.ndarray) -> np.ndarray:

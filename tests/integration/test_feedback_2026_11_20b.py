@@ -60,7 +60,7 @@ class TestSwapDataset:
         qapp.processEvents()
         assert iw.ImpKeepP.isChecked()
         iw.ImportDataButton.click()
-        assert wait_until(qapp, lambda: w.Data is not None and w.Fig.Dfrn.Image is not None)
+        assert wait_until(qapp, lambda: w.Data is not None and w.Fig.Diffraction.Image is not None)
         qapp.processEvents()
         assert w.DetrMode.currentData() == "AnnMod"          # the mode it replaced
         assert w.TBX.value() == pytest.approx(10.0)          # alignment kept
@@ -120,8 +120,8 @@ def test_settings_minimum_height(app):
 def test_windows_tabs_alike(app):
     sw = app.SettingsWindow
     for a, b in (("DfScaleLabel", "RsStepLabel"), ("DfScale", "RsStep"), ("DfScaleUnits", "RsUnits"),
-                 ("ScaleBarDfrn", "ScaleBarReal")):
-        ga, gb = sw.DfrnWindowGrid, sw.RealWindowGrid
+                 ("ScaleBarDiffraction", "ScaleBarReal")):
+        ga, gb = sw.DiffractionWindowGrid, sw.RealWindowGrid
         pa = ga.getItemPosition(ga.indexOf(getattr(sw, a)))
         pb = gb.getItemPosition(gb.indexOf(getattr(sw, b)))
         assert pa == pb, (a, b)

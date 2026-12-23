@@ -5,7 +5,7 @@ from .window_manager import enableWindows
 from ..annotationsClasses.interactiveAnnulus import InteractiveAnnulus
 from ..annotationsClasses.interactivePoint import InteractivePoint
 import numpy as np
-from .layout import dfrn_shape, real_shape
+from .layout import diffraction_shape, real_shape
 from .signals import all_signals_blocked, signals_blocked  # noqa: E402
 from . import compute  # noqa: E402
 from .compute.backend import _TORCH_AVAILABLE  # noqa: E402,F401  (monkeypatched by tests)
@@ -103,7 +103,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         Existing artists are updated in place (the handle may be the one being dragged: replacing it
         would end the drag); only a change of the number of segments/rungs makes new lines.
         """
-        ax = self.Fig.Dfrn.ax
+        ax = self.Fig.Diffraction.ax
         ri_idx, ro_idx = self.AnnRi.value()
         ri_px = ri_idx * self.D.annWidth
         ro_px = ro_idx * self.D.annWidth
@@ -148,7 +148,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         if self.A.adf is not None:
             self.A.adf.companions = lambda: segArtists(self) if self.DetrMode.currentData() == "DPCMod" else []
 
-        refreshCanvas(self.Fig.Dfrn.canvas, self.A.adf, self.A.SegDetrP0)
+        refreshCanvas(self.Fig.Diffraction.canvas, self.A.adf, self.A.SegDetrP0)
 
     # ------------------------------------------------------------------
     # drawScanDir — scan-direction arrows on the diffraction pattern
@@ -163,7 +163,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         handle while it is dragged would end the drag, and the labels were added anew on every
         change, piling up on the pattern.
         """
-        ax = self.Fig.Dfrn.ax
+        ax = self.Fig.Diffraction.ax
         sd = self.ScanDir.value()      # scan rotation in degrees
         syf = 1 - 2 * self.ScanDirYFlip.isChecked()   # Y flip: +1 or -1
         b0 = np.asarray(self.B0, float)
@@ -197,7 +197,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
             elif not handle.dragging:
                 handle.point.set_offsets([tip])
 
-        refreshCanvas(self.Fig.Dfrn.canvas, self.A.ScanDirXcirc, self.A.ScanDirYcirc)
+        refreshCanvas(self.Fig.Diffraction.canvas, self.A.ScanDirXcirc, self.A.ScanDirYcirc)
 
     # ------------------------------------------------------------------
     # moveAnnDetr — live-update detectors when parameters change
@@ -362,7 +362,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
                 # 2D distance matrix is recalculated in integrateAnnular;
                 # here just recompute the real-space image from cached adfImages
                 mask_ann = compute.annular_mask(self.A.k, ri, ro)
-                self.Fig.DfrnMask.Image = mask_ann.astype(self.D.DataType)
+                self.Fig.DiffractionMask.Image = mask_ann.astype(self.D.DataType)
                 self.Fig.Real.Image = self.adfImages[
                     :, :, ri: ro + 1
                 ].sum(axis=2)
@@ -389,7 +389,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         r2 = self.AnnRi.value()[1] * self.D.annWidth
 
         if self.A.adf is None:
-            self.A.adf = InteractiveAnnulus(self.Fig.Dfrn.ax, c, r1, r2, color='r')
+            self.A.adf = InteractiveAnnulus(self.Fig.Diffraction.ax, c, r1, r2, color='r')
             self.A.adf.connect()
             self.A.adf.updateCircle.connect(lambda: moveAnnDetr())
 
@@ -407,7 +407,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         if isDiffToPrev(self, "B0", self.B0) or width_changed:
             # ring number of every pixel, (NPxY, NPxX), and the integral of
             # every ring for every probe position
-            self.A.k = compute.radial_index(dfrn_shape(self.D), self.B0, self.D.annWidth)
+            self.A.k = compute.radial_index(diffraction_shape(self.D), self.B0, self.D.annWidth)
             k = self.A.k
             self.adfImages = compute.ring_integrals(self.Data, k, self.D.GPU).reshape(
                 self.D.NFrY, self.D.NFrX, -1
@@ -631,7 +631,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         removeScanDir(self)
         enableAnnUI()
         plotAllPatterns()
-        axisDirectionCallbacks(self, ("Dfrn",))
+        axisDirectionCallbacks(self, ("Diffraction",))
 
     # ------------------------------------------------------------------
     # plotAllPatterns — refresh visible image windows
@@ -696,7 +696,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
               | self.UpdateImages):
             moveAnnDetr()
             if self.sender() in (self.ScanDir, self.ScanDir_NF, self.ScanDirYFlip):
-                axisDirectionCallbacks(self, ("Dfrn",))     # scan-direction arrows
+                axisDirectionCallbacks(self, ("Diffraction",))     # scan-direction arrows
         case self.AutoCurl:
             autoCurl()
         case self.AnnStep:      # new ring width: integrate again, the detector keeps its size
@@ -710,7 +710,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
             removeScanDir(self)
             if self.ScanDirUnlock.isChecked():
                 drawScanDir()
-            axisDirectionCallbacks(self, ("Dfrn",))     # scan arrows hide while aligning
+            axisDirectionCallbacks(self, ("Diffraction",))     # scan arrows hide while aligning
 
 
 # ------------------------------------------------------------------

@@ -105,13 +105,13 @@ def test_annotations_visible_without_a_click(loaded_app, qapp):
     beam was invisible after import until it was clicked."""
     w = loaded_app
     set_mode(w, qapp, "AlignMod")
-    assert _drawn(qapp, w.Fig.Dfrn, w.A.tb), "transmitted beam not drawn"
+    assert _drawn(qapp, w.Fig.Diffraction, w.A.tb), "transmitted beam not drawn"
     set_mode(w, qapp, "AnnMod")
     w.AnnRi.setValue((1, 6))
     qapp.processEvents()
-    assert _drawn(qapp, w.Fig.Dfrn, w.A.adf), "annular detector not drawn"
+    assert _drawn(qapp, w.Fig.Diffraction, w.A.adf), "annular detector not drawn"
     set_mode(w, qapp, "VrApMod")
-    assert _drawn(qapp, w.Fig.Dfrn, w.A.VrAp), "virtual aperture not drawn"
+    assert _drawn(qapp, w.Fig.Diffraction, w.A.VrAp), "virtual aperture not drawn"
     set_mode(w, qapp, "AnnMod")
     for shape in ("ellipse", "rectangle", "point"):
         w.RealROIShape.setCurrentIndex(w.RealROIShape.findData(shape))
@@ -138,7 +138,7 @@ def test_custom_polygon_is_editable_and_rotatable(loaded_app, qapp):
     try:
         cmask = list(w.A.Custom.values())[-1]
         h = cmask.handles[0]
-        fig = w.Fig.Dfrn
+        fig = w.Fig.Diffraction
         assert not [a for a in selector.artists if a in fig.ax.get_children()], "drawing tool's outline left behind"
         canvas = fig.canvas
         canvas.draw()

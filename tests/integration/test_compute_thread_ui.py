@@ -138,7 +138,7 @@ def test_roi_pattern_on_the_thread(loaded_app, qapp, qtbot, threaded_compute):
     win.FrameY.setValue(2)
     _idle(win, qtbot)
     frame = 2 * win.D.NFrX + 1
-    np.testing.assert_allclose(np.ravel(win.Fig.Dfrn.Image), win.Data[frame], rtol=1e-6)
+    np.testing.assert_allclose(np.ravel(win.Fig.Diffraction.Image), win.Data[frame], rtol=1e-6)
     win.RealROIShape.setCurrentIndex(win.RealROIShape.findData("full"))
     qapp.processEvents()
     _idle(win, qtbot)

@@ -39,7 +39,7 @@ from ..annotationsClasses.interactiveEllipse import InteractiveEllipse
 from ..annotationsClasses.interactivePoint import InteractivePoint
 from .signals import all_signals_blocked, signals_blocked  # noqa: E402
 from . import compute  # noqa: E402
-from .layout import dfrn_shape  # noqa: E402
+from .layout import diffraction_shape  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -422,11 +422,11 @@ def realSpaceROICallbacks(self):
         # --- Diffraction pattern of the selected frames (Pattern dropdown: sum, mean, max, …) ----
         # on the compute thread: a fast drag skips to the latest region; drawn when it is done
         def show(pattern):
-            self.Fig.Dfrn.Image = pattern
-            plotImage(self, "Dfrn")
+            self.Fig.Diffraction.Image = pattern
+            plotImage(self, "Diffraction")
 
         self.computeThread.submit("pattern", patternJob(self, mask_real), show)
-        plotAllPatterns(self, skip=("Dfrn",))       # the pattern is drawn by show()
+        plotAllPatterns(self, skip=("Diffraction",))       # the pattern is drawn by show()
 
         from .realspace_roi_edit import refresh as _refreshNumbers  # noqa: E402
         _refreshNumbers(self)                       # the ROI's numbers in the row and the flap
@@ -501,7 +501,7 @@ def connectPatternCombine(self) -> None:
     window's toolbar; called once from ``slotsSignals``.  Default: mean (Bryan, 2026-11-18;
     MATLAB's default is sum)."""
     combo = qtw.QComboBox()
-    combo.setObjectName("DfrnCombine")
+    combo.setObjectName("DiffractionCombine")
     for mode in compute.COMBINE_MODES:
         combo.addItem(mode, mode)
     combo.setCurrentIndex(combo.findData(DEFAULT_COMBINE))
@@ -510,9 +510,9 @@ def connectPatternCombine(self) -> None:
                      "significantly slower when interacting with a real-space ROI!")
     # first in the diffraction window's toolbar: navigation buttons overflow before it does, and the
     # readout only takes the width left over, so the dropdown stays visible (it once went behind ">>")
-    self.Fig.Dfrn.toolbar.addControl(combo)
-    self.Fig.Dfrn.toolbar.controlsOnly()        # no navigation buttons or readout (feedback 2026-12-22)
-    self.DfrnCombine = combo
+    self.Fig.Diffraction.toolbar.addControl(combo)
+    self.Fig.Diffraction.toolbar.controlsOnly()        # no navigation buttons or readout (feedback 2026-12-22)
+    self.DiffractionCombine = combo
     combo.currentIndexChanged.connect(lambda *_: realSpaceROICallbacks(self))
 
 
@@ -655,8 +655,8 @@ def showROIMenu(self, roi, event) -> None:
 def patternJob(self, weights):
     """A calculation (no arguments, safe on the compute thread) of the diffraction image for
     real-space *weights*, combined as the "Pattern" dropdown says now."""
-    mode = self.DfrnCombine.currentData() if hasattr(self, "DfrnCombine") else DEFAULT_COMBINE
-    data, device, shape = self.Data, self.D.GPU, dfrn_shape(self.D)
+    mode = self.DiffractionCombine.currentData() if hasattr(self, "DiffractionCombine") else DEFAULT_COMBINE
+    data, device, shape = self.Data, self.D.GPU, diffraction_shape(self.D)
     w = np.array(weights, dtype=float, copy=True).ravel()
     if w.size == data.shape[0] and w.all() and (w == 1).all():
         # the whole scan (Alignment mode, the "full" ROI): computed once per dataset and mode
@@ -671,7 +671,7 @@ def patternJob(self, weights):
 def diffractionPattern(self, weights):
     """The diffraction image for real-space *weights*, combined as the "Pattern" dropdown says (now)."""
     job = patternJob(self, weights)
-    mode = self.DfrnCombine.currentData() if hasattr(self, "DfrnCombine") else DEFAULT_COMBINE
+    mode = self.DiffractionCombine.currentData() if hasattr(self, "DiffractionCombine") else DEFAULT_COMBINE
     if mode not in ("max", "std"):
         return job()
     # per-pixel max/std read every selected frame: show that the app is busy meanwhile
@@ -690,7 +690,7 @@ def setPatternModesFor(self, single_frame: bool) -> None:
     """A point ROI (one frame): mean, max and min would only repeat the frame and std is all zeros, so they
     are greyed out and the pattern shows the frame itself (sum; sqrt, ln and log10 of it stay).  The
     choice made before is restored when the ROI covers several frames again."""
-    combo = getattr(self, "DfrnCombine", None)
+    combo = getattr(self, "DiffractionCombine", None)
     if combo is None:
         return
     for mode in SINGLE_FRAME_OFF:

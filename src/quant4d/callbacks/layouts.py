@@ -46,7 +46,7 @@ def layoutNames() -> list[str]:
 def captureLayout(self) -> dict:
     from .state import capture_windows
     groups = getattr(self, "windowGroups", {}) or {}
-    return dict(windows=capture_windows(self), grouped={s: s in groups for s in ("Dfrn", "Real")})
+    return dict(windows=capture_windows(self), grouped={s: s in groups for s in ("Diffraction", "Real")})
 
 
 def saveLayout(self, name: str) -> str:
@@ -80,7 +80,7 @@ def applyLayout(self, name: str) -> bool:
     if not layout:
         return False
     sw = self.SettingsWindow
-    for space, box in (("Dfrn", sw.GroupDfrn), ("Real", sw.GroupReal)):
+    for space, box in (("Diffraction", sw.GroupDiffraction), ("Real", sw.GroupReal)):
         want = bool((layout.get("grouped") or {}).get(space, False))
         if box.isChecked() != want:
             box.setChecked(want)               # groups or floats the windows (window_groups)

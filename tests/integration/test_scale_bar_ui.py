@@ -5,7 +5,7 @@ import pytest
 from conftest import DET_X, DET_Y, SCAN_X, SCAN_Y, set_mode
 
 REAL_IDS = ["Real", "RealMask"]
-DFRN_IDS = ["Dfrn", "DfrnMask"]
+DIFFRACTION_IDS = ["Diffraction", "DiffractionMask"]
 
 
 def _label(win, qapp, id):
@@ -21,7 +21,7 @@ def annular(loaded_app, qapp):
     saved = (sw.RsStep.value(), sw.RsUnits.currentIndex(), sw.DCUnit.currentIndex())
     yield loaded_app
     sw.ScaleBarReal.setChecked(True)
-    sw.ScaleBarDfrn.setChecked(True)
+    sw.ScaleBarDiffraction.setChecked(True)
     sw.RsUnits.setCurrentIndex(saved[1])
     sw.RsStep.setValue(saved[0])
     sw.DCUnit.setCurrentIndex(saved[2])
@@ -29,7 +29,7 @@ def annular(loaded_app, qapp):
 
 
 def test_toggles_on_by_default(app):
-    assert app.SettingsWindow.ScaleBarReal.isChecked() and app.SettingsWindow.ScaleBarDfrn.isChecked()
+    assert app.SettingsWindow.ScaleBarReal.isChecked() and app.SettingsWindow.ScaleBarDiffraction.isChecked()
 
 
 def test_real_space_in_pixels_until_calibrated(annular, qapp):
@@ -50,7 +50,7 @@ def test_real_toggle(annular, qapp):
     sw.ScaleBarReal.setChecked(False)
     qapp.processEvents()
     assert all(_label(w, qapp, id) == "" for id in REAL_IDS)
-    assert _label(w, qapp, "Dfrn") != ""                # diffraction keeps its own
+    assert _label(w, qapp, "Diffraction") != ""                # diffraction keeps its own
     sw.ScaleBarReal.setChecked(True)
     qapp.processEvents()
     assert all(_label(w, qapp, id) != "" for id in REAL_IDS)
@@ -61,19 +61,19 @@ def test_diffraction_in_mrad_or_pixels(annular, qapp):
     assert w.P.TransBeamInit
     sw.DCUnit.setCurrentIndex(sw.DCUnit.findData("mrad"))
     qapp.processEvents()
-    for id in DFRN_IDS:
+    for id in DIFFRACTION_IDS:
         assert _label(w, qapp, id).endswith(" mrad"), id
     sw.DCUnit.setCurrentIndex(sw.DCUnit.findData("px"))
     qapp.processEvents()
-    for id in DFRN_IDS:
+    for id in DIFFRACTION_IDS:
         assert _label(w, qapp, id).endswith(" px"), id
 
 
 def test_diffraction_toggle(annular, qapp):
     w, sw = annular, annular.SettingsWindow
-    sw.ScaleBarDfrn.setChecked(False)
+    sw.ScaleBarDiffraction.setChecked(False)
     qapp.processEvents()
-    assert all(_label(w, qapp, id) == "" for id in DFRN_IDS)
+    assert all(_label(w, qapp, id) == "" for id in DIFFRACTION_IDS)
     assert _label(w, qapp, "Real") != ""
 
 
@@ -82,10 +82,10 @@ def test_bar_length_matches_the_scale(annular, qapp):
     w, sw = annular, annular.SettingsWindow
     sw.DCUnit.setCurrentIndex(sw.DCUnit.findData("mrad"))
     qapp.processEvents()
-    bar = w.Fig.Dfrn.scaleBar
-    label = _label(w, qapp, "Dfrn")
+    bar = w.Fig.Diffraction.scaleBar
+    label = _label(w, qapp, "Diffraction")
     value = float(label.split()[0])
-    ax = w.Fig.Dfrn.ax
+    ax = w.Fig.Diffraction.ax
     p0, p1 = ax.transData.transform([(0, 0), (1, 0)])
     assert bar.length_px == pytest.approx(value / w.mradPx.value() * np.hypot(*(p1 - p0)), rel=1e-6)
 
@@ -141,7 +141,7 @@ def test_dm_calibration_fills_scan_step_and_voltage(app, qapp, tmp_path, synthet
     assert "Accelerating voltage: 200 kV" in notes
     iw.ImportDataButton.click()
     from conftest import wait_until
-    assert wait_until(qapp, lambda: app.Data is not None and app.Fig.Dfrn.Image is not None)
+    assert wait_until(qapp, lambda: app.Data is not None and app.Fig.Diffraction.Image is not None)
     qapp.processEvents()
     assert (app.D.ScanStep, app.D.ScanUnits) == (pytest.approx(0.023), "nm")
     assert _label(app, qapp, "Real").split()[1] in ("pm", "nm")

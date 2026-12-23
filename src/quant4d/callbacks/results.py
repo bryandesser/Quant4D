@@ -120,7 +120,7 @@ def _id(self, key: str) -> str:
 
 def image(self, key: str = "Real") -> np.ndarray:
     """A copy of an image as computed (before display brightness/contrast), by id or window name,
-    e.g. ``"Real"``, ``"Dfrn"``, ``"iCoM"``, ``"CoMX"``.  Real-space images are (Rx, Ry),
+    e.g. ``"Real"``, ``"Diffraction"``, ``"iCoM"``, ``"CoMX"``.  Real-space images are (Rx, Ry),
     diffraction images (Qx, Qy)."""
     _need_data(self)
     id = _id(self, key)
@@ -140,7 +140,7 @@ def mask(self, key: Optional[str] = None) -> np.ndarray:
     """
     _need_data(self)
     if key is None or str(key).lower() == "detector":
-        out = self.Fig.DfrnMask.Image
+        out = self.Fig.DiffractionMask.Image
     elif str(key).lower() == "roi":
         out = self.Fig.RealMask.Image
     else:

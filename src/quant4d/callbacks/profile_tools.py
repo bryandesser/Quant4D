@@ -67,9 +67,9 @@ def toolImage(self, id) -> Optional[np.ndarray]:
 
 def axisScale(self, id) -> tuple[float, str]:
     """``(pixel size, units)`` of window *id*'s image: the scale bar's, ``(1.0, "px")`` when not calibrated."""
-    from .scale_bar import dfrnScale, realScale
+    from .scale_bar import diffractionScale, realScale
     fig = self.Fig[id]
-    scale = dfrnScale(self) if fig.space == "Dfrn" else realScale(self)
+    scale = diffractionScale(self) if fig.space == "Diffraction" else realScale(self)
     return scale if scale is not None else (1.0, "px")
 
 

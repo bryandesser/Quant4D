@@ -154,15 +154,15 @@ def test_statistics_of_an_all_nan_image(loaded_app, qapp):
     w = loaded_app
     set_mode(w, qapp, "AnnMod")
     sw = w.SettingsWindow
-    sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
-    saved = w.Fig.Dfrn.Image
+    sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
+    saved = w.Fig.Diffraction.Image
     try:
-        w.Fig.Dfrn.Image = np.full_like(np.asarray(saved, float), np.nan)
-        plotImage(w, "Dfrn")
+        w.Fig.Diffraction.Image = np.full_like(np.asarray(saved, float), np.nan)
+        plotImage(w, "Diffraction")
         assert "All NaN/Inf" in sw.ImStatsNotes.toPlainText()
     finally:
-        w.Fig.Dfrn.Image = saved
-        plotImage(w, "Dfrn")
+        w.Fig.Diffraction.Image = saved
+        plotImage(w, "Diffraction")
 
 
 def test_swap_byte_order_and_back(loaded_app, qapp, monkeypatch):
@@ -194,7 +194,7 @@ def test_settings_wait_for_a_previewed_frame(app, qapp, sample_raw_file):
     qapp.processEvents()
     assert not app.SettingsWindow.isVisible(), "an invalid path shows nothing yet"
     open_for_preview(app, qapp, sample_raw_file)
-    assert app.DfrnDetrTabGroup.isVisible() and not app.SettingsWindow.isVisible(), \
+    assert app.DiffractionDetrTabGroup.isVisible() and not app.SettingsWindow.isVisible(), \
         "a valid file shows the preview panel; the display settings wait for a frame"
     app.PvTL.click()
     qapp.processEvents()
@@ -212,7 +212,7 @@ def test_no_preview_button(app):
 def test_mask_window_opens_below_its_image(loaded_app, qapp):
     w = loaded_app
     set_mode(w, qapp, "AnnMod")
-    for space in ("Dfrn", "Real"):
+    for space in ("Diffraction", "Real"):
         image, mask = w.Fig[space], w.Fig[space + "Mask"]
         mask.hide()
         image.show()
@@ -260,7 +260,7 @@ def test_bandpass_only_in_com_and_dpc(loaded_app, qapp):
 @pytest.fixture()
 def grouped(loaded_app, qapp):
     yield loaded_app
-    for box in (loaded_app.SettingsWindow.GroupDfrn, loaded_app.SettingsWindow.GroupReal):
+    for box in (loaded_app.SettingsWindow.GroupDiffraction, loaded_app.SettingsWindow.GroupReal):
         box.setChecked(False)
     qapp.processEvents()
 
@@ -268,19 +268,19 @@ def grouped(loaded_app, qapp):
 def test_grouping_keeps_order_size_and_screen(grouped, qapp):
     w = grouped
     set_mode(w, qapp, "CustMod")
-    w.Fig.DfrnMask.show()
-    dfrn = w.Fig.Dfrn
-    dfrn.show()
-    dfrn.setImageSize(200, 200)
-    top = dfrn.screen().availableGeometry().top()
-    dfrn.setGeometry(dfrn.geometry().translated(0, top - dfrn.frameGeometry().top()))   # title bar at the top
+    w.Fig.DiffractionMask.show()
+    diffraction = w.Fig.Diffraction
+    diffraction.show()
+    diffraction.setImageSize(200, 200)
+    top = diffraction.screen().availableGeometry().top()
+    diffraction.setGeometry(diffraction.geometry().translated(0, top - diffraction.frameGeometry().top()))   # title bar at the top
     qapp.processEvents()
-    image = dfrn.imageSize()
-    w.SettingsWindow.GroupDfrn.setChecked(True)
+    image = diffraction.imageSize()
+    w.SettingsWindow.GroupDiffraction.setChecked(True)
     qapp.processEvents()
-    g = w.windowGroups["Dfrn"]
+    g = w.windowGroups["Diffraction"]
     assert [g.tabs.tabText(i) for i in range(g.tabs.count())][:2] == ["Diffraction", "Diffraction Mask"]
-    assert dfrn.canvas.size() == image, "the image area keeps its size (no black bars)"
+    assert diffraction.canvas.size() == image, "the image area keeps its size (no black bars)"
     assert g.frameGeometry().top() >= g.screen().availableGeometry().top(), "the title bar stays on screen"
     set_mode(w, qapp, "CoMMod")
     w.SettingsWindow.GroupReal.setChecked(True)
@@ -315,13 +315,13 @@ def test_right_click_resets_the_view(loaded_app, qapp, monkeypatch):
     from quant4d.callbacks import view_zoom
     w = loaded_app
     set_mode(w, qapp, "AnnMod")
-    fig = w.Fig.Dfrn
+    fig = w.Fig.Diffraction
     full = (fig.ax.get_xlim(), fig.ax.get_ylim())
-    view_zoom.zoomView(w, "Dfrn", 0.5)
+    view_zoom.zoomView(w, "Diffraction", 0.5)
     assert fig.ax.get_xlim() != full[0]
     shown = []
     monkeypatch.setattr(qtw.QMenu, "popup", lambda self, *a: shown.append(self))
-    view_zoom.imageMenu(w, "Dfrn", fig.canvas.rect().center())
+    view_zoom.imageMenu(w, "Diffraction", fig.canvas.rect().center())
     assert shown
     texts = [a.text() for a in shown[0].actions() if a.text()]
     assert texts[0] == "Reset View" and texts[1:] == ["Line Profile", "FFT of Region", "Measure", "Region Statistics"]
@@ -330,7 +330,7 @@ def test_right_click_resets_the_view(loaded_app, qapp, monkeypatch):
 
 
 @pytest.mark.parametrize("mode", ["CoMMod", "CustMod", "VrApMod"])
-@pytest.mark.parametrize("action", ["actionSwapRealXY", "actionSwapDfrnXY"])
+@pytest.mark.parametrize("action", ["actionSwapRealXY", "actionSwapDiffractionXY"])
 def test_swap_xy_keeps_the_mode(loaded_app, qapp, mode, action):
     w = loaded_app
     set_mode(w, qapp, mode)
@@ -338,9 +338,9 @@ def test_swap_xy_keeps_the_mode(loaded_app, qapp, mode, action):
         getattr(w, action).trigger()
         qapp.processEvents()
         # a non-square detector swapped: Alignment, as after a fresh import (feedback 2026-12-22)
-        assert w.DetrMode.currentData() == ("AlignMod" if action == "actionSwapDfrnXY" else mode)
-        real, dfrn = (w.D.NFrY, w.D.NFrX), (w.D.NPxY, w.D.NPxX)
-        for id, shape in (("Real", real), ("RealMask", real), ("Dfrn", dfrn), ("DfrnMask", dfrn)):
+        assert w.DetrMode.currentData() == ("AlignMod" if action == "actionSwapDiffractionXY" else mode)
+        real, diffraction = (w.D.NFrY, w.D.NFrX), (w.D.NPxY, w.D.NPxX)
+        for id, shape in (("Real", real), ("RealMask", real), ("Diffraction", diffraction), ("DiffractionMask", diffraction)):
             assert w.Fig[id].Image.shape[:2] == shape, f"{id} not recomputed"
     finally:
         getattr(w, action).trigger()                # back to the shared dataset's orientation
@@ -388,7 +388,7 @@ def test_axis_drag_leaves_no_phantom(custom, qapp):
     custom.CDAxis.clicked.emit(True)
     qapp.processEvents()
     axis = next(h for h in cmask.handles if getattr(h, "isAxis", False))
-    canvas, ax = custom.Fig.Dfrn.canvas, custom.Fig.Dfrn.ax
+    canvas, ax = custom.Fig.Diffraction.canvas, custom.Fig.Diffraction.ax
     canvas.draw()
     x, y = ax.transData.transform(axis.point.get_offsets()[0])
     canvas.callbacks.process("button_press_event", MouseEvent("button_press_event", canvas, x, y, button=1))
@@ -415,12 +415,12 @@ def test_export_region_boxes(loaded_app, qapp):
         assert not getattr(w, "exportROIs", {})
         sv.ExpPxPart.setChecked(True)
         qapp.processEvents()
-        assert "Dfrn" in w.exportROIs and "Real" not in w.exportROIs
+        assert "Diffraction" in w.exportROIs and "Real" not in w.exportROIs
         sv.ExpFrPart.setChecked(True)
         sv.EPxX1.setValue(2)
         sv.ENPxX.setValue(6)
         qapp.processEvents()
-        box = w.exportROIs["Dfrn"]
+        box = w.exportROIs["Diffraction"]
         assert box.center[0] - box.size[0] / 2 == pytest.approx(1.5) and box.size[0] == pytest.approx(6)
         assert "Real" in w.exportROIs and not box.rotatable
         box.center = box.center + [3, 0]
@@ -472,7 +472,7 @@ def test_com_controls_off_at_startup(app):
 def test_point_roi_offers_sum_not_mean_or_max(loaded_app, qapp):
     w = loaded_app
     set_mode(w, qapp, "AnnMod")
-    combo = w.DfrnCombine
+    combo = w.DiffractionCombine
     combo.setCurrentIndex(combo.findData("mean"))
     enabled = lambda mode: combo.model().item(combo.findData(mode)).isEnabled()     # noqa: E731
     try:
@@ -498,12 +498,12 @@ def test_show_all_windows_only_shows_the_modes_windows(loaded_app, qapp):
     try:
         w.actionShow_All_Windows.trigger()
         qapp.processEvents()
-        for id in ("Dfrn", "DfrnMask", "Real", "RealMask"):
+        for id in ("Diffraction", "DiffractionMask", "Real", "RealMask"):
             assert w.Fig[id].isVisible(), id
         for id in ("iCoM", "CoMX", "ColorWheel", "Preview"):
             assert not w.Fig[id].isVisible(), id
     finally:
-        for id in ("DfrnMask", "RealMask"):
+        for id in ("DiffractionMask", "RealMask"):
             w.Fig[id].hide()
 
 
@@ -518,7 +518,7 @@ def test_double_click_axis_recentres(custom, qapp):
     axis = next(h for h in cmask.handles if getattr(h, "isAxis", False))
     cdc._onAxisMoved(custom, cmask, axis, new=np.asarray(custom.B0, float) + [2, 1])
     assert not np.allclose(cdc._axis(custom, cmask), custom.B0)
-    canvas, ax = custom.Fig.Dfrn.canvas, custom.Fig.Dfrn.ax
+    canvas, ax = custom.Fig.Diffraction.canvas, custom.Fig.Diffraction.ax
     canvas.draw()
     x, y = ax.transData.transform(axis.point.get_offsets()[0])
     canvas.callbacks.process("button_press_event", MouseEvent("button_press_event", canvas, x, y, button=1, dblclick=True))
@@ -545,7 +545,7 @@ def test_grid_basis_apertures_share_the_radius(custom, qapp, kind):
     getattr(custom, kind).click()
     qapp.processEvents()
     cmask = list(custom.A.Custom.values())[-1]
-    canvas, ax = custom.Fig.Dfrn.canvas, custom.Fig.Dfrn.ax
+    canvas, ax = custom.Fig.Diffraction.canvas, custom.Fig.Diffraction.ax
     (x0, x1), (y1, y0) = ax.get_xlim(), ax.get_ylim()
 
     def inside(h):

@@ -8,9 +8,9 @@ import numpy as np
 import pandas as pd
 
 # set out all image name, id, space, and type information
-DfrnID = ['Dfrn', 'DfrnMask']
+DiffractionID = ['Diffraction', 'DiffractionMask']
 RealID = ['iCoM', 'dCoM', 'CoMY', 'CoMX', 'CoMMag', 'CoMPh', 'CoMPhMag', 'RealMask', 'Real', 'Preview', 'ColorWheel']
-ImgID = DfrnID + RealID
+ImgID = DiffractionID + RealID
 
 diffNames = ['Diffraction', 'Diffraction Mask']
 realNames = [
@@ -28,8 +28,8 @@ realNames = [
 ImgName = diffNames + realNames
 
 ImgSpace = [
-    'Dfrn',
-    'Dfrn',
+    'Diffraction',
+    'Diffraction',
     'Real',
     'Real',
     'Real',
@@ -190,7 +190,7 @@ class P:
     DfCtr: Any = field(default_factory=list)       # (x, y) centre of the diffraction image
     RsCtr: Any = field(default_factory=list)       # (x, y) centre of the real-space image
     VrApXY: Any = field(default_factory=list)      # (x, y) virtual aperture centre
-    DfrnAxLim: Any = field(default_factory=list)
+    DiffractionAxLim: Any = field(default_factory=list)
     RealAxLim: Any = field(default_factory=list)
     TransBeamInit: int = 0
     RMax: float = 0                 # pixels from the beam centre to the farthest pattern corner
@@ -306,8 +306,8 @@ class G:
     ImgID: list = field(default_factory=lambda: list(ImgID))        # ID/fieldnames under `self.Fig` `self.ImageAx` etc
     ImgName: list = field(default_factory=lambda: list(ImgName))    # Names/Titles
     ImgType: list = field(default_factory=lambda: list(ImgType))    # Types ("Primary", "CoM" related, "Mask", "Test")
-    ImgSpace: list = field(default_factory=lambda: list(ImgSpace))  # Spaces ("Real"/"Dfrn")
-    DfrnID: list = field(default_factory=lambda: list(DfrnID))
+    ImgSpace: list = field(default_factory=lambda: list(ImgSpace))  # Spaces ("Real"/"Diffraction")
+    DiffractionID: list = field(default_factory=lambda: list(DiffractionID))
     RealID: list = field(default_factory=lambda: list(RealID))
 
     # DataFrame of above properties (allows for easier logics and slicing)
@@ -316,7 +316,7 @@ class G:
     # filled in by startup.createImageWindows
     ImgAx: list = field(default_factory=list)
     ImgFig: list = field(default_factory=list)
-    DfrnAx: list = field(default_factory=list)
+    DiffractionAx: list = field(default_factory=list)
     RealAx: list = field(default_factory=list)
     CoM_btns: list = field(default_factory=list)
     AllFig: list = field(default_factory=list)
@@ -328,8 +328,8 @@ class G:
     def getReal(self):
         return list(self.Img.id[self.Img.space == "Real"])
 
-    def getDfrn(self):
-        return list(self.Img.id[self.Img.space == "Dfrn"])
+    def getDiffraction(self):
+        return list(self.Img.id[self.Img.space == "Diffraction"])
 
 
 ByteSize = {"u1": 1,

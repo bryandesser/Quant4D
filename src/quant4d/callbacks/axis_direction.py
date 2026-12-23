@@ -3,12 +3,12 @@
 Ported from MATLAB Quant4D's ``axis_direction_callbacks``.  Each space
 (diffraction, real) has its own controls in the Settings window:
 
-* ``RvsXDfrn``/``RvsYDfrn``, ``RvsXReal``/``RvsYReal`` — reverse the axis
+* ``RvsXDiffraction``/``RvsYDiffraction``, ``RvsXReal``/``RvsYReal`` — reverse the axis
   direction (MATLAB ``XDir``/``YDir``).  As in MATLAB, *Reverse Y* on means
   y increases downwards (the usual image orientation, and the default).
-* ``RotDfrn``/``RotReal`` — rotate the view by 0, 90, 180 or -90 degrees,
+* ``RotDiffraction``/``RotReal`` — rotate the view by 0, 90, 180 or -90 degrees,
   positive clockwise on screen.
-* ``ShowDfrnAxes``/``ShowRealAxes`` — draw small kx/ky (rx/ry) arrows in the
+* ``ShowDiffractionAxes``/``ShowRealAxes`` — draw small kx/ky (rx/ry) arrows in the
   bottom-left corner of every image of that space, showing where +x and +y
   point.  In CoM and DPC modes the diffraction images also show the scan
   directions (rx/ry) once the scan direction is locked; they are drawn in a
@@ -36,7 +36,7 @@ __all__ = ["install_view_transform", "set_view", "screen_directions", "view_sett
 
 ROTATIONS = (0, 90, 180, -90)
 COLOR_X, COLOR_Y, COLOR_WARN = "r", "g", "orange"
-_LABELS = {"Dfrn": ("kx", "ky"), "Real": ("rx", "ry")}
+_LABELS = {"Diffraction": ("kx", "ky"), "Real": ("rx", "ry")}
 
 
 # ---------------------------------------------------------------------------
@@ -98,7 +98,7 @@ def mirrored(reverse_x: bool, reverse_y: bool) -> bool:
 def clockwise_angle(self, step: float, clockwise: bool) -> float:
     """Angle in diffraction pixel coordinates (y down) that turns something *clockwise* (or not)
     as currently displayed: a mirrored view reverses the sense, as in MATLAB Quant4D."""
-    rx, ry, _ = view_settings(self, "Dfrn")
+    rx, ry, _ = view_settings(self, "Diffraction")
     angle = step if clockwise else -step
     return -angle if mirrored(rx, ry) else angle
 
@@ -121,7 +121,7 @@ def _controls(self, space):
 
 
 def view_settings(self, space: str) -> tuple[bool, bool, int]:
-    """``(reverse_x, reverse_y, rotation)`` chosen for ``"Dfrn"`` or ``"Real"``."""
+    """``(reverse_x, reverse_y, rotation)`` chosen for ``"Diffraction"`` or ``"Real"``."""
     rx, ry, rot, _ = _controls(self, space)
     return rx.isChecked(), ry.isChecked(), int(rot.currentData() or 0)
 
@@ -129,13 +129,13 @@ def view_settings(self, space: str) -> tuple[bool, bool, int]:
 def _ids(self, space):
     """Image windows oriented by *space*'s controls."""
     ids = [i for i, s in zip(self.G.ImgID, self.G.ImgSpace) if s == space]
-    return ids + (["Preview"] if space == "Dfrn" else ["ColorWheel"])
+    return ids + (["Preview"] if space == "Diffraction" else ["ColorWheel"])
 
 
 def connectAxisDirection(self) -> None:
     """Fill the rotation combos, set MATLAB's defaults and connect; called once from ``slotsSignals``."""
     from .signals import signals_blocked
-    for space in ("Dfrn", "Real"):
+    for space in ("Diffraction", "Real"):
         rx, ry, rot, show = _controls(self, space)
         with signals_blocked(rx, ry, rot, show):
             rot.clear()
@@ -158,7 +158,7 @@ def connectAxisDirection(self) -> None:
             install_view_transform(fig.ax)
 
 
-def axisDirectionCallbacks(self, spaces=("Dfrn", "Real")) -> None:
+def axisDirectionCallbacks(self, spaces=("Diffraction", "Real")) -> None:
     """Apply both spaces' orientation to their image windows and redraw the direction arrows."""
     for space in spaces:
         rx, ry, rot = view_settings(self, space)
@@ -173,7 +173,7 @@ def axisDirectionCallbacks(self, spaces=("Dfrn", "Real")) -> None:
 
 
 def _scanArrowsVisible(self) -> bool:
-    return (self.SettingsWindow.ShowDfrnAxes.isChecked() and not self.ScanDirUnlock.isChecked()
+    return (self.SettingsWindow.ShowDiffractionAxes.isChecked() and not self.ScanDirUnlock.isChecked()
             and self.DetrMode.currentData() in ("CoMMod", "DPCMod"))
 
 
@@ -190,7 +190,7 @@ def _drawArrows(self, fig, space, show) -> None:
     ax = fig.ax
     dirs = screen_directions(ax, [(1, 0), (0, 1)])
     fig.axisArrows += _gizmo(ax, dirs, _LABELS[space], (COLOR_X, COLOR_Y), offset=(22, 22), length=4, half=12)
-    if space == "Dfrn" and fig.id != "Preview" and _scanArrowsVisible(self):
+    if space == "Diffraction" and fig.id != "Preview" and _scanArrowsVisible(self):
         sd = np.radians(self.ScanDir.value())
         flip = 1 - 2 * self.ScanDirYFlip.isChecked()
         scan = [(np.cos(sd), np.sin(sd)), (np.cos(sd + flip * np.pi / 2), np.sin(sd + flip * np.pi / 2))]

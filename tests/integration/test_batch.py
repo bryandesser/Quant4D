@@ -46,7 +46,7 @@ def test_runs_every_file_and_skips_a_failure(loaded_app, analysis, datasets, tmp
     missing = tmp_path / "scans" / "missing.raw"
     reference = loaded_app.Fig.Real.Image.copy()
     rows = bt.runBatch(loaded_app, str(analysis), [str(datasets[0]), str(missing), str(datasets[1])], str(out),
-                       images=["Real", "Dfrn"], formats=("tif", "png"))
+                       images=["Real", "Diffraction"], formats=("tif", "png"))
     assert [r["status"] for r in rows] == ["ok", "error", "ok"]
     assert "not found" in rows[1]["message"]
     for d in datasets:

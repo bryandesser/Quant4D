@@ -56,7 +56,7 @@ def _angle(ends):
     return np.degrees(np.arctan2(d[1], d[0]))
 
 
-def _draw(app, qapp, a=(3.0, 4.0), b=(13.0, 4.0), id="Dfrn"):
+def _draw(app, qapp, a=(3.0, 4.0), b=(13.0, 4.0), id="Diffraction"):
     fig = app.Fig[id]
     assert pt.armLineProfile(app, id)
     _drag(fig, a, b)
@@ -69,12 +69,12 @@ def _draw(app, qapp, a=(3.0, 4.0), b=(13.0, 4.0), id="Dfrn"):
 def lp(loaded_app, qapp):
     """The loaded app in Annular mode with whole-image views; any tool is closed afterwards."""
     set_mode(loaded_app, qapp, "AnnMod")
-    for id in ("Dfrn", "Real"):
+    for id in ("Diffraction", "Real"):
         loaded_app.Fig[id].on_key_press(KeyEvent("key_press_event", loaded_app.Fig[id].canvas, "home"))
     yield loaded_app
     pt.closeTools(loaded_app)
-    set_view(loaded_app.Fig.Dfrn.ax)
-    for id in ("Dfrn", "Real"):
+    set_view(loaded_app.Fig.Diffraction.ax)
+    for id in ("Diffraction", "Real"):
         loaded_app.Fig[id].on_key_press(KeyEvent("key_press_event", loaded_app.Fig[id].canvas, "home"))
     qapp.processEvents()
 
@@ -85,7 +85,7 @@ def lp(loaded_app, qapp):
 class TestDrawing:
     def test_menu_entry_arms_the_tool(self, lp):
         menu = qtw.QMenu()
-        pt.addToolActions(lp, "Dfrn", menu)
+        pt.addToolActions(lp, "Diffraction", menu)
         action = [a for a in menu.actions() if a.text() == "Line Profile"][0]
         assert action.isEnabled()
         action.trigger()
@@ -94,14 +94,14 @@ class TestDrawing:
         assert lp._toolArm is None
 
     def test_drag_draws_the_line_and_opens_the_window(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         np.testing.assert_allclose(tool.line.ends, [[3, 4], [13, 4]], atol=1e-6)
         assert tool.window.isVisible()
         assert tool.line.selected
         d, v = compute.line_profile(fig.Image, [3, 4], [13, 4])
         np.testing.assert_allclose(tool.y, v)
-        size, units = pt.axisScale(lp, "Dfrn")          # the diffraction pattern's scale: mrad per pixel
+        size, units = pt.axisScale(lp, "Diffraction")          # the diffraction pattern's scale: mrad per pixel
         np.testing.assert_allclose(tool.x, d * size if units != "px" else d)
         assert tool.xlabel == f"Distance ({units})"
         assert tool.window.curve.get_ydata() == pytest.approx(v)
@@ -126,8 +126,8 @@ class TestDrawing:
         assert not tool.window.isVisible() and arrow.axes is None
 
     def test_a_click_makes_a_default_horizontal_line(self, lp, qapp):
-        fig = lp.Fig.Dfrn
-        assert pt.armLineProfile(lp, "Dfrn")
+        fig = lp.Fig.Diffraction
+        assert pt.armLineProfile(lp, "Diffraction")
         _press(fig, (12.0, 8.0))
         _release(fig, (12.0, 8.0))
         tool = fig.lineTool
@@ -136,15 +136,15 @@ class TestDrawing:
         assert ends[1, 0] - ends[0, 0] >= 4 and (ends[0, 0] + ends[1, 0]) / 2 == pytest.approx(12.0)
 
     def test_arming_waits_for_the_press_inside_the_image(self, lp, qapp):
-        fig = lp.Fig.Dfrn
-        assert pt.armLineProfile(lp, "Dfrn")
+        fig = lp.Fig.Diffraction
+        assert pt.armLineProfile(lp, "Diffraction")
         fig.canvas.callbacks.process("button_press_event", MouseEvent("button_press_event", fig.canvas, -50, -50, button=1))
         assert fig.lineTool is None and lp._toolArm is not None      # outside the axes: still waiting
         _key(fig, "escape")
         assert lp._toolArm is None
 
     def test_a_second_line_replaces_the_first(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         first = _draw(lp, qapp)
         n_lines = len(fig.ax.lines)
         second = _draw(lp, qapp, (2, 2), (10, 6))
@@ -154,7 +154,7 @@ class TestDrawing:
         np.testing.assert_allclose(second.line.ends, [[2, 2], [10, 6]], atol=1e-6)
 
     def test_drawing_does_not_pan_the_view(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         before = (fig.ax.get_xlim(), fig.ax.get_ylim())
         _draw(lp, qapp, (4, 3), (18, 11))
         assert (fig.ax.get_xlim(), fig.ax.get_ylim()) == before
@@ -172,7 +172,7 @@ class TestDrawing:
 # ---------------------------------------------------------------------------
 class TestMoving:
     def test_profile_follows_an_end(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         _drag(fig, (13, 4), (13, 9))
         np.testing.assert_allclose(tool.line.ends, [[3, 4], [13, 9]], atol=1e-6)
@@ -180,7 +180,7 @@ class TestMoving:
         np.testing.assert_allclose(tool.y, v)
 
     def test_shift_snaps_an_end_to_45_degrees(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         _drag(fig, (13, 4), (13, 7), shift=True)               # 16.7° from the other end: snaps to 0°
         e = tool.line.ends
@@ -193,14 +193,14 @@ class TestMoving:
         assert _angle(tool.line.ends) == pytest.approx(90.0, abs=1e-6)
 
     def test_without_shift_the_angle_is_free(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         _drag(fig, (13, 4), (13, 7))
         np.testing.assert_allclose(tool.line.ends[1], [13, 7], atol=1e-6)
         assert _angle(tool.line.ends) % 45 != pytest.approx(0, abs=1)
 
     def test_shift_does_not_change_moving_the_whole_line(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         _drag(fig, (8, 4), (10, 6), shift=True)                 # grabbed in the middle
         np.testing.assert_allclose(tool.line.ends, [[5, 6], [15, 6]], atol=1e-6)
@@ -209,7 +209,7 @@ class TestMoving:
         np.testing.assert_allclose(tool.line.ends, [[4, 8], [14, 8]], atol=1e-6)
 
     def test_never_shorter_than_a_pixel(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         _drag(fig, (13, 4), (3, 4))                              # the end onto the other end
         assert tool.line.length >= 1.0 - 1e-9
@@ -217,7 +217,7 @@ class TestMoving:
         assert len(v) == 1 and tool.y.shape == (1,)
 
     def test_dragging_the_band_moves_the_line(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         for _ in range(6):
             _key(fig, "+")                                       # 7 px wide: the band is 3.5 px each side
@@ -231,7 +231,7 @@ class TestMoving:
 # ---------------------------------------------------------------------------
 class TestWidth:
     def test_plus_and_minus_with_the_line_selected(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         assert tool.line.width == 1
         _key(fig, "+")
@@ -244,7 +244,7 @@ class TestWidth:
         np.testing.assert_allclose(tool.y, v)
 
     def test_one_pixel_minimum_no_maximum(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         for _ in range(3):
             _key(fig, "-")
@@ -256,7 +256,7 @@ class TestWidth:
         assert np.all(np.isfinite(tool.y))
 
     def test_equals_and_underscore_are_the_unshifted_and_shifted_keys(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         _key(fig, "=")
         assert tool.line.width == 2
@@ -265,7 +265,7 @@ class TestWidth:
 
     def test_keys_change_the_width_whether_or_not_the_line_is_selected(self, lp, qapp):
         """As in the MATLAB app: with a line profile on the window, bare + - = _ set its width."""
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         _press(fig, (20, 14))                                       # a click elsewhere on the image
         _release(fig, (20, 14))
@@ -280,7 +280,7 @@ class TestWidth:
         assert (fig.ax.get_xlim(), fig.ax.get_ylim()) == view       # and they do not zoom
 
     def test_clicking_the_line_selects_it_again(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         _press(fig, (20, 14))
         _release(fig, (20, 14))
@@ -292,7 +292,7 @@ class TestWidth:
         assert tool.line.width == 2
 
     def test_plus_minus_do_not_zoom_but_ctrl_does(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         _draw(lp, qapp)
         width = np.ptp(fig.ax.get_xlim())
         _key(fig, "+")
@@ -322,7 +322,7 @@ class TestWindow:
         monkeypatch.setattr(pt, "axisScale", lambda app, id: (0.25, "mrad"))
         tool = _draw(lp, qapp)
         assert tool.window.unitsBox.isEnabled() and tool.window.unitsBox.isChecked()
-        d, _ = compute.line_profile(lp.Fig.Dfrn.Image, *tool.line.ends)
+        d, _ = compute.line_profile(lp.Fig.Diffraction.Image, *tool.line.ends)
         np.testing.assert_allclose(tool.x, d * 0.25)
         assert tool.xlabel == "Distance (mrad)"
         tool.window.unitsBox.setChecked(False)
@@ -341,7 +341,7 @@ class TestWindow:
 
     def test_save_csv_and_npy(self, lp, qapp, tmp_path):
         tool = _draw(lp, qapp)
-        _key(lp.Fig.Dfrn, "+")
+        _key(lp.Fig.Diffraction, "+")
         csv = tool.save("csv", tmp_path / "profile")             # the extension is added
         assert csv.endswith(".csv")
         lines = open(csv).read().splitlines()
@@ -357,7 +357,7 @@ class TestWindow:
         np.testing.assert_allclose(arr[:, 1], tool.y)
 
     def test_closing_the_window_removes_the_line(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         n = len(fig.ax.lines)
         tool = _draw(lp, qapp)
         assert len(fig.ax.lines) == n + 1
@@ -374,54 +374,54 @@ class TestWindow:
 # ---------------------------------------------------------------------------
 class TestFollowsTheImage:
     def test_profile_updates_when_the_image_changes(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         old = fig.Image
         try:
             fig.Image = np.asarray(old, float) * 3.0 + 1.0
-            plotImage(lp, "Dfrn")
+            plotImage(lp, "Diffraction")
             _, v = compute.line_profile(fig.Image, *tool.line.ends)
             np.testing.assert_allclose(tool.y, v)
         finally:
             fig.Image = old
-            plotImage(lp, "Dfrn")
+            plotImage(lp, "Diffraction")
 
     def test_the_tool_ends_when_the_image_changes_size(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         _draw(lp, qapp)
         old = fig.Image
         try:
             fig.Image = np.zeros((old.shape[0] + 2, old.shape[1]))
-            plotImage(lp, "Dfrn")
+            plotImage(lp, "Diffraction")
             assert fig.lineTool is None
         finally:
             fig.Image = old
-            plotImage(lp, "Dfrn")
+            plotImage(lp, "Diffraction")
 
     def test_the_tool_ends_when_the_image_is_cleared(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         _draw(lp, qapp)
         old = fig.Image
         try:
             fig.Image = None
-            plotImage(lp, "Dfrn")
+            plotImage(lp, "Diffraction")
             assert fig.lineTool is None
         finally:
             fig.Image = old
-            plotImage(lp, "Dfrn")
+            plotImage(lp, "Diffraction")
 
     def test_closeTools_ends_every_tool(self, lp, qapp):
         _draw(lp, qapp)
         _draw(lp, qapp, (0, 1), (5, 1), id="Real")
         pt.closeTools(lp)
-        assert lp.Fig.Dfrn.lineTool is None and lp.Fig.Real.lineTool is None
+        assert lp.Fig.Diffraction.lineTool is None and lp.Fig.Real.lineTool is None
 
     def test_a_rotated_view_changes_nothing_in_the_profile(self, lp, qapp):
-        fig = lp.Fig.Dfrn
+        fig = lp.Fig.Diffraction
         tool = _draw(lp, qapp)
         before = tool.y.copy()
         set_view(fig.ax, rotation=90)
-        plotImage(lp, "Dfrn")
+        plotImage(lp, "Diffraction")
         np.testing.assert_allclose(tool.line.ends, [[3, 4], [13, 4]], atol=1e-6)     # data coordinates
         np.testing.assert_allclose(tool.y, before)
         _drag(fig, (13, 4), (13, 9), shift=True)                 # Shift snaps in the turned view too
@@ -441,9 +441,9 @@ class TestUnavailable:
         return SimpleNamespace(Fig={k: SimpleNamespace(Image=v, space="Real", type="Primary") for k, v in figs.items()})
 
     def test_line_scan_is_disabled(self):
-        app = self._app(Real=np.zeros((1, 12)), Dfrn=np.zeros((8, 12)))
+        app = self._app(Real=np.zeros((1, 12)), Diffraction=np.zeros((8, 12)))
         assert pt.toolImage(app, "Real") is None
-        assert pt.toolImage(app, "Dfrn") is not None
+        assert pt.toolImage(app, "Diffraction") is not None
         assert pt.armLineProfile(app, "Real") is False
 
     def test_no_image_preview_and_colour_wheel(self):

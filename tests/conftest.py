@@ -123,7 +123,7 @@ def import_raw(win, qapp, path, nfx, nfy, npx, npy, dtype="f4"):
     qapp.processEvents()
     iw.ImportDataButton.click()
     ok = wait_until(qapp, lambda: win.Data is not None and win.Data.shape == (nfx * nfy, npx * npy)
-                    and win.Fig.Dfrn.Image is not None)
+                    and win.Fig.Diffraction.Image is not None)
     assert ok, "import did not finish"
 
 

@@ -154,7 +154,7 @@ def capture_roi(self) -> dict:
     g = geometry(self)
     if shape == "point" and g is None:
         g = dict(center=np.array([self.FrameX.value(), self.FrameY.value()], float))
-    combo = getattr(self, "DfrnCombine", None)
+    combo = getattr(self, "DiffractionCombine", None)
     return dict(shape=shape, invert=bool(self.RealROIInvert.isChecked()),
                 geometry=None if g is None else {k: _plain(v) for k, v in g.items()},
                 pattern=combo.currentData() if combo is not None else None,
@@ -427,7 +427,7 @@ def apply_roi(self, r: dict) -> None:
     from .realSpaceROICallbacks import realSpaceROICallbacks
     if not r:
         return
-    combo = getattr(self, "DfrnCombine", None)
+    combo = getattr(self, "DiffractionCombine", None)
     if combo is not None and r.get("pattern"):
         with signals_blocked(combo):
             _set_combo_data(combo, r["pattern"])

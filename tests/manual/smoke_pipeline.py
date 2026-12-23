@@ -104,7 +104,7 @@ def _import_from_file(w, data):
     qapp.processEvents()
     iw.ImportDataButton.click()
     deadline = time.time() + 20
-    while time.time() < deadline and not (w.Data is not None and w.Fig.Dfrn.Image is not None and w.Fig.Dfrn.Image.any()):
+    while time.time() < deadline and not (w.Data is not None and w.Fig.Diffraction.Image is not None and w.Fig.Diffraction.Image.any()):
         qapp.processEvents()
         time.sleep(0.02)
     assert w.Data is not None, "import thread never delivered data"
@@ -115,7 +115,7 @@ def _import_from_file(w, data):
 def _wait_for_import(w, shape):
     deadline = time.time() + 20
     while time.time() < deadline and not (w.Data is not None and w.Data.shape == shape
-                                          and w.Fig.Dfrn.Image is not None and w.Fig.Dfrn.Image.any()):
+                                          and w.Fig.Diffraction.Image is not None and w.Fig.Diffraction.Image.any()):
         qapp.processEvents()
         time.sleep(0.02)
     assert w.Data is not None and w.Data.shape == shape, \
@@ -130,7 +130,7 @@ def _save_images(w, folder):
     sw.SaveImgPrefix.setText("smoke_")
     sw.SaveImgList.selectAll()
     ids = [it.data(0x0100) or it.text() for it in sw.SaveImgList.selectedItems()]   # Qt.UserRole: the image id (the text is its display name)
-    assert "Real" in ids and "Dfrn" in ids, f"image list is {ids}"
+    assert "Real" in ids and "Diffraction" in ids, f"image list is {ids}"
     sw.SavePrfxRi.setChecked(True)
     sw.SavePrfxRo.setChecked(True)
     sw.SaveTabGroup.setCurrentWidget(sw.SaveImgTab)
@@ -290,7 +290,7 @@ def _import_variants(w, data):
     for m in ("AlignMod", "AnnMod", "CoMMod", "DPCMod", "VrApMod"):
         w.DetrMode.setCurrentIndex(w.DetrMode.findData(m))
         qapp.processEvents()
-        assert w.Fig.Dfrn.Image.shape == (py, px) and w.Fig.Real.Image.shape == (fy, fx), m
+        assert w.Fig.Diffraction.Image.shape == (py, px) and w.Fig.Real.Image.shape == (fy, fx), m
     w.ShowImportWdw.trigger()
     for box in (iw.ImpFrPart, iw.ImpPxPart):
         box.setChecked(False)
@@ -319,11 +319,11 @@ def _check_polygon_roi(w):
     assert 0 < mask.sum() < NFX * NFY
     assert np.array_equal(w.Fig.RealMask.Image.astype(bool), mask), "real-space mask is not the polygon"
     expected = w.Data[mask.ravel()].mean(axis=0).reshape(NPY, NPX)      # Pattern: mean (default)
-    assert np.allclose(w.Fig.Dfrn.Image, expected, rtol=1e-5), "pattern is not the polygon average"
+    assert np.allclose(w.Fig.Diffraction.Image, expected, rtol=1e-5), "pattern is not the polygon average"
     w.RealROIInvert.click()
     qapp.processEvents()
     expected = w.Data[~mask.ravel()].mean(axis=0).reshape(NPY, NPX)
-    assert np.allclose(w.Fig.Dfrn.Image, expected, rtol=1e-5), "inverted polygon is wrong"
+    assert np.allclose(w.Fig.Diffraction.Image, expected, rtol=1e-5), "inverted polygon is wrong"
     w.RealROIInvert.click()
     qapp.processEvents()
 
@@ -348,7 +348,7 @@ def _check_file_roi(w):
     wn = weights / 255
     assert np.allclose(w.Fig.RealMask.Image, wn), "real-space mask is not the file"
     expected = (wn.ravel() @ np.asarray(w.Data, float)) / wn.sum()
-    assert np.allclose(w.Fig.Dfrn.Image, expected.reshape(NPY, NPX), rtol=1e-5), "pattern is not the weighted average"
+    assert np.allclose(w.Fig.Diffraction.Image, expected.reshape(NPY, NPX), rtol=1e-5), "pattern is not the weighted average"
 
     # a file of the wrong size is refused and the ROI falls back to the whole scan
     bad = os.path.join(tempfile.mkdtemp(), "bad.png")
@@ -376,7 +376,7 @@ def _set_mode(w, mode):
     w.DetrMode.setCurrentIndex(w.DetrMode.findData(mode))
     qapp.processEvents()
     assert w.DetrMode.currentData() == mode
-    _check_images(w, ["Dfrn", "Real"])
+    _check_images(w, ["Diffraction", "Real"])
 
 
 def _check_zero_based_defaults(w):
@@ -401,13 +401,13 @@ def _check_annular(w):
         w.AnnRi.setValue((ri, ro))
         qapp.processEvents()
         ri, ro = w.AnnRi.value()
-        _check_images(w, ["Real", "DfrnMask"])
+        _check_images(w, ["Real", "DiffractionMask"])
         yy, xx = np.mgrid[0:NPY, 0:NPX]
         ring = np.int32(np.hypot(xx - w.B0[0], yy - w.B0[1]) / w.D.annWidth)
         mask = (ring >= ri) & (ring <= ro)
         expected = w.Data[:, mask.ravel()].sum(axis=1).reshape(NFY, NFX)
         assert np.allclose(w.Fig.Real.Image, expected, rtol=1e-5), f"annular image wrong for rings {ri}-{ro}"
-        assert np.array_equal(w.Fig.DfrnMask.Image.astype(bool), mask), f"displayed mask wrong for rings {ri}-{ro}"
+        assert np.array_equal(w.Fig.DiffractionMask.Image.astype(bool), mask), f"displayed mask wrong for rings {ri}-{ro}"
 
 
 def _check_com(w):
@@ -483,15 +483,15 @@ def _move_aperture(w, dx, dy):
 
 
 def _check_virtual_sum(w):
-    mask = w.Fig.DfrnMask.Image.astype(bool)
+    mask = w.Fig.DiffractionMask.Image.astype(bool)
     expected = w.Data[:, mask.ravel()].sum(axis=1).reshape(NFY, NFX)
     assert np.allclose(w.Fig.Real.Image, expected), "virtual image is not the masked sum"
 
 
 def _check_virtual_aperture(w):
-    _check_images(w, ["Real", "DfrnMask"])
+    _check_images(w, ["Real", "DiffractionMask"])
     _check_virtual_sum(w)
-    mask = w.Fig.DfrnMask.Image.astype(bool)
+    mask = w.Fig.DiffractionMask.Image.astype(bool)
     yy, xx = np.nonzero(mask)
     centre = np.array([xx.mean(), yy.mean()])
     assert np.abs(centre - np.asarray(w.P.VrApXY, float)).max() < 1.0, \
@@ -506,7 +506,7 @@ def _check_point_roi(w):
         qapp.processEvents()
         assert (w.FrameX.value(), w.FrameY.value()) == (fx, fy), "spinbox range rejects a valid 0-based frame"
         expected = w.Data[fy * NFX + fx].reshape(NPY, NPX)
-        assert np.allclose(w.Fig.Dfrn.Image, expected), f"point ROI at ({fx}, {fy}) shows a different probe position"
+        assert np.allclose(w.Fig.Diffraction.Image, expected), f"point ROI at ({fx}, {fy}) shows a different probe position"
         marker = np.asarray(w.A.RealROI["Real"].position, float).ravel()
         assert np.allclose(marker, [fx, fy]), f"marker drawn at {marker}, spinboxes say ({fx}, {fy})"
     assert w.FrameX.maximum() == NFX - 1 and w.FrameY.maximum() == NFY - 1
@@ -514,7 +514,7 @@ def _check_point_roi(w):
 
 def _custom_sum(w):
     """Real image must be the combined custom mask applied to every pattern."""
-    mask = np.asarray(w.Fig.DfrnMask.Image, float)
+    mask = np.asarray(w.Fig.DiffractionMask.Image, float)
     expected = (np.asarray(w.Data, float) @ mask.ravel()).reshape(NFY, NFX)
     assert np.allclose(w.Fig.Real.Image, expected, rtol=1e-5), "custom image is not the mask applied to the data"
 
@@ -546,9 +546,9 @@ def _check_custom_masks(w):
     assert np.array_equal(a.mask, cm.circle_detector((NPY, NPX), b0, w.TBR.value(), b0))
     assert w.A.Custom["E"].mirrored, "wedges are mirrored by default"
     # Color Mix: RGB images shown, 2-D images kept
-    assert w.Fig.DfrnMask.ColorMix.shape == (NPY, NPX, 3) and w.Fig.Real.ColorMix.shape == (NFY, NFX, 3)
+    assert w.Fig.DiffractionMask.ColorMix.shape == (NPY, NPX, 3) and w.Fig.Real.ColorMix.shape == (NFY, NFX, 3)
     assert w.ImageAx.Real.get_array().shape == (NFY, NFX, 3), "Color Mix composite is not displayed"
-    _check_images(w, ["Real", "DfrnMask"])
+    _check_images(w, ["Real", "DiffractionMask"])
     _custom_sum(w)
 
 
@@ -560,10 +560,10 @@ def _check_custom_modes(w):
         qapp.processEvents()
         _custom_sum(w)
         if mode == "Additive":
-            assert np.allclose(w.Fig.DfrnMask.Image, sum(masks)), "additive is not the sum"
+            assert np.allclose(w.Fig.DiffractionMask.Image, sum(masks)), "additive is not the sum"
         if mode == "Current-only":
             sel = w.CDT.item(w.CDT.currentRow(), 0).text()
-            assert np.allclose(w.Fig.DfrnMask.Image, w.A.Custom[sel].mask)
+            assert np.allclose(w.Fig.DiffractionMask.Image, w.A.Custom[sel].mask)
     w.CDInterMask.setCurrentIndex(w.CDInterMask.findText("Union"))
     qapp.processEvents()
     assert w.ImageAx.Real.get_array().ndim == 2, "RGB still shown outside Color Mix"
@@ -578,7 +578,7 @@ def _check_custom_modes(w):
     w.CDInterMask.setCurrentIndex(w.CDInterMask.findText("Additive"))
     qapp.processEvents()
     expected = sum(c.mask * c.weight for c in w.A.Custom.values() if c.enabled)
-    assert np.allclose(w.Fig.DfrnMask.Image, expected), "weights/enable not honoured"
+    assert np.allclose(w.Fig.DiffractionMask.Image, expected), "weights/enable not honoured"
     _custom_sum(w)
 
 
@@ -724,13 +724,13 @@ def main():
                                               _check_images(w, ["CoMX", "CoMY", "iCoM", "dCoM"])))
     _step("DPC annulus 2-10", lambda: w.AnnRi.setValue((2, 10)))
     _step("mode VrApMod", lambda: (_set_mode(w, "VrApMod"), _check_virtual_aperture(w)))
-    _step("virtual aperture radius", lambda: _changes(w, ["Real", "DfrnMask"], lambda: w.VrApR.setValue(2)))
-    _step("virtual aperture off-centre", lambda: _changes(w, ["Real", "DfrnMask"], lambda: _move_aperture(w, 5, 1)))
+    _step("virtual aperture radius", lambda: _changes(w, ["Real", "DiffractionMask"], lambda: w.VrApR.setValue(2)))
+    _step("virtual aperture off-centre", lambda: _changes(w, ["Real", "DiffractionMask"], lambda: _move_aperture(w, 5, 1)))
     for k in range(1, w.VrApSymm.count()):
         _step(f"virtual aperture {w.VrApSymm.itemData(k)}-fold symmetry",
-              lambda k=k: _changes(w, ["Real", "DfrnMask"], lambda: w.VrApSymm.setCurrentIndex(k)))
-    _step("virtual aperture mirror", lambda: _changes(w, ["Real", "DfrnMask"], lambda: (w.VrApMirror.click(), w.VrApMirrRot.setValue(40))))
-    _step("virtual aperture invert", lambda: _changes(w, ["Real", "DfrnMask"], lambda: w.VrApInvert.click()))
+              lambda k=k: _changes(w, ["Real", "DiffractionMask"], lambda: w.VrApSymm.setCurrentIndex(k)))
+    _step("virtual aperture mirror", lambda: _changes(w, ["Real", "DiffractionMask"], lambda: (w.VrApMirror.click(), w.VrApMirrRot.setValue(40))))
+    _step("virtual aperture invert", lambda: _changes(w, ["Real", "DiffractionMask"], lambda: w.VrApInvert.click()))
     _step("virtual aperture mask sum", lambda: _check_virtual_sum(w))
     _step("virtual aperture reset", lambda: (w.VrApInvert.click(), w.VrApMirror.click(), w.VrApSymm.setCurrentIndex(0)))
 
@@ -742,7 +742,7 @@ def main():
     _step("ROI point", lambda: _check_point_roi(w))
     for shape in ["rectangle", "ellipse", "full"]:
         _step("ROI " + shape, lambda s=shape: (w.RealROIShape.setCurrentIndex(w.RealROIShape.findData(s)),
-                                               _check_images(w, ["Dfrn", "RealMask"])))
+                                               _check_images(w, ["Diffraction", "RealMask"])))
     _step("ROI invert", lambda: (w.RealROIInvert.setChecked(True), w.RealROIInvert.setChecked(False)))
     _step("ROI polygon (drawn) and invert", lambda: _check_polygon_roi(w))
     _step("ROI from file (weighted, transposed) and a refused file", lambda: _check_file_roi(w))

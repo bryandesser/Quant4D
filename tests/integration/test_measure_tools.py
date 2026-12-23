@@ -27,7 +27,7 @@ def _drag(fig, a, b, steps=3):
 @pytest.fixture()
 def fx(loaded_app, qapp):
     set_mode(loaded_app, qapp, "AnnMod")
-    for id in ("Dfrn", "Real"):
+    for id in ("Diffraction", "Real"):
         loaded_app.Fig[id].on_key_press(KeyEvent("key_press_event", loaded_app.Fig[id].canvas, "home"))
     yield loaded_app
     pt.closeTools(loaded_app)
@@ -83,26 +83,26 @@ def test_menu_has_the_tools(fx):
 
 
 def test_measure_a_line(fx, qapp):
-    assert mt.armMeasure(fx, "Dfrn")
-    _drag(fx.Fig.Dfrn, (4.0, 4.0), (10.0, 12.0))
+    assert mt.armMeasure(fx, "Diffraction")
+    _drag(fx.Fig.Diffraction, (4.0, 4.0), (10.0, 12.0))
     qapp.processEvents()
-    tool = fx.Fig.Dfrn.measureTool
+    tool = fx.Fig.Diffraction.measureTool
     assert tool is not None and tool.window.isVisible()
     assert tool.result["length_px"] == pytest.approx(10.0, abs=1e-6)
     text = tool.copy()
     assert "Length (px)\t10" in text
     tool.window.close()
     qapp.processEvents()
-    assert fx.Fig.Dfrn.measureTool is None
+    assert fx.Fig.Diffraction.measureTool is None
 
 
 def test_region_statistics_follow_the_image(fx, qapp, tmp_path):
-    assert mt.armRegionStats(fx, "Dfrn")
-    _drag(fx.Fig.Dfrn, (4.0, 3.0), (14.0, 13.0))
+    assert mt.armRegionStats(fx, "Diffraction")
+    _drag(fx.Fig.Diffraction, (4.0, 3.0), (14.0, 13.0))
     qapp.processEvents()
-    tool = fx.Fig.Dfrn.statsTool
+    tool = fx.Fig.Diffraction.statsTool
     assert tool is not None and tool.window.isVisible()
-    img = np.asarray(fx.Fig.Dfrn.Image, float)
+    img = np.asarray(fx.Fig.Diffraction.Image, float)
     mask = compute.rect_mask(img.shape, tool.rect.center, tool.rect.size, tool.rect.rotation)
     assert tool.stats["pixels"] == int(mask.sum()) > 0
     assert tool.stats["mean"] == pytest.approx(img[mask].mean())
@@ -117,7 +117,7 @@ def test_region_statistics_follow_the_image(fx, qapp, tmp_path):
 
 
 def test_point_roi_greys_out_min_and_there_is_no_median(fx, qapp):
-    combo = fx.DfrnCombine
+    combo = fx.DiffractionCombine
     assert combo.findData("median") < 0 and combo.findData("min") >= 0
     try:
         fx.RealROIShape.setCurrentIndex(fx.RealROIShape.findData("point"))

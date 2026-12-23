@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 from quant4d.callbacks.layout import (
-    as_4d, check_layout, dfrn_grids, dfrn_shape, ensure_c_contiguous, real_shape,
+    as_4d, check_layout, diffraction_grids, diffraction_shape, ensure_c_contiguous, real_shape,
 )
 
 NFRX, NFRY, NPXX, NPXY = 5, 3, 12, 8
@@ -39,11 +39,11 @@ def spots(D):
 
 def test_shapes(D):
     assert real_shape(D) == (NFRY, NFRX)
-    assert dfrn_shape(D) == (NPXY, NPXX)
+    assert diffraction_shape(D) == (NPXY, NPXX)
 
 
 def test_grids_are_row_col(D):
-    xx, yy = dfrn_grids(D, origin=(4, 2))
+    xx, yy = diffraction_grids(D, origin=(4, 2))
     assert xx.shape == yy.shape == (NPXY, NPXX)
     assert xx[0, 7] == 3 and yy[0, 7] == -2
     assert xx[5, 0] == -4 and yy[5, 0] == 3
@@ -64,7 +64,7 @@ def test_check_layout_rejects_wrong_shape(D, spots):
 
 def test_com_weights_follow_display_axes(D, spots):
     """CoM-X must track the spot's column (px) and CoM-Y its row (py)."""
-    xx, yy = dfrn_grids(D)
+    xx, yy = diffraction_grids(D)
     com_x = (spots @ xx.ravel()).reshape(real_shape(D))
     com_y = (spots @ yy.ravel()).reshape(real_shape(D))
     ry, rx = np.mgrid[0:NFRY, 0:NFRX]
@@ -82,7 +82,7 @@ def test_matlab_style_grid_is_wrong(D, spots):
 
 def test_radial_mask_is_centred_on_beam(D, spots):
     """A small disc about (x, y) = (4, 2) selects only the frame whose spot is there."""
-    xx, yy = dfrn_grids(D, origin=(4, 2))
+    xx, yy = diffraction_grids(D, origin=(4, 2))
     mask = np.hypot(xx, yy) < 0.5
     bf = spots[:, mask.ravel()].sum(axis=1).reshape(real_shape(D))
     expected = np.zeros(real_shape(D))
@@ -91,7 +91,7 @@ def test_radial_mask_is_centred_on_beam(D, spots):
 
 
 def test_pacbed_reshape(D, spots):
-    pacbed = spots.sum(axis=0).reshape(dfrn_shape(D))
+    pacbed = spots.sum(axis=0).reshape(diffraction_shape(D))
     assert pacbed[1:1 + NFRY, 2:2 + NFRX].sum() == NFRX * NFRY
 
 

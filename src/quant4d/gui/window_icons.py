@@ -29,9 +29,9 @@ KINDS = ("app", "settings", "import", "export", "diffraction", "realspace", "mas
 
 # image window id (also a window group's space) -> icon kind
 IMAGE_KINDS = {
-    "Dfrn": "diffraction", "Preview": "diffraction",
+    "Diffraction": "diffraction", "Preview": "diffraction",
     "Real": "realspace",
-    "DfrnMask": "mask", "RealMask": "mask",
+    "DiffractionMask": "mask", "RealMask": "mask",
     "iCoM": "com", "dCoM": "com", "CoMX": "com", "CoMY": "com", "CoMMag": "com", "CoMPh": "com",
     "CoMPhMag": "com", "ColorWheel": "com",
 }

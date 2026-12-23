@@ -10,7 +10,7 @@ def datasetOptCallbacks(self):
         case self.SettingsWindow.SwapByteOrder:  # Swap byte-order, then ask whether it is right
             # Only the diffraction pattern is updated while the user decides: the other windows
             # would show stale images, so they are hidden until the answer.
-            hidden = [id for id in self.G.ImgID if id != "Dfrn" and self.Fig[id].isVisible()]
+            hidden = [id for id in self.G.ImgID if id != "Diffraction" and self.Fig[id].isVisible()]
             for id in hidden:
                 self.Fig[id].hide()
             keep = False
@@ -30,7 +30,7 @@ def datasetOptCallbacks(self):
             if keep:
                 self.UpdateImages.trigger()                    # every image from the swapped data
 
-        case self.SettingsWindow.SwapDfrnXY:
+        case self.SettingsWindow.SwapDiffractionXY:
             swapDiffractionXY(self)
 
         case self.SettingsWindow.SwapRealXY:
@@ -106,7 +106,7 @@ def checkDataNaN(self) -> None:
     is only defined inside a slot: called from anywhere else it can be a deleted object.)"""
     showDatasetInfo(self)
     # Check data NaN/Inf, ask whether to swap the byte order
-    sel = checkNaN(self, image=self.ImageAx.Dfrn.get_array(), preview=False)
+    sel = checkNaN(self, image=self.ImageAx.Diffraction.get_array(), preview=False)
     mapped = isinstance(self.Data, np.memmap) or (
         isinstance(self.Data, np.ndarray) and not self.Data.flags.writeable
         and not getattr(self, "_sharedData", False))      # (a notebook's array is copied below)
@@ -131,9 +131,9 @@ def _showPatternOnly(self) -> None:
     weights = self.Fig.RealMask.Image
     if weights is None:
         weights = np.ones(self.Data.shape[0])
-    self.Fig.Dfrn.Image = diffractionPattern(self, np.asarray(weights, float).ravel())
-    self.Fig.Dfrn.show()
-    plotImage(self, "Dfrn")
+    self.Fig.Diffraction.Image = diffractionPattern(self, np.asarray(weights, float).ravel())
+    self.Fig.Diffraction.show()
+    plotImage(self, "Diffraction")
 
 
 def swapByteOrder(self, update: bool = True) -> bool:

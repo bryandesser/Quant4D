@@ -9,17 +9,17 @@ from conftest import import_raw, set_mode, SCAN_X, SCAN_Y, DET_X, DET_Y
 # ---------------------------------------------------------------------- Settings > Windows
 def test_window_size_page_is_laid_out_as_in_matlab(app, qapp):
     sw = app.SettingsWindow
-    for space in ("Dfrn", "Real"):
+    for space in ("Diffraction", "Real"):
         for name in (f"Show{space}Axes", f"RvsX{space}", f"RvsY{space}"):
             button = getattr(sw, name)
             assert button.width() == button.height() and button.minimumWidth() == button.maximumWidth(), name  # square
             assert button.property("role") == "state", name                     # faint accent while ticked
         assert getattr(sw, f"WdwSetAll{space}").text() == "Set all"
-        grid = sw.DfrnWindowGrid if space == "Dfrn" else sw.RealWindowGrid
+        grid = sw.DiffractionWindowGrid if space == "Diffraction" else sw.RealWindowGrid
         # rows: axis buttons + rotation, W/H + Set + Set all, scale bar + tabs, scale / scan step
         assert grid.getItemPosition(grid.indexOf(getattr(sw, f"ScaleBar{space}")))[0] == 2
         assert grid.getItemPosition(grid.indexOf(getattr(sw, f"Group{space}")))[0] == 2
-        units = sw.DfScaleUnits if space == "Dfrn" else sw.RsUnits
+        units = sw.DfScaleUnits if space == "Diffraction" else sw.RsUnits
         assert grid.getItemPosition(grid.indexOf(units))[0] == 3
 
 
@@ -95,10 +95,10 @@ def test_custom_opens_diffraction_and_real_space(loaded_app, qapp):
     win = loaded_app
     _forget_choices(win)
     set_mode(win, qapp, "AnnMod")
-    win.Fig.DfrnMask.show()                     # shown by code, not the user
+    win.Fig.DiffractionMask.show()                     # shown by code, not the user
     set_mode(win, qapp, "CustMod")
-    assert win.Fig.Dfrn.isVisible() and win.Fig.Real.isVisible()
-    assert not win.Fig.DfrnMask.isVisible() and not win.Fig.RealMask.isVisible()
+    assert win.Fig.Diffraction.isVisible() and win.Fig.Real.isVisible()
+    assert not win.Fig.DiffractionMask.isVisible() and not win.Fig.RealMask.isVisible()
 
 
 def test_windows_the_user_showed_or_closed_stay_so(loaded_app, qapp):
@@ -112,9 +112,9 @@ def test_windows_the_user_showed_or_closed_stay_so(loaded_app, qapp):
     set_mode(win, qapp, "DPCMod")
     assert not win.Fig.iCoM.isVisible()
     assert win.Fig.CoMX.isVisible() and win.Fig.dCoM.isVisible()
-    setWindowShown(win, "DfrnMask", True)
+    setWindowShown(win, "DiffractionMask", True)
     set_mode(win, qapp, "CustMod")
-    assert win.Fig.DfrnMask.isVisible()
+    assert win.Fig.DiffractionMask.isVisible()
     _forget_choices(win)
 
 

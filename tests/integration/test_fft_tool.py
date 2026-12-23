@@ -32,7 +32,7 @@ def _drag(fig, a, b, steps=3):
     _mouse(fig, "button_release_event", b)
 
 
-def _draw(app, qapp, a=(4.0, 3.0), b=(14.0, 13.0), id="Dfrn"):
+def _draw(app, qapp, a=(4.0, 3.0), b=(14.0, 13.0), id="Diffraction"):
     assert ft.armFFT(app, id)
     _drag(app.Fig[id], a, b)
     qapp.processEvents()
@@ -49,11 +49,11 @@ def _settle(qapp, tool):
 @pytest.fixture()
 def fx(loaded_app, qapp):
     set_mode(loaded_app, qapp, "AnnMod")
-    for id in ("Dfrn", "Real"):
+    for id in ("Diffraction", "Real"):
         loaded_app.Fig[id].on_key_press(KeyEvent("key_press_event", loaded_app.Fig[id].canvas, "home"))
     yield loaded_app
     pt.closeTools(loaded_app)
-    for id in ("Dfrn", "Real"):
+    for id in ("Diffraction", "Real"):
         loaded_app.Fig[id].on_key_press(KeyEvent("key_press_event", loaded_app.Fig[id].canvas, "home"))
     qapp.processEvents()
 
@@ -61,7 +61,7 @@ def fx(loaded_app, qapp):
 class TestDrawing:
     def test_menu_entry_arms_the_tool(self, fx):
         menu = qtw.QMenu()
-        pt.addToolActions(fx, "Dfrn", menu)
+        pt.addToolActions(fx, "Diffraction", menu)
         action = [a for a in menu.actions() if a.text() == "FFT of Region"][0]
         assert action.isEnabled()
         action.trigger()
@@ -69,7 +69,7 @@ class TestDrawing:
         pt.disarm(fx)
 
     def test_drag_draws_the_rectangle_and_opens_the_window(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
         np.testing.assert_allclose(tool.rect.center, [9, 8], atol=1e-6)
         np.testing.assert_allclose(tool.rect.size, [10, 10], atol=1e-6)
@@ -81,8 +81,8 @@ class TestDrawing:
         assert pt.InteractiveLine.lock is None and ft.InteractiveRectangle.lock is None
 
     def test_a_click_makes_a_default_square(self, fx, qapp):
-        fig = fx.Fig.Dfrn
-        assert ft.armFFT(fx, "Dfrn")
+        fig = fx.Fig.Diffraction
+        assert ft.armFFT(fx, "Diffraction")
         _mouse(fig, "button_press_event", (12.0, 8.0))
         _mouse(fig, "button_release_event", (12.0, 8.0))
         tool = fig.fftTool
@@ -97,7 +97,7 @@ class TestDrawing:
         assert tool.F.shape[0] >= MIN_SIZE and tool.F.shape[1] >= MIN_SIZE
 
     def test_a_second_region_replaces_the_first(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         first = _draw(fx, qapp)
         n = len(fig.ax.patches)
         second = _draw(fx, qapp, (2, 2), (12, 10))
@@ -107,18 +107,18 @@ class TestDrawing:
         np.testing.assert_allclose(second.rect.center, [7, 6], atol=1e-6)
 
     def test_drawing_does_not_pan_the_view(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         before = (fig.ax.get_xlim(), fig.ax.get_ylim())
         _draw(fx, qapp)
         assert (fig.ax.get_xlim(), fig.ax.get_ylim()) == before
 
     def test_does_not_change_the_diffraction_pattern_or_the_roi(self, fx, qapp):
-        pattern = fx.Fig.Dfrn.Image.copy()
+        pattern = fx.Fig.Diffraction.Image.copy()
         roi = fx.Fig.RealMask.Image.copy() if fx.Fig.RealMask.Image is not None else None
         tool = _draw(fx, qapp, (0.0, 0.0), (5.0, 3.0), id="Real")
         _drag(fx.Fig.Real, tuple(tool.rect.center), (3.0, 2.0))
         qapp.processEvents()
-        np.testing.assert_array_equal(fx.Fig.Dfrn.Image, pattern)
+        np.testing.assert_array_equal(fx.Fig.Diffraction.Image, pattern)
         if roi is not None:
             np.testing.assert_array_equal(fx.Fig.RealMask.Image, roi)
 
@@ -130,7 +130,7 @@ class TestDrawing:
 
 class TestFollowsTheRegion:
     def test_moving_the_rectangle_updates_the_fft(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
         before = tool.F.copy()
         _drag(fig, (9.0, 8.0), (11.0, 9.0))                         # inside the rectangle: move it
@@ -141,7 +141,7 @@ class TestFollowsTheRegion:
         assert not np.allclose(tool.F, before)
 
     def test_resizing_changes_the_fft_size(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
         corner = tuple(tool.rect._corner_positions()[2])               # the (+w, +h) corner at (14, 13)
         _drag(fig, corner, (16.0, 14.0))
@@ -150,14 +150,14 @@ class TestFollowsTheRegion:
         assert tool.F.shape == (11, 12)
 
     def test_rotating_changes_the_crop_and_follows_the_rectangle_frame(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         phi = 30.0
         yy, xx = np.mgrid[0:fig.Image.shape[0], 0:fig.Image.shape[1]]
         pattern = np.cos(2 * np.pi * (xx * np.cos(np.radians(phi)) + yy * np.sin(np.radians(phi))) / 6.0)
         old = fig.Image
         try:
             fig.Image = pattern
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
             tool = _draw(fx, qapp, (6.0, 2.0), (18.0, 14.0))        # 12 x 12 about (12, 8)
             tool.rect.rotation = phi
             tool.rect.updateRect.emit()
@@ -168,7 +168,7 @@ class TestFollowsTheRegion:
             assert abs(col - mag.shape[1] // 2) == 2                # 12 px / 6 px period
         finally:
             fig.Image = old
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
 
     def test_minimum_size(self, fx, qapp):
         tool = _draw(fx, qapp)
@@ -178,20 +178,20 @@ class TestFollowsTheRegion:
         assert np.all(tool.rect.size >= MIN_SIZE)
 
     def test_follows_the_image(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
         old = fig.Image
         try:
             fig.Image = np.asarray(old, float) ** 2 + 1.0
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
             crop = compute.roi_crop(fig.Image, tool.rect.center, tool.rect.size, 0.0)
             np.testing.assert_allclose(tool.F, compute.roi_fft(crop, subtract_mean=False))
             fig.Image = np.zeros((old.shape[0] + 2, old.shape[1]))
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
             assert fig.fftTool is None
         finally:
             fig.Image = old
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
 
 
 class TestDisplayControls:
@@ -250,7 +250,7 @@ class TestDisplayControls:
         assert tool.shown.vmax == pytest.approx(tool.shown.values.max())
 
     def test_window_and_mean_toggles(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
         # window on, the mean kept (feedback 2026-12-22)
         assert tool.window.windowBox.isChecked() and not tool.window.meanBox.isChecked()
@@ -351,7 +351,7 @@ class TestReadoutAndExport:
 
 class TestClosing:
     def test_closing_the_window_removes_the_rectangle(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         n = len(fig.ax.patches)
         tool = _draw(fx, qapp)
         assert len(fig.ax.patches) == n + 1
@@ -362,7 +362,7 @@ class TestClosing:
         assert ft.InteractiveRectangle.lock is None
 
     def test_a_removed_rectangle_no_longer_reacts(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
         tool.close()
         before = (fig.ax.get_xlim(), fig.ax.get_ylim())
@@ -371,9 +371,9 @@ class TestClosing:
         assert (fig.ax.get_xlim(), fig.ax.get_ylim()) == before
 
     def test_both_tools_can_share_an_image_and_close_together(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         _draw(fx, qapp, (3.0, 3.0), (11.0, 11.0))
-        assert pt.armLineProfile(fx, "Dfrn")
+        assert pt.armLineProfile(fx, "Diffraction")
         _drag(fig, (14.0, 2.0), (20.0, 2.0))
         qapp.processEvents()
         assert fig.fftTool is not None and fig.lineTool is not None
@@ -381,22 +381,22 @@ class TestClosing:
         assert fig.fftTool is None and fig.lineTool is None
 
     def test_cleared_data_ends_the_tool(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         _draw(fx, qapp)
         old = fig.Image
         try:
             fig.Image = None
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
             assert fig.fftTool is None
         finally:
             fig.Image = old
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
 
 
 class TestUnavailable:
     def test_line_scan_and_other_windows(self):
         app = SimpleNamespace(Fig={"Real": SimpleNamespace(Image=np.zeros((1, 12)), space="Real", type="Primary"),
-                                   "Preview": SimpleNamespace(Image=np.zeros((8, 8)), space="Dfrn", type="Preview")})
+                                   "Preview": SimpleNamespace(Image=np.zeros((8, 8)), space="Diffraction", type="Preview")})
         assert ft.armFFT(app, "Real") is False
         assert ft.armFFT(app, "Preview") is False
 

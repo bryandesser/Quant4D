@@ -132,7 +132,7 @@ def _wheelRGB(self) -> np.ndarray:
 
 
 def _maskRGB(self) -> Optional[np.ndarray]:
-    fig = self.Fig.DfrnMask if "DfrnMask" in self.Fig else None
+    fig = self.Fig.DiffractionMask if "DiffractionMask" in self.Fig else None
     image = getattr(fig, "Image", None) if fig is not None else None
     if image is None:
         return None
@@ -219,11 +219,11 @@ def panelSpec(spec: Optional[dict] = None) -> dict:
 
 
 def _scaleOf(self, id) -> Optional[tuple[float, str]]:
-    from .scale_bar import SPACES, dfrnScale, realScale
+    from .scale_bar import SPACES, diffractionScale, realScale
     space = SPACES.get(id)
     if space is None:
         return None
-    return dfrnScale(self) if space == "Dfrn" else realScale(self)
+    return diffractionScale(self) if space == "Diffraction" else realScale(self)
 
 
 def buildPanel(self, spec: dict) -> Figure:

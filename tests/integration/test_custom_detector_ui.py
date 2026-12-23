@@ -41,7 +41,7 @@ def _release(fig, p1):
 
 def test_zoom_kept_while_dragging(cust, qapp):
     cmask = _new(cust, qapp, "CDNewCircle")
-    fig = cust.Fig.Dfrn
+    fig = cust.Fig.Diffraction
     c = np.asarray(cmask.p1, float)
     fig.ax.set_xlim(c[0] - 4, c[0] + 4)
     fig.ax.set_ylim(c[1] + 4, c[1] - 4)
@@ -58,7 +58,7 @@ def test_mirrored_copy_drawn_with_the_dragged_aperture(cust, qapp, monkeypatch):
     cust.CDMirror.click()
     qapp.processEvents()
     assert cmask.mirrored and cmask.artists
-    fig = cust.Fig.Dfrn
+    fig = cust.Fig.Diffraction
     drawn = []
     saved = fig.ax.draw_artist
     monkeypatch.setattr(fig.ax, "draw_artist", lambda a: (drawn.append(a), saved(a))[1])
@@ -85,7 +85,7 @@ def test_disabled_masks_stay_hidden_and_inert(cust, qapp):
     h = a.handles[0]
     assert not h.point.get_visible() and not h.circ[0].get_visible()
     _new(cust, qapp, "CDNewGrid")                      # adding another mask, then moving the mouse
-    fig = cust.Fig.Dfrn
+    fig = cust.Fig.Diffraction
     p1 = _press_move(fig, np.asarray(a.p1, float), np.asarray(a.p1, float) + [2.0, 0.0])
     _release(fig, p1)
     qapp.processEvents()

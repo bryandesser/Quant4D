@@ -336,7 +336,7 @@ class ImageWindow(qtw.QMainWindow):
 
         self.id = id             # window id
         self.space = space       # real or diffraction space?
-        self.type = typ          # type of image: Primary (Dfrn and Real), Mask, CoM
+        self.type = typ          # type of image: Primary (Diffraction and Real), Mask, CoM
         self.cmap = cmap         # colormap
         self.invert = 0          # invert colormap?
         self.maskOpa = 0         # mask opacity

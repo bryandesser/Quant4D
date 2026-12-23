@@ -16,19 +16,19 @@ def test_diffraction_readout_in_mrad_from_the_beam_centre(loaded_app, qapp):
     sw.DCUnit.setCurrentIndex(sw.DCUnit.findData("mrad"))
     s = win.mradPx.value()
     b0 = np.asarray(win.B0, float)
-    text = calibratedText(win, "Dfrn", b0[0] + 3, b0[1])
+    text = calibratedText(win, "Diffraction", b0[0] + 3, b0[1])
     assert f"|k|={3 * s:.4g} mrad" in text
     assert "φ=0.0°" in text
     d = electron_wavelength_A(win.D.kV) / (3 * s * 1e-3)
     assert f"d={d:.4g} Å" in text
-    assert "d=" not in calibratedText(win, "Dfrn", b0[0], b0[1])      # no spacing at the centre
+    assert "d=" not in calibratedText(win, "Diffraction", b0[0], b0[1])      # no spacing at the centre
 
 
 def test_diffraction_readout_off_in_pixels(loaded_app, qapp):
     win = loaded_app
     sw = win.SettingsWindow
     sw.DCUnit.setCurrentIndex(sw.DCUnit.findData("px"))
-    assert calibratedText(win, "Dfrn", 3, 3) == ""
+    assert calibratedText(win, "Diffraction", 3, 3) == ""
     sw.DCUnit.setCurrentIndex(sw.DCUnit.findData("mrad"))
 
 

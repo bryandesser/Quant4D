@@ -49,10 +49,9 @@ def test_save_list_shows_diffraction_and_keeps_the_ids(loaded_app):
     lst = loaded_app.SaveWindow.SaveImgList
     items = [lst.item(i) for i in range(lst.count())]
     shown = {it.text(): it.data(qtc.Qt.ItemDataRole.UserRole) for it in items}
-    assert shown["Diffraction"] == "Dfrn"
-    assert shown["DiffractionMask"] == "DfrnMask"
+    assert shown["Diffraction"] == "Diffraction"
+    assert shown["DiffractionMask"] == "DiffractionMask"
     assert shown["Real"] == "Real"
-    assert not any("Dfrn" in it.text() for it in items)
 
 
 def test_checked_state_buttons_use_the_faint_accent():

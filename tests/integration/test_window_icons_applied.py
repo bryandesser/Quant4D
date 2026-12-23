@@ -22,7 +22,7 @@ def test_image_windows(loaded_app, id, kind):
     assert _key(loaded_app.Fig[id]) == wi.icon(kind).cacheKey()
 
 
-@pytest.mark.parametrize("space, kind", [("Dfrn", "diffraction"), ("Real", "realspace")])
+@pytest.mark.parametrize("space, kind", [("Diffraction", "diffraction"), ("Real", "realspace")])
 def test_group_windows(loaded_app, qapp, space, kind):
     group = GroupWindow(loaded_app, space)
     try:

@@ -24,7 +24,7 @@ def vrap(loaded_app, qapp):
 
 
 def _mask_centre(app):
-    yy, xx = np.nonzero(np.asarray(app.Fig.DfrnMask.Image, bool))
+    yy, xx = np.nonzero(np.asarray(app.Fig.DiffractionMask.Image, bool))
     return np.array([xx.mean(), yy.mean()])
 
 

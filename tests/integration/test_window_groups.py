@@ -14,13 +14,13 @@ def win(app, qapp, sample_raw_file):
     app.Fig.RealMask.show()
     qapp.processEvents()
     yield app
-    for box in (app.SettingsWindow.GroupReal, app.SettingsWindow.GroupDfrn):
+    for box in (app.SettingsWindow.GroupReal, app.SettingsWindow.GroupDiffraction):
         box.setChecked(False)
     qapp.processEvents()
 
 
 def _group(win, qapp, space="Real"):
-    box = win.SettingsWindow.GroupReal if space == "Real" else win.SettingsWindow.GroupDfrn
+    box = win.SettingsWindow.GroupReal if space == "Real" else win.SettingsWindow.GroupDiffraction
     box.setChecked(True)
     qapp.processEvents()
     return win.windowGroups[space]
@@ -32,9 +32,9 @@ def _tabs(group):
 
 def test_floating_by_default(app):
     sw = app.SettingsWindow
-    assert not sw.GroupReal.isChecked() and not sw.GroupDfrn.isChecked()
+    assert not sw.GroupReal.isChecked() and not sw.GroupDiffraction.isChecked()
     assert sw.GroupReal.toolTip() and sw.RealWindowTab.isAncestorOf(sw.GroupReal)
-    assert sw.DfrnWindowTab.isAncestorOf(sw.GroupDfrn)
+    assert sw.DiffractionWindowTab.isAncestorOf(sw.GroupDiffraction)
 
 
 def test_group_collects_the_shown_windows_of_one_space(win, qapp):
@@ -42,7 +42,7 @@ def test_group_collects_the_shown_windows_of_one_space(win, qapp):
     assert _tabs(group) == ["Real", "RealMask"]                 # the image first, then its mask
     assert group.isVisible() and group.windowTitle() == "Real-space images"
     assert not win.Fig.Real.isWindow() and win.Fig.Real.isVisible()
-    assert win.Fig.Dfrn.isWindow() and win.Fig.Dfrn.isVisible()     # the other space keeps floating
+    assert win.Fig.Diffraction.isWindow() and win.Fig.Diffraction.isVisible()     # the other space keeps floating
     assert not win.Fig.CoMX.isVisible()                             # hidden ones stay hidden
 
 
@@ -156,6 +156,6 @@ def test_images_still_draw_in_tabs(win, qapp):
 
 def test_group_both_spaces(win, qapp):
     _group(win, qapp, "Real")
-    dfrn = _group(win, qapp, "Dfrn")
-    win.Fig.DfrnMask.show()
-    assert set(_tabs(dfrn)) == {"Dfrn", "DfrnMask"} and win.windowGroups["Real"] is not dfrn
+    diffraction = _group(win, qapp, "Diffraction")
+    win.Fig.DiffractionMask.show()
+    assert set(_tabs(diffraction)) == {"Diffraction", "DiffractionMask"} and win.windowGroups["Real"] is not diffraction

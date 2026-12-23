@@ -23,7 +23,7 @@ def previewCallbacks(self):
         case self.DetrMode:  # Entering mode
             self.Fig.Preview.ax.cla()
             install_view_transform(self.Fig.Preview.ax)    # cla() drops the orientation transform
-            axisDirectionCallbacks(self, ("Dfrn",))
+            axisDirectionCallbacks(self, ("Diffraction",))
             self.Fig.Preview.Image = None  # Clear previous preview
             self.ImageAx.Preview = None  # clear AxesImage
             enableWindows(self, True)  # Enable windows

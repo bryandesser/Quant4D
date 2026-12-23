@@ -50,7 +50,7 @@ def importCallbacks(self):
                 self.T.prev_D = self.D  # Backup current `self.D`
                 importData(self)
 
-        case self.SettingsWindow.SwapDfrnXY | self.SettingsWindow.SwapRealXY:  # Refresh axes settings etc when dimensions swapped
+        case self.SettingsWindow.SwapDiffractionXY | self.SettingsWindow.SwapRealXY:  # Refresh axes settings etc when dimensions swapped
             prepareData(self, keep_beam=self.sender() is self.SettingsWindow.SwapRealXY, keep_mode=True)
 
 

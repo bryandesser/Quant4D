@@ -43,7 +43,7 @@ def _import(win, qapp, path, lazy):
     iw.ImpMemType.setCurrentIndex(1 if lazy else 0)
     iw.ImportDataButton.click()
     assert wait_until(qapp, lambda: win.Data is not None and win.Data.shape == (SCAN_X * SCAN_Y, DET_X * DET_Y)
-                      and win.Fig.Dfrn.Image is not None)
+                      and win.Fig.Diffraction.Image is not None)
 
 
 @pytest.fixture(scope="module")
@@ -73,7 +73,7 @@ def test_mapped_not_read(pair, odd_file):
 
 
 @pytest.mark.parametrize("mode, images", [
-    ("AnnMod", ["Real", "Dfrn"]),
+    ("AnnMod", ["Real", "Diffraction"]),
     ("CoMMod", ["CoMX", "CoMY", "iCoM"]),
     ("DPCMod", ["CoMX", "CoMY"]),
     ("VrApMod", ["Real"]),

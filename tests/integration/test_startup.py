@@ -41,8 +41,8 @@ class TestStartup:
         assert hasattr(app, "SaveWindow")
 
     def test_figure_windows_created(self, app):
-        """Fig.Dfrn, Fig.Real etc. exist on app.Fig."""
-        for attr in ("Dfrn", "Real"):
+        """Fig.Diffraction, Fig.Real etc. exist on app.Fig."""
+        for attr in ("Diffraction", "Real"):
             assert hasattr(app.Fig, attr), f"Fig.{attr} missing"
 
     def test_detector_mode_default(self, app):

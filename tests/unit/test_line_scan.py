@@ -46,7 +46,7 @@ def test_click_selects_the_frame_and_moves_the_cursor(app):
     _onPress(app, real, types.SimpleNamespace(inaxes=real.lineAx, xdata=6.3))
     assert app.RealROIShape.currentData() == "point" and app.FrameX.value() == 6
     assert list(real.lineCursor.get_xdata()) == [6, 6]
-    assert np.allclose(np.asarray(app.Fig.Dfrn.Image, float), 7.0)        # frame 6 has value 7
+    assert np.allclose(np.asarray(app.Fig.Diffraction.Image, float), 7.0)        # frame 6 has value 7
 
 
 def test_click_outside_the_plot_is_ignored(app):

@@ -41,7 +41,7 @@ def roi_app(loaded_app, qapp):
 class TestFullROI:
     def test_full_is_mean_of_all_frames(self, roi_app):
         assert np.asarray(roi_app.Fig.RealMask.Image, bool).all()
-        assert np.allclose(roi_app.Fig.Dfrn.Image, np.asarray(roi_app.Data, float).mean(axis=0).reshape(DET_Y, DET_X),
+        assert np.allclose(roi_app.Fig.Diffraction.Image, np.asarray(roi_app.Data, float).mean(axis=0).reshape(DET_Y, DET_X),
                            rtol=1e-5)
 
 
@@ -53,21 +53,21 @@ class TestPatternCombination:
         from quant4d.callbacks import compute
         _select(roi_app, qapp, "rectangle")
         mask = np.asarray(roi_app.Fig.RealMask.Image, float)
-        roi_app.DfrnCombine.setCurrentIndex(roi_app.DfrnCombine.findData(mode))
+        roi_app.DiffractionCombine.setCurrentIndex(roi_app.DiffractionCombine.findData(mode))
         qapp.processEvents()
         try:
             expected = compute.combine_frames(np.asarray(roi_app.Data), mask, mode).reshape(DET_Y, DET_X)
-            assert np.allclose(roi_app.Fig.Dfrn.Image, expected, rtol=1e-5)
+            assert np.allclose(roi_app.Fig.Diffraction.Image, expected, rtol=1e-5)
         finally:
-            roi_app.DfrnCombine.setCurrentIndex(roi_app.DfrnCombine.findData("mean"))
+            roi_app.DiffractionCombine.setCurrentIndex(roi_app.DiffractionCombine.findData("mean"))
             qapp.processEvents()
 
     def test_default_is_mean_everywhere(self, roi_app, qapp):
         """After import (Align mode) and with the full ROI the pattern is the same mean."""
-        assert roi_app.DfrnCombine.currentData() == "mean"
+        assert roi_app.DiffractionCombine.currentData() == "mean"
         roi_app.DetrMode.setCurrentIndex(roi_app.DetrMode.findData("AlignMod"))
         qapp.processEvents()
-        assert np.allclose(roi_app.Fig.Dfrn.Image, np.asarray(roi_app.Data, float).mean(axis=0).reshape(DET_Y, DET_X),
+        assert np.allclose(roi_app.Fig.Diffraction.Image, np.asarray(roi_app.Data, float).mean(axis=0).reshape(DET_Y, DET_X),
                            rtol=1e-5)
 
 
@@ -78,7 +78,7 @@ class TestPointROI:
         roi_app.FrameX.setValue(fx)
         roi_app.FrameY.setValue(fy)
         qapp.processEvents()
-        assert np.allclose(roi_app.Fig.Dfrn.Image, np.asarray(roi_app.Data)[fy * SCAN_X + fx].reshape(DET_Y, DET_X))
+        assert np.allclose(roi_app.Fig.Diffraction.Image, np.asarray(roi_app.Data)[fy * SCAN_X + fx].reshape(DET_Y, DET_X))
 
 
 class TestShapeROIs:
@@ -91,7 +91,7 @@ class TestShapeROIs:
         if shape == "rectangle":
             rows, cols = np.nonzero(mask.any(axis=1))[0], np.nonzero(mask.any(axis=0))[0]
             assert mask[rows.min():rows.max() + 1, cols.min():cols.max() + 1].all(), "rectangle has holes"
-        assert np.allclose(roi_app.Fig.Dfrn.Image, _weighted_mean(roi_app, mask), rtol=1e-5)
+        assert np.allclose(roi_app.Fig.Diffraction.Image, _weighted_mean(roi_app, mask), rtol=1e-5)
 
     def test_invert_flips_mask(self, roi_app, qapp):
         _select(roi_app, qapp, "rectangle")
@@ -99,7 +99,7 @@ class TestShapeROIs:
         roi_app.RealROIInvert.click()
         qapp.processEvents()
         assert np.array_equal(np.asarray(roi_app.Fig.RealMask.Image, bool), ~mask)
-        assert np.allclose(roi_app.Fig.Dfrn.Image, _weighted_mean(roi_app, ~mask), rtol=1e-5)
+        assert np.allclose(roi_app.Fig.Diffraction.Image, _weighted_mean(roi_app, ~mask), rtol=1e-5)
 
     def test_delete_resets_only_an_interacted_with_roi(self, roi_app, qapp, qtbot):
         _select(roi_app, qapp, "ellipse")
@@ -113,7 +113,7 @@ class TestShapeROIs:
         qtbot.keyClick(fig.canvas, Qt.Key_Delete)
         assert roi_app.RealROIShape.currentData() == "full"
         assert np.asarray(roi_app.Fig.RealMask.Image, bool).all()
-        np.testing.assert_allclose(roi_app.Fig.Dfrn.Image,
+        np.testing.assert_allclose(roi_app.Fig.Diffraction.Image,
                                    _weighted_mean(roi_app, np.ones((SCAN_Y, SCAN_X))), rtol=1e-5)
 
 
@@ -132,7 +132,7 @@ class TestPolygonROI:
         qapp.processEvents()
         mask = compute.polygon_mask((SCAN_Y, SCAN_X), verts)
         assert np.array_equal(np.asarray(roi_app.Fig.RealMask.Image, bool), mask)
-        assert np.allclose(roi_app.Fig.Dfrn.Image, _weighted_mean(roi_app, mask), rtol=1e-5)
+        assert np.allclose(roi_app.Fig.Diffraction.Image, _weighted_mean(roi_app, mask), rtol=1e-5)
 
     def test_escape_cancels(self, roi_app, qapp, monkeypatch):
         _select(roi_app, qapp, "rectangle")                 # a non-full ROI before drawing
@@ -143,7 +143,7 @@ class TestPolygonROI:
         assert roi_app.A._tmp_selector is None
         assert roi_app.RealROIShape.currentData() == "full"
         assert np.asarray(roi_app.Fig.RealMask.Image, bool).all(), "cancelled polygon must leave the full ROI"
-        assert np.allclose(roi_app.Fig.Dfrn.Image, _weighted_mean(roi_app, np.ones((SCAN_Y, SCAN_X))), rtol=1e-5)
+        assert np.allclose(roi_app.Fig.Diffraction.Image, _weighted_mean(roi_app, np.ones((SCAN_Y, SCAN_X))), rtol=1e-5)
         assert roi_app.isEnabled(), "windows left disabled after cancelling"
 
 
@@ -336,7 +336,7 @@ class TestSwitchingShapes:
 
 class TestPointPattern:
     def test_std_unavailable_for_a_point(self, roi_app, qapp):
-        combo = roi_app.DfrnCombine
+        combo = roi_app.DiffractionCombine
         _select(roi_app, qapp, "rectangle")
         combo.setCurrentIndex(combo.findData("std"))
         qapp.processEvents()
@@ -353,14 +353,14 @@ class TestPointPattern:
         import warnings
         from quant4d.callbacks.plotting import plotImage
         sw = roi_app.SettingsWindow
-        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
         qapp.processEvents()
-        saved = roi_app.Fig.Dfrn.Image
-        roi_app.Fig.Dfrn.Image = np.zeros_like(saved)
+        saved = roi_app.Fig.Diffraction.Image
+        roi_app.Fig.Diffraction.Image = np.zeros_like(saved)
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("error", RuntimeWarning)
-                plotImage(roi_app, "Dfrn")
+                plotImage(roi_app, "Diffraction")
         finally:
-            roi_app.Fig.Dfrn.Image = saved
-            plotImage(roi_app, "Dfrn")
+            roi_app.Fig.Diffraction.Image = saved
+            plotImage(roi_app, "Diffraction")

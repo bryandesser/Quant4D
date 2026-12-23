@@ -75,9 +75,9 @@ class TestBrightnessContrastGamma:
     def test_settings_are_per_image(self, real, qapp):
         sw = real.SettingsWindow
         sw.DispBrightness.setValue(65)
-        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
         qapp.processEvents()
-        assert real.Fig.Dfrn.brightness == 50 and sw.DispBrightness.value() == 50
+        assert real.Fig.Diffraction.brightness == 50 and sw.DispBrightness.value() == 50
         sw.DispImage.setCurrentIndex(sw.DispImage.findData("Real"))
         qapp.processEvents()
         assert sw.DispBrightness.value() == 65
@@ -112,7 +112,7 @@ class TestWindowVisibility:
     def test_hide_and_show_all(self, loaded_app, qapp):
         loaded_app.actionHide_All_Windows.trigger()
         qapp.processEvents()
-        assert not loaded_app.Fig.Dfrn.isVisible() and not loaded_app.Fig.Real.isVisible()
+        assert not loaded_app.Fig.Diffraction.isVisible() and not loaded_app.Fig.Real.isVisible()
         loaded_app.actionShow_All_Windows.trigger()
         qapp.processEvents()
         from quant4d.callbacks.window_manager import modeWindowIds
@@ -156,14 +156,14 @@ class TestHistogram:
     def test_histbox_acts_on_current_image(self, real, qapp):
         """The box is shared; after switching images a drag must change the new image only."""
         sw = real.SettingsWindow
-        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
         qapp.processEvents()
-        im = real.Fig.Dfrn.Image
+        im = real.Fig.Diffraction.Image
         lo, hi = float(np.nanmin(im)), float(np.nanmax(im))
         real.A.histBox._on_change(lo, lo + 0.5 * (hi - lo))
         qapp.processEvents()
-        assert real.Fig.Dfrn.contrast != 50 and (real.Fig.Real.brightness, real.Fig.Real.contrast) == (50, 50)
-        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+        assert real.Fig.Diffraction.contrast != 50 and (real.Fig.Real.brightness, real.Fig.Real.contrast) == (50, 50)
+        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
         sw.DispBrightnessReset.click()
         sw.DispContrastReset.click()
         qapp.processEvents()
@@ -172,7 +172,7 @@ class TestHistogram:
 class TestHoverReadout:
     """The toolbar shows the raw image value under the cursor, not the display-scaled one."""
 
-    @pytest.mark.parametrize("id", ["Real", "Dfrn"])
+    @pytest.mark.parametrize("id", ["Real", "Diffraction"])
     def test_value_at_far_corner(self, real, qapp, id):
         from matplotlib.backend_bases import MouseEvent
         from quant4d.callbacks.guiClass import NavigationToolbar
@@ -198,7 +198,7 @@ class TestOnScreen:
         qapp.processEvents()
         return np.asarray(app.Fig[id].canvas.buffer_rgba()).copy()
 
-    @pytest.mark.parametrize("id", ["Dfrn", "Real"])
+    @pytest.mark.parametrize("id", ["Diffraction", "Real"])
     @pytest.mark.parametrize("control", ["brightness", "contrast", "gamma", "colormap", "invert"])
     def test_display_controls_change_the_screen(self, real, qapp, id, control):
         sw = real.SettingsWindow
@@ -228,14 +228,14 @@ class TestOnScreen:
         from conftest import set_mode
         set_mode(loaded_app, qapp, "AlignMod")
         sw = loaded_app.SettingsWindow
-        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
         sw.DispBrightness.setValue(80)
         qapp.processEvents()
         loaded_app.TBR.setValue(loaded_app.TBR.value() + 0.5)      # redraws the beam circle
-        shown = self._pixels(loaded_app, qapp, "Dfrn")
-        loaded_app.Fig.Dfrn.canvas.draw()
+        shown = self._pixels(loaded_app, qapp, "Diffraction")
+        loaded_app.Fig.Diffraction.canvas.draw()
         try:
-            assert np.array_equal(shown, self._pixels(loaded_app, qapp, "Dfrn")), "stale background painted"
+            assert np.array_equal(shown, self._pixels(loaded_app, qapp, "Diffraction")), "stale background painted"
         finally:
             sw.DispBrightnessReset.click()
             loaded_app.TBR.setValue(loaded_app.TBR.value() - 0.5)
@@ -246,9 +246,9 @@ class TestDisplayKeepsOtherArtists:
     def test_axis_labels_survive_display_changes(self, real, qapp):
         """Updating the histogram note used to remove every text from the image axes."""
         sw = real.SettingsWindow
-        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
         qapp.processEvents()
-        labels = lambda: sorted(t.get_text() for t in real.Fig.Dfrn.ax.texts if t.get_text())   # noqa: E731
+        labels = lambda: sorted(t.get_text() for t in real.Fig.Diffraction.ax.texts if t.get_text())   # noqa: E731
         before = labels()
         assert "kx" in before and "ky" in before
         sw.DispGamma.setValue(1.7)
@@ -259,7 +259,7 @@ class TestDisplayKeepsOtherArtists:
     def test_histogram_box_survives_switching_images(self, real, qapp):
         """Clearing the histogram for another image removed the box's artists but kept the box."""
         sw = real.SettingsWindow
-        for id in ("Dfrn", "Real", "Dfrn"):
+        for id in ("Diffraction", "Real", "Diffraction"):
             sw.DispImage.setCurrentIndex(sw.DispImage.findData(id))
             qapp.processEvents()
             box = real.A.histBox
@@ -271,10 +271,10 @@ class TestDisplayKeepsOtherArtists:
         set_mode(loaded_app, qapp, "AnnMod")
         loaded_app.AnnRi.setValue((2, 6))            # a ring: there is something outside the mask
         sw = loaded_app.SettingsWindow
-        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
         qapp.processEvents()
-        assert not np.asarray(loaded_app.Fig.DfrnMask.Image, bool).all()
-        fig = loaded_app.Fig.Dfrn
+        assert not np.asarray(loaded_app.Fig.DiffractionMask.Image, bool).all()
+        fig = loaded_app.Fig.Diffraction
         fig.canvas.draw()
         before = np.asarray(fig.canvas.buffer_rgba()).copy()
         sw.DispMaskOpa.setValue(70)
@@ -298,9 +298,9 @@ class TestHistogramFollowsTheImage:
         w = loaded_app
         set_mode(w, qapp, "AnnMod")
         sw = w.SettingsWindow
-        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
         qapp.processEvents()
-        saved = w.Fig.Dfrn.Image
+        saved = w.Fig.Diffraction.Image
         rng = np.random.default_rng(0)
         a = rng.random(saved.shape)
         a.flat[0], a.flat[1] = 0.0, 1.0
@@ -310,32 +310,32 @@ class TestHistogramFollowsTheImage:
         draws = []
         monkeypatch.setattr(canvas, "draw_idle", lambda *_a, **_k: draws.append(1))
         try:
-            w.Fig.Dfrn.Image = a
-            plotImage(w, "Dfrn")
+            w.Fig.Diffraction.Image = a
+            plotImage(w, "Diffraction")
             draws.clear()
-            w.Fig.Dfrn.Image = b
-            plotImage(w, "Dfrn")
+            w.Fig.Diffraction.Image = b
+            plotImage(w, "Diffraction")
             assert draws, "histogram not repainted for a new image with the same range"
             counts, _ = np.histogram(b, bins=128)
             np.testing.assert_array_equal(w.A.hist.get_data().values, counts)
             assert w.A.histBox is not None and w.A.histGamma is not None and w.A.histNote is not None, \
                 "the histogram box, gamma curve or note went missing"
         finally:
-            w.Fig.Dfrn.Image = saved
-            plotImage(w, "Dfrn")
+            w.Fig.Diffraction.Image = saved
+            plotImage(w, "Diffraction")
 
     def test_locked_on_diffraction_follows_a_point_roi(self, loaded_app, qapp):
         w = loaded_app
         set_mode(w, qapp, "AnnMod")
         sw = w.SettingsWindow
         w.RealROIShape.setCurrentIndex(w.RealROIShape.findData("point"))
-        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
         sw.DispLock.click()
         try:
             for fx in (1, 4):
                 w.FrameX.setValue(fx)
                 qapp.processEvents()
-                counts, _ = np.histogram(np.ma.masked_invalid(w.Fig.Dfrn.Image).compressed(), bins=128)
+                counts, _ = np.histogram(np.ma.masked_invalid(w.Fig.Diffraction.Image).compressed(), bins=128)
                 np.testing.assert_array_equal(w.A.hist.get_data().values, counts)
         finally:
             sw.DispLock.click()

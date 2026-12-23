@@ -151,7 +151,7 @@ def _number(value: float) -> str:
 
 
 def _item_id(item) -> str:
-    """Image id of a Save Images list item (its text is the display name, e.g. Diffraction for Dfrn)."""
+    """Image id of a Save Images list item (its text is the display name, e.g. Diffraction for Diffraction)."""
     from PyQt5.QtCore import Qt
     return item.data(Qt.ItemDataRole.UserRole) or item.text()
 
@@ -278,7 +278,7 @@ EXPORT_COLOUR = "yellow"
 def _exportSpace(self, space):
     """(field names, partial box, binned) of a space's export region."""
     sw = self.SaveWindow
-    return (_PX, sw.ExpPxPart, True) if space == "Dfrn" else (_FR, sw.ExpFrPart, False)
+    return (_PX, sw.ExpPxPart, True) if space == "Diffraction" else (_FR, sw.ExpFrPart, False)
 
 
 def _regionBox(self, space):
@@ -328,7 +328,7 @@ def syncExportROIs(self, skip=None) -> None:
     exporting = loaded and sw.isVisible() and sw.SaveTabGroup.currentWidget() is sw.ExportTab
     for id in list(self.G.ImgID):
         fig = self.Fig[id]
-        if fig is None or fig.space not in ("Dfrn", "Real") or fig.type == "Mask":
+        if fig is None or fig.space not in ("Diffraction", "Real") or fig.type == "Mask":
             continue
         _, part, _ = _exportSpace(self, fig.space)
         roi = rois.get(id)
@@ -418,7 +418,7 @@ def _updateExportNotes(self):
             if cal.beam_xy is not None else "none (transmitted beam not set)"))
         images, skipped = emdImages(self)
         lines.append("Images (selected on the Save Images tab): " + (", ".join(images) or "none"))
-        binned_masks = [i for i, im in images.items() if im.mask and im.space == "dfrn" and pixels.step > 1]
+        binned_masks = [i for i, im in images.items() if im.mask and im.space == "diffraction" and pixels.step > 1]
         if binned_masks:
             lines.append(f"Binned masks ({', '.join(binned_masks)}): " + (
                 "normalised, 0 to 1" if sw.ExpNormMasks.isChecked()
@@ -494,7 +494,7 @@ def emdImages(self) -> tuple[dict, list]:
     sw = self.SaveWindow
     space = dict(zip(self.G.ImgID, self.G.ImgSpace))
     kind = dict(zip(self.G.ImgID, self.G.ImgType))
-    shapes = {"Real": (self.D.NFrY, self.D.NFrX), "Dfrn": (self.D.NPxY, self.D.NPxX)}
+    shapes = {"Real": (self.D.NFrY, self.D.NFrX), "Diffraction": (self.D.NPxY, self.D.NPxX)}
     images, skipped = {}, []
     for item in sw.SaveImgList.selectedItems():
         id = _item_id(item)
@@ -503,7 +503,7 @@ def emdImages(self) -> tuple[dict, list]:
         if space.get(id) not in shapes or image is None or np.shape(image) != shapes[space[id]]:
             skipped.append(id)
             continue
-        images[id] = emd.EmdImage(np.asarray(image, dtype=np.float32), "dfrn" if space[id] == "Dfrn" else "real",
+        images[id] = emd.EmdImage(np.asarray(image, dtype=np.float32), "diffraction" if space[id] == "Diffraction" else "real",
                                   mask=kind.get(id) == "Mask")
     return images, skipped
 

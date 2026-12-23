@@ -78,12 +78,12 @@ class EmdImage:
     """A derived image stored as a child of the DataCube.
 
     ``space`` is ``"real"`` (shape (NFrY, NFrX) of the loaded scan) or
-    ``"dfrn"`` (shape (NPxY, NPxX) of the loaded pattern); the writer crops,
+    ``"diffraction"`` (shape (NPxY, NPxX) of the loaded pattern); the writer crops,
     samples or bins it like the dataset.
     """
     data: np.ndarray
     space: str = "real"
-    python_class: str = ""      # default: VirtualImage (real) / DiffractionSlice (dfrn)
+    python_class: str = ""      # default: VirtualImage (real) / DiffractionSlice (diffraction)
     mask: bool = False          # a mask: binned raw (summed) or normalised to 0..1, see write_emd
 
 
@@ -144,7 +144,7 @@ def _real_part(image: np.ndarray, frames: Region) -> np.ndarray:
     return np.ascontiguousarray(image[y0:y0 + cy * s:s, x0:x0 + cx * s:s][:cy, :cx], dtype=np.float32)
 
 
-def _dfrn_part(image: np.ndarray, pixels: Region) -> np.ndarray:
+def _diffraction_part(image: np.ndarray, pixels: Region) -> np.ndarray:
     """The binned detector region of a diffraction image (NPxY, NPxX), summed like the data."""
     (x0, y0), (cx, cy), b = pixels.start, pixels.count, pixels.step
     part = np.asarray(image, dtype=np.float64)[y0:y0 + cy * b, x0:x0 + cx * b]
@@ -193,8 +193,8 @@ def write_emd(path: str, data: np.ndarray, scan, detector, frames: Region, pixel
 
         # derived images as children of the DataCube
         for name, img in (images or {}).items():
-            if img.space == "dfrn":
-                arr, cls = _dfrn_part(img.data, pixels), img.python_class or "DiffractionSlice"
+            if img.space == "diffraction":
+                arr, cls = _diffraction_part(img.data, pixels), img.python_class or "DiffractionSlice"
                 if img.mask and normalize_masks:
                     arr = arr / np.float32(pixels.step ** 2)
                 dims = [("Qx", cal.q_units, cal.q_pixel_size), ("Qy", cal.q_units, cal.q_pixel_size)]

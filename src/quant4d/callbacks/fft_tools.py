@@ -82,8 +82,8 @@ def openCalibration(app, space: str) -> None:
     sw.raise_()
     sw.activateWindow()
     sw.SettingsTabGroup.setCurrentWidget(sw.WindowsTab)
-    if not sw.WindowResizeDfrnButton.isChecked():
-        sw.WindowResizeDfrnButton.click()
+    if not sw.WindowResizeDiffractionButton.isChecked():
+        sw.WindowResizeDiffractionButton.click()
     sw.DfScaleUnits.setFocus()
 
 

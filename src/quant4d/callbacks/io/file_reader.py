@@ -42,7 +42,7 @@ except (ImportError, OSError):      # missing, or installed but its DLLs will no
 from ..threading_workers import importThread  # noqa: E402
 from ..utils import notifDLG, checkNaN  # noqa: E402
 from ..window_manager import enableWindows  # noqa: E402
-from ..layout import dfrn_grids, dfrn_shape, real_shape  # noqa: E402
+from ..layout import diffraction_grids, diffraction_shape, real_shape  # noqa: E402
 from .export import Region  # noqa: E402
 from .raw import open_frames_ordered  # noqa: E402
 from ..signals import all_signals_blocked  # noqa: E402
@@ -180,13 +180,13 @@ def prepareData(self, keep_beam=False, keep_mode=False):
             self.P.VrApXY = self.P.DfCtr        # initialize virtual aperture to diffraction center
 
         # Axes limits, restrict to avoid rounding to pixels outside the image. Origin upper left as in raster scanning
-        self.P.DfrnAxLim = np.array([0, self.D.NPxX, self.D.NPxY, 0]) - 0.5
+        self.P.DiffractionAxLim = np.array([0, self.D.NPxX, self.D.NPxY, 0]) - 0.5
         self.P.RealAxLim = np.array([0, self.D.NFrX, self.D.NFrY, 0]) - 0.5
 
         # initialize diffraction space axis limits for all diffraction space images
-        for id in self.G.DfrnID:
-            self.Fig[id].ax.set_xbound(self.P.DfrnAxLim[0:2])
-            self.Fig[id].ax.set_ybound(self.P.DfrnAxLim[2:4])
+        for id in self.G.DiffractionID:
+            self.Fig[id].ax.set_xbound(self.P.DiffractionAxLim[0:2])
+            self.Fig[id].ax.set_ybound(self.P.DiffractionAxLim[2:4])
             self.Fig[id].canvas.draw_idle()
 
         # initialize real space axis limits for all real space images
@@ -254,7 +254,7 @@ def prepareData(self, keep_beam=False, keep_mode=False):
     # alone would not fire).
     self.DetrMode.currentIndexChanged.emit(self.DetrMode.currentIndex())
 
-    # flashBackground(self, [self.DfrnCalibGrid self.TransBeamAlignGrid])
+    # flashBackground(self, [self.DiffractionCalibGrid self.TransBeamAlignGrid])
 
 
 @debug_timed
@@ -277,9 +277,9 @@ def finishImport(self):
         return
 
     # generate placeholder images
-    self.Fig.Preview.Image = np.zeros(dfrn_shape(self.D))
-    self.Fig.Dfrn.Image = np.zeros(dfrn_shape(self.D))
-    self.Fig.DfrnMask.Image = np.zeros(dfrn_shape(self.D))
+    self.Fig.Preview.Image = np.zeros(diffraction_shape(self.D))
+    self.Fig.Diffraction.Image = np.zeros(diffraction_shape(self.D))
+    self.Fig.DiffractionMask.Image = np.zeros(diffraction_shape(self.D))
     self.Fig.Real.Image = np.zeros(real_shape(self.D))
     self.Fig.RealMask.Image = np.zeros(real_shape(self.D))
 

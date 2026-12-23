@@ -67,13 +67,13 @@ def test_partial_binned_export_and_images(tmp_path):
     frames = Region((1, 0), (2, 2), 2)             # x = 1, 3; y = 0, 2
     pixels = Region((0, 0), (4, 3), 2)             # 8 x 6 binned by 2
     real = np.arange(NFY * NFX, dtype=float).reshape(NFY, NFX)
-    dfrn = np.ones((NPY, NPX))
+    diffraction = np.ones((NPY, NPX))
     path, shape = _write(tmp_path, frames, pixels,
-                         images={"Real": EmdImage(real), "Dfrn": EmdImage(dfrn, "dfrn")})
+                         images={"Real": EmdImage(real), "Diffraction": EmdImage(diffraction, "diffraction")})
     assert shape == (2, 2, 3, 4)
     with h5py.File(path) as f:
         np.testing.assert_array_equal(f["quant4d_root/datacube/Real/data"][()], real[0:4:2, 1:5:2])
-        np.testing.assert_array_equal(f["quant4d_root/datacube/Dfrn/data"][()], np.full((3, 4), 4.0))
+        np.testing.assert_array_equal(f["quant4d_root/datacube/Diffraction/data"][()], np.full((3, 4), 4.0))
 
 
 def test_py4dstem_reads_datacube_and_calibration(tmp_path, emd_py4dstem):
@@ -202,9 +202,9 @@ def test_inverse_angstrom_units_and_conversion():
 @pytest.mark.parametrize("normalize, expected", [(False, 4.0), (True, 1.0)])
 def test_binned_masks_raw_or_normalised(tmp_path, normalize, expected):
     pixels = Region((0, 0), (4, 3), 2)
-    mask, dfrn = np.ones((NPY, NPX)), np.ones((NPY, NPX))
+    mask, diffraction = np.ones((NPY, NPX)), np.ones((NPY, NPX))
     path, _ = _write(tmp_path, pixels=pixels, normalize_masks=normalize,
-                     images={"M": EmdImage(mask, "dfrn", mask=True), "D": EmdImage(dfrn, "dfrn")})
+                     images={"M": EmdImage(mask, "diffraction", mask=True), "D": EmdImage(diffraction, "diffraction")})
     with h5py.File(path) as f:
         np.testing.assert_array_equal(f["quant4d_root/datacube/M/data"][()], np.full((3, 4), expected))
         np.testing.assert_array_equal(f["quant4d_root/datacube/D/data"][()], np.full((3, 4), 4.0))  # not a mask

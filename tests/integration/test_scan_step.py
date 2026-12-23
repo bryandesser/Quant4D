@@ -26,7 +26,7 @@ def _sample(iw, qapp, step):
 def _import(win, qapp, frames):
     win.ImportWindow.ImportDataButton.click()
     assert wait_until(qapp, lambda: win.Data is not None and win.Data.shape == (frames, DET_X * DET_Y)
-                      and win.Fig.Dfrn.Image is not None), "import did not finish"
+                      and win.Fig.Diffraction.Image is not None), "import did not finish"
     qapp.processEvents()
 
 

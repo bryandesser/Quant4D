@@ -8,7 +8,7 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from . import appClass
 from .appClass import *
-from .layout import dfrn_grids, dfrn_shape, real_shape
+from .layout import diffraction_grids, diffraction_shape, real_shape
 from .._debug import debug_timed
 from ..annotationsClasses.interactiveCircle import InteractiveCircle
 from ..annotationsClasses.interactivePoint import InteractivePoint
@@ -32,18 +32,18 @@ def transBeamCallbacks(self, sender=None):
                 self.A.tb = InteractiveCircle(
                     center=self.B0,
                     radius=self.TBR.value(),
-                    axis=self.Fig.Dfrn.ax,
+                    axis=self.Fig.Diffraction.ax,
                     color="r",
                     interactions="all")
                 self.A.tb.connect()
                 self.A.tb.updateCircle.connect(lambda: moveTransBeam(self))
-                self.Fig.Dfrn.canvas.draw_idle()
-                self.Fig.Dfrn.canvas.flush_events()
+                self.Fig.Diffraction.canvas.draw_idle()
+                self.Fig.Diffraction.canvas.flush_events()
 
-            # Select `Dfrn` image and bring window to the front
+            # Select `Diffraction` image and bring window to the front
             if not self.SettingsWindow.DispLock.isChecked():
-                self.SettingsWindow.DispImage.setCurrentIndex(self.SettingsWindow.DispImage.findData("Dfrn"))
-            self.Fig.Dfrn.activateWindow()
+                self.SettingsWindow.DispImage.setCurrentIndex(self.SettingsWindow.DispImage.findData("Diffraction"))
+            self.Fig.Diffraction.activateWindow()
 
             # If this is the initializing alignment, then do swap byte check and auto-align
             # (a py4DSTEM file's calibration then sets the beam; with centre, scale and angle all
@@ -60,7 +60,7 @@ def transBeamCallbacks(self, sender=None):
 
         case self.UpdateImages:  # Update images
             # Create a summed image of all diffraction patterns simply for alignment and calibration
-            self.Fig.DfrnMask.Image = np.ones(dfrn_shape(self.D), self.D.DataType)
+            self.Fig.DiffractionMask.Image = np.ones(diffraction_shape(self.D), self.D.DataType)
             from .dataset_cache import totalIntensity  # noqa: E402
             self.Fig.Real.Image = totalIntensity(self)       # computed once per dataset
 
@@ -154,7 +154,7 @@ def moveTransBeam(self, sender=_FROM_SIGNAL):
 
     detrCoordCallbacks(self, source=None)    # mrad values follow the scale (not via self.sender(): see above)
     from .scale_bar import refreshScaleBars  # noqa: E402
-    refreshScaleBars(self, "Dfrn")      # the scale (mrad/px) may have changed
+    refreshScaleBars(self, "Diffraction")      # the scale (mrad/px) may have changed
 
 
 DF_SCALE_UNITS = (("mrad/px", "mrad"), ("1/Å/px", "invA"), ("px", "px"))   # px: uncalibrated (detector values in pixels)
@@ -247,7 +247,7 @@ def applyCalibration(self, cal):
     semi = cal.probe_semiangle_mrad
     with all_signals_blocked(self):
         if cal.beam_xy is not None:
-            nPx = dfrn_shape(self.D)       # (height, width)
+            nPx = diffraction_shape(self.D)       # (height, width)
             x = float(np.clip(cal.beam_xy[0], 0, nPx[1] - 1))
             y = float(np.clip(cal.beam_xy[1], 0, nPx[0] - 1))
             for w, v in ((self.TBX, x), (self.TBX_NF, x), (self.TBY, y), (self.TBY_NF, y)):
@@ -277,18 +277,18 @@ def _beamCandidates(self, broad=False):
     (for picking another disk than the one auto-alignment chose)."""
     from .imfindcircles import imfindcircles
 
-    nPx = dfrn_shape(self.D)   # (height, width) tuple
+    nPx = diffraction_shape(self.D)   # (height, width) tuple
     rmax_abs = max(1, self.P.RMax)
 
     # ── Choose the input pattern ──────────────────────────────────────────
     roi_shape = self.RealROIShape.currentData()   # 'full', 'point', …
-    if roi_shape == 'full' or self.Fig.Dfrn.Image is None:
+    if roi_shape == 'full' or self.Fig.Diffraction.Image is None:
         # Full PACBED: sum every probe position
         from .dataset_cache import fullPacbed  # noqa: E402
         pacbed = fullPacbed(self)       # once per dataset, without nansum's full-size copy
     else:
-        # ROI-weighted average: already computed and stored in Fig.Dfrn.Image
-        pacbed = np.asarray(self.Fig.Dfrn.Image, dtype=np.float64).reshape(nPx)
+        # ROI-weighted average: already computed and stored in Fig.Diffraction.Image
+        pacbed = np.asarray(self.Fig.Diffraction.Image, dtype=np.float64).reshape(nPx)
 
     # ── Radius search range ───────────────────────────────────────────────
     tbr = self.TBR.value()
@@ -316,7 +316,7 @@ def _beamCandidates(self, broad=False):
 
 
 def _setBeam(self, cx, cy, r=None):
-    nPx = dfrn_shape(self.D)
+    nPx = diffraction_shape(self.D)
     cx = float(np.clip(cx, 0, nPx[1] - 1))
     cy = float(np.clip(cy, 0, nPx[0] - 1))
     with all_signals_blocked(self):
@@ -338,7 +338,7 @@ def autoAlign(self, near=None):
     Circular Hough Transform (imfindcircles.py).
 
     Input pattern: the sum of all probe positions (full real-space ROI), otherwise the pattern of
-    the real-space ROI (``self.Fig.Dfrn.Image``), so e.g. a point ROI aligns on that frame.
+    the real-space ROI (``self.Fig.Diffraction.Image``), so e.g. a point ROI aligns on that frame.
 
     Without *near* the strongest circle is taken.  With *near* = (x, y) (the user double-clicked
     the diffraction pattern in Alignment mode, because auto-alignment chose the wrong disk) the
@@ -367,11 +367,11 @@ def connectBeamPick(self) -> None:
     """Alignment mode: double-click a disk on the diffraction pattern to make it the transmitted beam
     (refit to the detected circle nearest the click); called once from slotsSignals."""
     def on_press(event):
-        if (event.dblclick and event.button == 1 and event.inaxes is self.Fig.Dfrn.ax
+        if (event.dblclick and event.button == 1 and event.inaxes is self.Fig.Diffraction.ax
                 and event.xdata is not None and self.DetrMode.currentData() == "AlignMod"
                 and self.Data is not None):
             autoAlign(self, near=(event.xdata, event.ydata))
-    self.Fig.Dfrn.canvas.mpl_connect("button_press_event", on_press)
+    self.Fig.Diffraction.canvas.mpl_connect("button_press_event", on_press)
     self.TBAutoAlign.setToolTip("Find the transmitted beam automatically.  If it picks the wrong disk, "
                                 "double-click the right one on the diffraction pattern.")
 
@@ -399,7 +399,7 @@ def crossAlign(self, on=None):
         return
 
     # two lines crossing at the current beam centre, at ±45°, half the pattern long
-    ax = self.Fig.Dfrn.ax
+    ax = self.Fig.Diffraction.ax
     b0 = np.asarray(self.B0, float)
     h = np.array([self.D.NPxX, self.D.NPxY], float) / 4
     lines = [InteractiveLine(ax, [b0 - h, b0 + h], color="r"),
@@ -421,5 +421,5 @@ def crossAlign(self, on=None):
     self._crossAlignState = {"lines": lines}
     with signals_blocked(self.TBCrossAlign):
         self.TBCrossAlign.setChecked(True)
-    self.Fig.Dfrn.show()
-    self.Fig.Dfrn.activateWindow()
+    self.Fig.Diffraction.show()
+    self.Fig.Diffraction.activateWindow()

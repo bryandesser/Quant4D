@@ -17,7 +17,7 @@ import numpy as np
 
 __all__ = ["calibratedText", "installReadout"]
 
-_DFRN = ("Dfrn", "DfrnMask")
+_DIFFRACTION = ("Diffraction", "DiffractionMask")
 _NONE = ("Preview", "ColorWheel")
 
 
@@ -27,12 +27,12 @@ def _g(v: float) -> str:
 
 def calibratedText(self, id: str, x: float, y: float) -> str:
     """The calibrated position of the image pixel (*x*, *y*) of window *id*, or "" (not calibrated)."""
-    from .scale_bar import dfrnScale, realScale
+    from .scale_bar import diffractionScale, realScale
     from .scan_step import _text
     if self.D is None or id in _NONE or x is None or y is None:
         return ""
-    if id in _DFRN:
-        sc = dfrnScale(self)
+    if id in _DIFFRACTION:
+        sc = diffractionScale(self)
         if sc is None or sc[1] != "mrad":
             return ""
         b0 = np.asarray(self.B0, float)

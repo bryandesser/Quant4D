@@ -15,7 +15,7 @@ def oriented(loaded_app, qapp):
     """Default orientation before and after each test."""
     def reset():
         sw = loaded_app.SettingsWindow
-        for space in ("Dfrn", "Real"):
+        for space in ("Diffraction", "Real"):
             if getattr(sw, f"RvsX{space}").isChecked():
                 getattr(sw, f"RvsX{space}").click()
             if not getattr(sw, f"RvsY{space}").isChecked():
@@ -37,18 +37,18 @@ def _dirs(app, id):
 
 def test_defaults_match_matlab(oriented):
     sw = oriented.SettingsWindow
-    for space in ("Dfrn", "Real"):
+    for space in ("Diffraction", "Real"):
         rot = getattr(sw, f"Rot{space}")
         assert [rot.itemData(i) for i in range(rot.count())] == [0, 90, 180, -90]
         assert not getattr(sw, f"RvsX{space}").isChecked() and getattr(sw, f"RvsY{space}").isChecked()
         assert getattr(sw, f"Show{space}Axes").isChecked()
-    assert np.allclose(_dirs(oriented, "Dfrn"), [(1, 0), (0, -1)])      # x right, y down
+    assert np.allclose(_dirs(oriented, "Diffraction"), [(1, 0), (0, -1)])      # x right, y down
 
 
 def test_reverse_x_applies_to_one_space(oriented, qapp):
-    oriented.SettingsWindow.RvsXDfrn.click()
+    oriented.SettingsWindow.RvsXDiffraction.click()
     qapp.processEvents()
-    for id in ("Dfrn", "DfrnMask", "Preview"):
+    for id in ("Diffraction", "DiffractionMask", "Preview"):
         assert np.allclose(_dirs(oriented, id)[0], (-1, 0)), id
     for id in ("Real", "RealMask", "ColorWheel"):
         assert np.allclose(_dirs(oriented, id)[0], (1, 0)), id
@@ -65,10 +65,10 @@ def test_reverse_y_off_puts_y_up(oriented, qapp):
 
 def test_rotate_view(oriented, qapp):
     sw = oriented.SettingsWindow
-    sw.RotDfrn.setCurrentIndex(sw.RotDfrn.findData(90))
+    sw.RotDiffraction.setCurrentIndex(sw.RotDiffraction.findData(90))
     qapp.processEvents()
-    assert np.allclose(_dirs(oriented, "Dfrn"), [(0, -1), (-1, 0)]), "90° turns the image clockwise"
-    ax = oriented.Fig.Dfrn.ax
+    assert np.allclose(_dirs(oriented, "Diffraction"), [(0, -1), (-1, 0)]), "90° turns the image clockwise"
+    ax = oriented.Fig.Diffraction.ax
     p0, px, py = ax.transData.transform([(0, 0), (1, 0), (0, 1)])
     assert np.isclose(np.linalg.norm(px - p0), np.linalg.norm(py - p0), rtol=1e-3), "pixels must stay square"
 
@@ -77,17 +77,17 @@ def test_arrows(oriented, qapp):
     fig = oriented.Fig.Real
     labels = sorted(a.get_text() for a in fig.axisArrows if hasattr(a, "get_text") and a.get_text())
     assert labels == ["rx", "ry"]
-    assert sorted(a.get_text() for a in oriented.Fig.Dfrn.axisArrows if a.get_text())[:2] == ["kx", "ky"]
+    assert sorted(a.get_text() for a in oriented.Fig.Diffraction.axisArrows if a.get_text())[:2] == ["kx", "ky"]
     oriented.SettingsWindow.ShowRealAxes.click()
     qapp.processEvents()
-    assert fig.axisArrows == [] and all(oriented.Fig[i].axisArrows for i in ("Dfrn", "DfrnMask"))
+    assert fig.axisArrows == [] and all(oriented.Fig[i].axisArrows for i in ("Diffraction", "DiffractionMask"))
 
 
 def test_arrows_turn_with_view(oriented, qapp):
     """The kx arrow points along +x as displayed."""
-    oriented.SettingsWindow.RvsXDfrn.click()
+    oriented.SettingsWindow.RvsXDiffraction.click()
     qapp.processEvents()
-    fig = oriented.Fig.Dfrn
+    fig = oriented.Fig.Diffraction
     fig.canvas.draw()
     arrow = next(a for a in fig.axisArrows if hasattr(a, "arrow_patch") and a.arrow_patch is not None)
     (x0, y0), (x1, y1) = arrow.xycoords.transform([arrow.xyann, arrow.xy])
@@ -96,7 +96,7 @@ def test_arrows_turn_with_view(oriented, qapp):
 
 def test_scan_arrows_only_in_com_modes(oriented, qapp):
     def scan_labels():
-        return [a.get_text() for a in oriented.Fig.Dfrn.axisArrows if a.get_text() in ("rx", "ry")]
+        return [a.get_text() for a in oriented.Fig.Diffraction.axisArrows if a.get_text() in ("rx", "ry")]
     set_mode(oriented, qapp, "AnnMod")
     assert scan_labels() == []
     set_mode(oriented, qapp, "CoMMod")
@@ -114,11 +114,11 @@ def test_scan_arrows_only_in_com_modes(oriented, qapp):
 
 def test_orientation_survives_reimport(oriented, qapp, sample_raw_file):
     from conftest import DET_X, DET_Y, SCAN_X, SCAN_Y, import_raw
-    oriented.SettingsWindow.RvsXDfrn.click()
+    oriented.SettingsWindow.RvsXDiffraction.click()
     qapp.processEvents()
     import_raw(oriented, qapp, sample_raw_file, SCAN_X, SCAN_Y, DET_X, DET_Y)
-    assert np.allclose(_dirs(oriented, "Dfrn")[0], (-1, 0)), "unloading cleared the axes and lost the view"
-    assert oriented.Fig.Dfrn.axisArrows, "arrows not redrawn after re-import"
+    assert np.allclose(_dirs(oriented, "Diffraction")[0], (-1, 0)), "unloading cleared the axes and lost the view"
+    assert oriented.Fig.Diffraction.axisArrows, "arrows not redrawn after re-import"
 
 
 class TestRotationButtonsFollowView:
@@ -138,10 +138,10 @@ class TestRotationButtonsFollowView:
         oriented.VrApRotStep.setCurrentIndex(oriented.VrApRotStep.findData(90))
         assert self._vrap_angle(oriented, qapp, oriented.VrApRotCW) == pytest.approx(90)     # y down: +90 is CW
         assert self._vrap_angle(oriented, qapp, oriented.VrApRotCCW) == pytest.approx(270)
-        oriented.SettingsWindow.RvsXDfrn.click()
+        oriented.SettingsWindow.RvsXDiffraction.click()
         qapp.processEvents()
         assert self._vrap_angle(oriented, qapp, oriented.VrApRotCW) == pytest.approx(270), "mirrored view"
-        mask = np.asarray(oriented.Fig.DfrnMask.Image, bool)
+        mask = np.asarray(oriented.Fig.DiffractionMask.Image, bool)
         yy, xx = np.nonzero(mask)
         assert np.abs(np.array([xx.mean(), yy.mean()]) - oriented.P.VrApXY).max() < 1, "image not recomputed"
         set_mode(oriented, qapp, "AnnMod")
@@ -154,7 +154,7 @@ class TestRotationButtonsFollowView:
         b0 = np.asarray(oriented.B0, float)
         cmask.p1 = b0 + [3, 0]
         oriented.CDRotStep.setCurrentIndex(oriented.CDRotStep.findData(90))
-        oriented.SettingsWindow.RvsYDfrn.click()          # y up: mirrored
+        oriented.SettingsWindow.RvsYDiffraction.click()          # y up: mirrored
         qapp.processEvents()
         oriented.CDRotCW.click()
         qapp.processEvents()

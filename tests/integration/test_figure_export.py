@@ -111,12 +111,12 @@ def test_png_and_tiff_carry_the_analysis(loaded_app, qapp, sw, tmp_path):
     assert json.loads(tif.tag_v2[270]) == state
     sw.SaveImgPNGAnnot.setChecked(True)
     sw.AnnotFormat.setCurrentIndex(sw.AnnotFormat.findData("png"))
-    _save(sw, qapp, ["Dfrn"], png=True, annot=True)
-    assert "Quant4D" in Image.open(tmp_path / "t_Dfrn.png").text
+    _save(sw, qapp, ["Diffraction"], png=True, annot=True)
+    assert "Quant4D" in Image.open(tmp_path / "t_Diffraction.png").text
 
 
 def test_panel(loaded_app, qapp, sw, tmp_path):
-    spec = fe.panelSpec(dict(ids=["Real", "Dfrn", "Nope"], columns=2, dpi=50))
+    spec = fe.panelSpec(dict(ids=["Real", "Diffraction", "Nope"], columns=2, dpi=50))
     assert spec["labels"] and spec["titles"] and spec["columns"] == 2
     fig = fe.buildPanel(loaded_app, spec)
     tiles = [ax for ax in fig.axes if ax.images]
@@ -125,7 +125,7 @@ def test_panel(loaded_app, qapp, sw, tmp_path):
     assert [t.get_text() for t in tiles[1].texts] == ["b"]
     path = fe.savePanel(loaded_app, str(tmp_path / "panel.png"), spec)
     im = Image.open(path)
-    assert json.loads(im.text["Quant4DPanel"])["ids"] == ["Real", "Dfrn", "Nope"]
+    assert json.loads(im.text["Quant4DPanel"])["ids"] == ["Real", "Diffraction", "Nope"]
     assert fe.lastPanel()["columns"] == 2
     with pytest.raises(ValueError):
         fe.buildPanel(loaded_app, dict(ids=["Nope"]))

@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+- **Dfrn is now Diffraction everywhere** (breaking): the diffraction windows
+  are ``Diffraction`` and ``DiffractionMask`` in the code, ``win.image(...)``,
+  sessions, layouts, figure panels, batch output (``<file>_Diffraction.tif``)
+  and saved file names, as in the MATLAB version.  Sessions and layouts saved
+  with the old names are not translated.
 - **Docs.**  *Launching the application* (after Installation): ``quant4d``,
   ``python -m quant4d``, ``--debug``, ``--help``, ``--version``, batch mode and
   its options, and the environment variables.  *Sessions, layouts and batch

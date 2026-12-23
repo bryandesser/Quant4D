@@ -57,17 +57,17 @@ def _mouse(fig, name, xy):
 
 
 def test_diffraction_window_has_only_the_pattern_list(loaded_app, qapp):
-    tb = loaded_app.Fig.Dfrn.toolbar
+    tb = loaded_app.Fig.Diffraction.toolbar
     visible = [a for a in tb.actions() if a.isVisible()]
     # the pattern list and the cursor readout (feedback 2026-12-23), no navigation buttons
-    assert [tb.widgetForAction(a) for a in visible] == [loaded_app.DfrnCombine, tb.readout]
+    assert [tb.widgetForAction(a) for a in visible] == [loaded_app.DiffractionCombine, tb.readout]
     assert any(a.isVisible() for a in loaded_app.Fig.Real.toolbar.actions() if a.text() == "Zoom")
 
 
 def test_profile_window_takes_plus_and_minus(loaded_app, qapp):
     import quant4d.callbacks.profile_tools as pt
-    fig = loaded_app.Fig.Dfrn
-    assert pt.armLineProfile(loaded_app, "Dfrn")
+    fig = loaded_app.Fig.Diffraction
+    assert pt.armLineProfile(loaded_app, "Diffraction")
     _mouse(fig, "button_press_event", (3.0, 4.0))
     _mouse(fig, "motion_notify_event", (13.0, 4.0))
     _mouse(fig, "button_release_event", (13.0, 4.0))
@@ -86,8 +86,8 @@ def test_profile_window_takes_plus_and_minus(loaded_app, qapp):
 
 def test_closing_an_fft_redraws_at_once(loaded_app, qapp, monkeypatch):
     import quant4d.callbacks.fft_tools as ft
-    fig = loaded_app.Fig.Dfrn
-    tool = ft.FFTTool(loaded_app, "Dfrn", np.array([8.0, 8.0]), (6.0, 6.0))
+    fig = loaded_app.Fig.Diffraction
+    tool = ft.FFTTool(loaded_app, "Diffraction", np.array([8.0, 8.0]), (6.0, 6.0))
     qapp.processEvents()
     calls = []
     monkeypatch.setattr(fig.canvas, "draw_idle", lambda *a, **k: calls.append(1))
@@ -104,7 +104,7 @@ def test_both_grid_apertures_show_the_grab_cursor(loaded_app, qapp):
             getattr(loaded_app, button).click()
             qapp.processEvents()
             m = list(loaded_app.A.Custom.values())[-1]
-            fig = loaded_app.Fig.Dfrn
+            fig = loaded_app.Fig.Diffraction
             fig.canvas.draw()
             shapes = []
             for h in m.handles[:2]:
@@ -196,8 +196,8 @@ def test_tall_save_window_keeps_its_title_bar_on_screen(app, qapp):
 def test_import_window_hides_tool_windows_and_an_import_closes_them(loaded_app, qapp):
     import quant4d.callbacks.profile_tools as pt
     from quant4d.callbacks.window_manager import hideAllWindows, unHideOpenWindows
-    fig = loaded_app.Fig.Dfrn
-    assert pt.armLineProfile(loaded_app, "Dfrn")
+    fig = loaded_app.Fig.Diffraction
+    assert pt.armLineProfile(loaded_app, "Diffraction")
     _mouse(fig, "button_press_event", (3.0, 4.0))
     _mouse(fig, "button_release_event", (13.0, 4.0))
     qapp.processEvents()
@@ -268,7 +268,7 @@ def test_delete_key_removes_the_selected_custom_mask(loaded_app, qapp):
         loaded_app.CDNewCircle.click()
         qapp.processEvents()
         assert len(loaded_app.A.Custom) == 2
-        fig = loaded_app.Fig.Dfrn
+        fig = loaded_app.Fig.Diffraction
         fig.canvas.callbacks.process("key_press_event", KeyEvent("key_press_event", fig.canvas, "delete"))
         qapp.processEvents()
         assert len(loaded_app.A.Custom) == 1
@@ -312,22 +312,22 @@ def test_vector_field_arrows_do_not_depend_on_the_zoom(loaded_app, qapp):
 
 def test_virtual_aperture_mask_and_shading_follow_its_controls(loaded_app, qapp):
     from conftest import set_mode
-    fig = loaded_app.Fig.Dfrn
+    fig = loaded_app.Fig.Diffraction
     set_mode(loaded_app, qapp, "AnnMod")
-    annular = np.array(loaded_app.Fig.DfrnMask.Image, copy=True)
+    annular = np.array(loaded_app.Fig.DiffractionMask.Image, copy=True)
     old = fig.maskOpa
     fig.maskOpa = 50
     try:
         set_mode(loaded_app, qapp, "VrApMod")
         set_mode(loaded_app, qapp, "AnnMod")
         set_mode(loaded_app, qapp, "VrApMod")          # parameters as before: the image is the cached one
-        va = np.array(loaded_app.Fig.DfrnMask.Image, copy=True)
+        va = np.array(loaded_app.Fig.DiffractionMask.Image, copy=True)
         assert not np.array_equal(va.astype(bool), annular.astype(bool)), "the annular mask was left"
         loaded_app.VrApInvert.click()                  # a control that changes only the mask
         qapp.processEvents()
-        inverted = loaded_app.Fig.DfrnMask.Image.astype(bool)
+        inverted = loaded_app.Fig.DiffractionMask.Image.astype(bool)
         assert np.array_equal(inverted, ~va.astype(bool))
-        alpha = np.asarray(loaded_app.ImageAx["Dfrn"].get_alpha())
+        alpha = np.asarray(loaded_app.ImageAx["Diffraction"].get_alpha())
         assert np.allclose(alpha[inverted], 1.0) and np.allclose(alpha[~inverted], 0.5)
     finally:
         if loaded_app.VrApInvert.isChecked():
@@ -409,7 +409,7 @@ def test_swap_diffraction_xy_on_a_square_detector(square, qapp, monkeypatch, ans
     b0 = np.array(w.B0, float).copy()
     asked = []
     monkeypatch.setattr(dso, "notifDLG", lambda *a, **k: asked.append(a[3]) or answer)
-    w.SettingsWindow.SwapDfrnXY.click()
+    w.SettingsWindow.SwapDiffractionXY.click()
     qapp.processEvents()
     assert asked, "a square detector asks whether the alignment is still valid"
     if answer == "Yes":
@@ -427,11 +427,11 @@ def test_swap_diffraction_xy_non_square_goes_to_alignment_without_asking(loaded_
     monkeypatch.setattr(dso, "notifDLG", lambda *a, **k: asked.append(1))
     set_mode(loaded_app, qapp, "CoMMod")
     try:
-        loaded_app.SettingsWindow.SwapDfrnXY.click()
+        loaded_app.SettingsWindow.SwapDiffractionXY.click()
         qapp.processEvents()
         assert loaded_app.DetrMode.currentData() == "AlignMod" and not asked
     finally:
-        loaded_app.SettingsWindow.SwapDfrnXY.click()
+        loaded_app.SettingsWindow.SwapDiffractionXY.click()
         qapp.processEvents()
         set_mode(loaded_app, qapp, "AnnMod")
 
@@ -494,8 +494,8 @@ def test_point_roi_sits_on_whole_pixels(loaded_app, qapp):
 
 def test_arrow_keys_move_a_line_profile(loaded_app, qapp):
     import quant4d.callbacks.profile_tools as pt
-    fig = loaded_app.Fig.Dfrn
-    assert pt.armLineProfile(loaded_app, "Dfrn")
+    fig = loaded_app.Fig.Diffraction
+    assert pt.armLineProfile(loaded_app, "Diffraction")
     _mouse(fig, "button_press_event", (3.0, 4.0))
     _mouse(fig, "motion_notify_event", (13.0, 4.0))
     _mouse(fig, "button_release_event", (13.0, 4.0))
@@ -578,7 +578,7 @@ def test_session_brings_back_brightness_contrast_and_mask_colours(loaded_app, qa
         set_mode(w, qapp, "AnnMod")
 
 
-@pytest.mark.parametrize("button, id", [("ShowRealMaskWdw", "RealMask"), ("ShowDfrnMaskWdw", "DfrnMask")])
+@pytest.mark.parametrize("button, id", [("ShowRealMaskWdw", "RealMask"), ("ShowDiffractionMaskWdw", "DiffractionMask")])
 def test_mask_buttons_are_show_hide_state_buttons(loaded_app, qapp, button, id):
     b = getattr(loaded_app, button)
     fig = loaded_app.Fig[id]
@@ -709,8 +709,8 @@ def test_plot_zoom_wheel_pan_and_double_click(qapp):
 # ---------------------------------------------------------------------------
 def _profile(loaded_app, qapp):
     import quant4d.callbacks.profile_tools as pt
-    fig = loaded_app.Fig.Dfrn
-    assert pt.armLineProfile(loaded_app, "Dfrn")
+    fig = loaded_app.Fig.Diffraction
+    assert pt.armLineProfile(loaded_app, "Diffraction")
     _mouse(fig, "button_press_event", (3.0, 4.0))
     _mouse(fig, "motion_notify_event", (13.0, 4.0))
     _mouse(fig, "button_release_event", (13.0, 4.0))
@@ -773,14 +773,14 @@ def test_histogram_does_not_show_a_hidden_image(loaded_app, qapp):
     resetDisplay(loaded_app)
     qapp.processEvents()
     assert not fig.isVisible()
-    sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+    sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
     sw.DispImage.setCurrentIndex(sw.DispImage.findData("Real"))       # choosing it still shows it
     qapp.processEvents()
     assert fig.isVisible()
 
 
 def test_ctrl_l_arms_the_line_profile(loaded_app, qapp):
-    fig = loaded_app.Fig.Dfrn
+    fig = loaded_app.Fig.Diffraction
     assert fig.profileShortcut.key().toString() == "Ctrl+L"
     fig.profileShortcut.activated.emit()
     qapp.processEvents()

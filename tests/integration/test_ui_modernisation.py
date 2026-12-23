@@ -83,7 +83,7 @@ def _largest_gap(win):
     """Largest empty vertical band (px) on the current mode page: between rows of controls,
     or between the last row and the top of the Real-space controls. Spacers inside the page
     and below it both count."""
-    page = win.DfrnDetrTabGroup.currentWidget()
+    page = win.DiffractionDetrTabGroup.currentWidget()
     # a titled section counts as content from its title down (its title band is not empty space)
     spans = sorted(_span(w, win) for w in page.findChildren(qtw.QWidget)
                    if isinstance(w, (*_CONTENT, qtw.QGroupBox)) and w.isVisibleTo(page))
@@ -119,7 +119,7 @@ def test_tallest_common_mode_fills_the_page(loaded_app, qapp):
 
 def test_custom_detectors_page_scrolls(loaded_app, qapp):
     set_mode(loaded_app, qapp, "CustMod")
-    page = loaded_app.DfrnDetrTabGroup.currentWidget()
+    page = loaded_app.DiffractionDetrTabGroup.currentWidget()
     assert isinstance(page, qtw.QScrollArea) or page.findChild(qtw.QScrollArea, options=qtc.Qt.FindDirectChildrenOnly), \
         "the Custom Detectors page is not inside a scroll area"
 
@@ -154,7 +154,7 @@ def test_taller_window_grows_the_pages_and_keeps_real_space_at_the_bottom(loaded
 # ---------------------------------------------------------------------------
 def _tab_stops(win):
     """Focusable, visible, enabled controls of the current mode page and the Real-space controls."""
-    scopes = [win.DfrnDetrTabGroup.currentWidget(), win.RealSpacePanel]
+    scopes = [win.DiffractionDetrTabGroup.currentWidget(), win.RealSpacePanel]
     stops = []
     for scope in scopes:
         for w in scope.findChildren(qtw.QWidget):
@@ -212,11 +212,11 @@ def test_tab_order_follows_visual_order(loaded_app, qapp):
 def test_dataset_menu_runs_the_swap_callbacks(loaded_app, qapp, monkeypatch):
     seen = []
     sw = loaded_app.SettingsWindow
-    for name in ("SwapByteOrder", "SwapDfrnXY", "SwapRealXY"):
+    for name in ("SwapByteOrder", "SwapDiffractionXY", "SwapRealXY"):
         button = getattr(sw, name)
         monkeypatch.setattr(button, "click", lambda name=name: seen.append(name))
         getattr(loaded_app, f"action{name}").trigger()
-    assert seen == ["SwapByteOrder", "SwapDfrnXY", "SwapRealXY"]
+    assert seen == ["SwapByteOrder", "SwapDiffractionXY", "SwapRealXY"]
 
 
 def test_detector_coordinates_on_custom_page(loaded_app, qapp):
@@ -248,7 +248,7 @@ def test_debug_menu_shows_all_variables(loaded_app, qapp):
 
 def test_window_buttons_show_and_mirror_their_windows(loaded_app, qapp):
     sw = loaded_app.SettingsWindow
-    fig, button = loaded_app.Fig.Dfrn, sw.ShowDfrnWdw
+    fig, button = loaded_app.Fig.Diffraction, sw.ShowDiffractionWdw
     fig.show()
     qapp.processEvents()
     assert button.isChecked()
@@ -270,11 +270,11 @@ def test_window_size_switch_changes_page(loaded_app, qapp):
     sw = loaded_app.SettingsWindow
     sw.WindowResizeRealButton.click()
     assert sw.WindowResizeTabGroup.currentWidget() is sw.RealWindowTab
-    sw.WindowResizeDfrnButton.click()
-    assert sw.WindowResizeTabGroup.currentWidget() is sw.DfrnWindowTab
+    sw.WindowResizeDiffractionButton.click()
+    assert sw.WindowResizeTabGroup.currentWidget() is sw.DiffractionWindowTab
     sw.WindowResizeTabGroup.setCurrentWidget(sw.RealWindowTab)       # code that moves the page moves the switch
     assert sw.WindowResizeRealButton.isChecked()
-    sw.WindowResizeTabGroup.setCurrentWidget(sw.DfrnWindowTab)
+    sw.WindowResizeTabGroup.setCurrentWidget(sw.DiffractionWindowTab)
 
 
 def test_import_dialog_labels(app):
@@ -288,14 +288,14 @@ def test_import_dialog_labels(app):
 # ---------------------------------------------------------------------------
 # Phase 4: image windows
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("id", ["Dfrn", "Real"])
+@pytest.mark.parametrize("id", ["Diffraction", "Real"])
 def test_image_toolbar_has_navigation_only(loaded_app, id):
     texts = [a.text() for a in loaded_app.Fig[id].toolbar.actions() if a.text()]
     assert texts == ["Home", "Back", "Forward", "Pan", "Zoom"]
 
 
 def test_image_runs_to_the_window_edges(loaded_app, qapp):
-    fig = loaded_app.Fig.Dfrn
+    fig = loaded_app.Fig.Diffraction
     fig.show()
     fig.setImageSize(300, 300)
     qapp.processEvents()

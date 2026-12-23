@@ -71,8 +71,8 @@ def slotsSignals(self):
     self.enableAllUIs.triggered.connect(lambda: enableWindows(self, True))
 
     # resize window callabcks
-    self.SettingsWindow.WdwSetDfrn.clicked.connect(lambda: resizeWindowCallbacks(self))
-    self.SettingsWindow.WdwSetAllDfrn.clicked.connect(lambda: resizeWindowCallbacks(self))
+    self.SettingsWindow.WdwSetDiffraction.clicked.connect(lambda: resizeWindowCallbacks(self))
+    self.SettingsWindow.WdwSetAllDiffraction.clicked.connect(lambda: resizeWindowCallbacks(self))
     self.SettingsWindow.WdwSetReal.clicked.connect(lambda: resizeWindowCallbacks(self))
     self.SettingsWindow.WdwSetAllReal.clicked.connect(lambda: resizeWindowCallbacks(self))
 
@@ -181,7 +181,7 @@ def slotsSignals(self):
     # menu action slots/signals: show/hide an image window (QWidget.show takes no argument: passing
     # the checked state raised a TypeError).  The action's tick follows the window (guiClass).
     from .window_manager import setWindowShown  # noqa: E402
-    for action, id in ((self.actionShow_Diffraction_Pattern, "Dfrn"), (self.actionShow_Diffraction_Mask, "DfrnMask"),
+    for action, id in ((self.actionShow_Diffraction_Pattern, "Diffraction"), (self.actionShow_Diffraction_Mask, "DiffractionMask"),
                        (self.actionShow_Real_Space_Image, "Real"), (self.actionShow_Real_Space_Mask, "RealMask"),
                        (self.actionShow_Center_of_Mass_Magnitude_CoM, "CoMMag"),
                        (self.actionShow_Center_of_Mass_X, "CoMX"), (self.actionShow_Center_of_Mass_Y, "CoMY"),
@@ -209,15 +209,15 @@ def slotsSignals(self):
     self.DetrMode.currentIndexChanged.connect(lambda: detectorModeCallbacks(self))
 
     # dataset options (i.e. swap Rxy, swap Kxy, and swap endianness)
-    self.SettingsWindow.SwapDfrnXY.clicked.connect(lambda: datasetOptCallbacks(self))
+    self.SettingsWindow.SwapDiffractionXY.clicked.connect(lambda: datasetOptCallbacks(self))
     self.SettingsWindow.SwapRealXY.clicked.connect(lambda: datasetOptCallbacks(self))
     self.SettingsWindow.SwapByteOrder.clicked.connect(lambda: datasetOptCallbacks(self))
 
     # show window buttons
-    self.SettingsWindow.ShowDfrnWdw.clicked.connect(lambda: showWindowCallbacks(self))
+    self.SettingsWindow.ShowDiffractionWdw.clicked.connect(lambda: showWindowCallbacks(self))
     self.SettingsWindow.ShowRealMaskWdw_2.clicked.connect(lambda: showWindowCallbacks(self))
     self.SettingsWindow.ShowColorWheelWdw_2.clicked.connect(lambda: showWindowCallbacks(self))
-    self.SettingsWindow.ShowDfrnMaskWdw_2.clicked.connect(lambda: showWindowCallbacks(self))
+    self.SettingsWindow.ShowDiffractionMaskWdw_2.clicked.connect(lambda: showWindowCallbacks(self))
     self.SettingsWindow.ShowCoMMagWdw.clicked.connect(lambda: showWindowCallbacks(self))
     self.SettingsWindow.ShowCoMPhWdw.clicked.connect(lambda: showWindowCallbacks(self))
     self.SettingsWindow.ShowCoMPhMagWdw.clicked.connect(lambda: showWindowCallbacks(self))
@@ -233,14 +233,14 @@ def slotsSignals(self):
     # the main window's show-window buttons had no accessible name, which names the window to show
     # show/hide state buttons: checked (green) while their mask window is open, as in Settings > Windows
     for button, id, tip in ((self.ShowRealMaskWdw, "RealMask", "Show / hide the real-space mask"),
-                            (self.ShowDfrnMaskWdw, "DfrnMask", "Show / hide the diffraction mask")):
+                            (self.ShowDiffractionMaskWdw, "DiffractionMask", "Show / hide the diffraction mask")):
         button.setAccessibleName(id)
         button.setToolTip(tip)
         button.setCheckable(True)
         button.setChecked(self.Fig[id].isVisible())
         self.Fig[id].mainButton = button
     self.ShowRealMaskWdw.clicked.connect(lambda: showWindowCallbacks(self))
-    self.ShowDfrnMaskWdw.clicked.connect(lambda: showWindowCallbacks(self))
+    self.ShowDiffractionMaskWdw.clicked.connect(lambda: showWindowCallbacks(self))
 
     # transmitted beam controls
     self.TBX.valueChanged.connect(lambda: moveTransBeam(self))
@@ -396,7 +396,7 @@ def _windowSizePage(sw, space: str) -> None:
     """Lay out one page of Settings > Windows > Window size and orientation as the MATLAB app does:
     the axis buttons (square, faint accent while ticked) and the rotation, then W and H with Set and
     Set all, then the scale bar and grouping, then the scale (diffraction) or scan step (real space)."""
-    grid = sw.DfrnWindowGrid if space == "Dfrn" else sw.RealWindowGrid
+    grid = sw.DiffractionWindowGrid if space == "Diffraction" else sw.RealWindowGrid
     if getattr(grid, "_matlabLayout", False):
         return
     while grid.count():                                  # empty the grid (the widgets stay on the page)
@@ -426,7 +426,7 @@ def _windowSizePage(sw, space: str) -> None:
 
     set_one, set_all = getattr(sw, f"WdwSet{space}"), getattr(sw, f"WdwSetAll{space}")
     set_all.setText("Set all")
-    set_all.setToolTip("Set every " + ("diffraction" if space == "Dfrn" else "real-space") + " window to this size")
+    set_all.setToolTip("Set every " + ("diffraction" if space == "Diffraction" else "real-space") + " window to this size")
     for button in (set_one, set_all):         # just wide enough for their text
         button.setMinimumWidth(0)
         button.setFixedWidth(button.fontMetrics().horizontalAdvance(button.text()) + 20)
@@ -441,7 +441,7 @@ def _windowSizePage(sw, space: str) -> None:
 
     grid.addWidget(getattr(sw, f"ScaleBar{space}"), 2, 0, 1, 3)
     grid.addWidget(getattr(sw, f"Group{space}"), 2, 3, 1, 3)
-    label, value, units = ((sw.DfScaleLabel, sw.DfScale, sw.DfScaleUnits) if space == "Dfrn"
+    label, value, units = ((sw.DfScaleLabel, sw.DfScale, sw.DfScaleUnits) if space == "Diffraction"
                            else (sw.RsStepLabel, sw.RsStep, sw.RsUnits))
     grid.addWidget(label, 3, 0, 1, 2)
     grid.addWidget(value, 3, 2, 1, 2)
@@ -540,35 +540,35 @@ def startupFcn(self):
         self.C.wb0 = self.C.monitorAvailHeight - self.C.sz + self.C.vOffset
 
         # Set limits/values for image window resize options
-        self.SettingsWindow.WdwWDfrn.setRange(1, self.C.monitorAvailWidth)
-        self.SettingsWindow.WdwHDfrn.setRange(1, self.C.monitorAvailHeight)
+        self.SettingsWindow.WdwWDiffraction.setRange(1, self.C.monitorAvailWidth)
+        self.SettingsWindow.WdwHDiffraction.setRange(1, self.C.monitorAvailHeight)
         self.SettingsWindow.WdwWReal.setRange(1, self.C.monitorAvailWidth)
         self.SettingsWindow.WdwHReal.setRange(1, self.C.monitorAvailHeight)
-        self.SettingsWindow.WdwWDfrn.setValue(self.C.sz)
-        self.SettingsWindow.WdwHDfrn.setValue(self.C.sz)
+        self.SettingsWindow.WdwWDiffraction.setValue(self.C.sz)
+        self.SettingsWindow.WdwHDiffraction.setValue(self.C.sz)
         self.SettingsWindow.WdwWReal.setValue(self.C.sz)
         self.SettingsWindow.WdwHReal.setValue(self.C.sz)
 
     def createImageWindows(self):
         # create figure windows
-        self.Fig.Dfrn = ImageWindow("Dfrn",
-                                    "Diffraction",
-                                    "Dfrn",
-                                    "Primary",
-                                    "inferno",
-                                    [self.C.shc - self.C.sz / 2,
-                                     self.C.decorPad + self.C.titleHeight + self.C.vOffset,
-                                     self.C.sz + self.C.mplDecor.width(),
-                                     self.C.sz + self.C.mplDecor.height()])  # Top-center
-        self.Fig.DfrnMask = ImageWindow("DfrnMask",
-                                        "Diffraction Mask",
-                                        "Dfrn",
-                                        "Mask",
-                                        "gray",
-                                        [self.C.shc - self.C.sz / 2,
-                                         self.C.sz + 2 * (self.C.decorPad + self.C.titleHeight) + self.C.mplDecor.height() + self.C.vOffset,
+        self.Fig.Diffraction = ImageWindow("Diffraction",
+                                           "Diffraction",
+                                           "Diffraction",
+                                           "Primary",
+                                           "inferno",
+                                           [self.C.shc - self.C.sz / 2,
+                                            self.C.decorPad + self.C.titleHeight + self.C.vOffset,
                                             self.C.sz + self.C.mplDecor.width(),
-                                            self.C.sz + self.C.mplDecor.height()])  # right of Top-center
+                                            self.C.sz + self.C.mplDecor.height()])  # Top-center
+        self.Fig.DiffractionMask = ImageWindow("DiffractionMask",
+                                               "Diffraction Mask",
+                                               "Diffraction",
+                                               "Mask",
+                                               "gray",
+                                               [self.C.shc - self.C.sz / 2,
+                                                self.C.sz + 2 * (self.C.decorPad + self.C.titleHeight) + self.C.mplDecor.height() + self.C.vOffset,
+                                                self.C.sz + self.C.mplDecor.width(),
+                                                self.C.sz + self.C.mplDecor.height()])  # right of Top-center
         self.Fig.iCoM = ImageWindow("iCoM",
                                     "iCoM",
                                     "Real",
@@ -684,7 +684,7 @@ def startupFcn(self):
                 self.C.mplDecor.height()])
 
         # each mask window opens just below its image (not over it)
-        self.Fig.DfrnMask.anchor = self.Fig.Dfrn
+        self.Fig.DiffractionMask.anchor = self.Fig.Diffraction
         self.Fig.RealMask.anchor = self.Fig.Real
 
         # AND their Axes/Figure objects, as well as the gray overlay to disable them
@@ -697,7 +697,7 @@ def startupFcn(self):
             fig.activateFigure.connect(lambda id: updateDispImg(self, id))
 
         # Axes objects for all diffraction-sized figures/axes/images
-        self.G.DfrnAx = [self.Fig[ii].ax for ii in self.G.DfrnID]
+        self.G.DiffractionAx = [self.Fig[ii].ax for ii in self.G.DiffractionID]
 
         # Axes objects for all real-space-sized figures/axes/images
         self.G.RealAx = [self.Fig[ii].ax for ii in self.G.RealID]
@@ -717,7 +717,7 @@ def startupFcn(self):
         the toolbar/decoration (``mplDecor``, which the Set buttons add back).  This used to add each
         resize's change to the fields, and the first change of a new window is its whole size
         (Qt's old size is -1 x -1), so the fields filled up to about the monitor's size."""
-        boxes = {"Dfrn": (self.SettingsWindow.WdwWDfrn, self.SettingsWindow.WdwHDfrn),
+        boxes = {"Diffraction": (self.SettingsWindow.WdwWDiffraction, self.SettingsWindow.WdwHDiffraction),
                  "Real": (self.SettingsWindow.WdwWReal, self.SettingsWindow.WdwHReal)}.get(space)
         if boxes is None or size.width() <= 0 or size.height() <= 0:
             return
@@ -889,7 +889,7 @@ def startupFcn(self):
     populateDropdowns(self)
 
     # Settings > Windows > Window size and orientation: laid out as in MATLAB
-    for space in ("Dfrn", "Real"):
+    for space in ("Diffraction", "Real"):
         _windowSizePage(self.SettingsWindow, space)
 
     # create other UI windows and Image figures
@@ -901,7 +901,7 @@ def startupFcn(self):
     # start with a mostly blank UI
     self.RealSpacePanel.setVisible(False)
     self.progressBarPanel.setVisible(False)
-    self.DfrnDetrTabGroup.setVisible(False)
+    self.DiffractionDetrTabGroup.setVisible(False)
     self.DetrModeAction.setVisible(False)
 
     # always keep "Import Preview" hidden from QComboBox
@@ -961,7 +961,7 @@ def reinitializeUI(self):
 
     # make control panels visible again
     self.RealSpacePanel.setVisible(True)
-    self.DfrnDetrTabGroup.setVisible(True)
+    self.DiffractionDetrTabGroup.setVisible(True)
     self.DetrModeAction.setVisible(True)
     from .main_layout import fitWindowHeight, updateStatusSummary, visualTabOrder  # noqa: E402
     updateStatusSummary(self)

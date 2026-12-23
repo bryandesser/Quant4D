@@ -263,7 +263,7 @@
        </widget>
       </item>
       <item row="3" column="1">
-       <widget class="QStackedWidget" name="DfrnDetrTabGroup">
+       <widget class="QStackedWidget" name="DiffractionDetrTabGroup">
         <property name="contextMenuPolicy">
          <enum>Qt::DefaultContextMenu</enum>
         </property>
@@ -737,7 +737,7 @@
         <widget class="QWidget" name="AlignmentTab">
          <layout class="QVBoxLayout" name="gridLayout_4">
           <item>
-           <widget class="QGroupBox" name="DfrnCalibPanel">
+           <widget class="QGroupBox" name="DiffractionCalibPanel">
             <property name="title">
              <string>Diffraction calibration</string>
             </property>
@@ -2303,7 +2303,7 @@
                  <number>0</number>
                 </property>
                 <item>
-                 <widget class="QToolButton" name="ShowDfrnMaskWdw">
+                 <widget class="QToolButton" name="ShowDiffractionMaskWdw">
                   <property name="text">
                    <string/>
                   </property>
@@ -3104,7 +3104,7 @@
   <tabstop>CDNewPolygon</tabstop>
   <tabstop>CDNewFromFile</tabstop>
   <tabstop>CDNewMath</tabstop>
-  <tabstop>ShowDfrnMaskWdw</tabstop>
+  <tabstop>ShowDiffractionMaskWdw</tabstop>
   <tabstop>CDInterMask</tabstop>
   <tabstop>CDDelMask</tabstop>
   <tabstop>CDT</tabstop>

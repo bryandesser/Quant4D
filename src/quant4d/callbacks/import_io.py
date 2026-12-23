@@ -235,8 +235,8 @@ def importSelectFile(self, path=None, source=None):
             _fmt_size(self.T.FileSize))
 
         # activate Import Preview (also after an invalid path, which disabled it)
-        self.DfrnDetrTabGroup.setVisible(True)
-        self.DfrnDetrTabGroup.setCurrentIndex(0)
+        self.DiffractionDetrTabGroup.setVisible(True)
+        self.DiffractionDetrTabGroup.setCurrentIndex(0)
         self.PreviewTab.setVisible(True)
         self.PreviewTab.setEnabled(True)
 
@@ -247,7 +247,7 @@ def importSelectFile(self, path=None, source=None):
     else:
         self.T.fileKind = ""
         self.ImportWindow.ImpActualFilesize.clear()
-        self.DfrnDetrTabGroup.setVisible(False)
+        self.DiffractionDetrTabGroup.setVisible(False)
         self.PreviewTab.setVisible(False)
         self.PreviewTab.setEnabled(False)
 
@@ -726,8 +726,8 @@ def importFileType(self, source=None, new_file=False):
 
     # generate placeholder images #TODO #DELETE?
     # self.Fig.Preview.Image = np.zeros(self.D.NPx)
-    # self.Fig.Dfrn.Image = np.zeros(self.D.NPx)
-    # self.Fig.Dfrn.Real = np.zeros(self.D.NFr)
+    # self.Fig.Diffraction.Image = np.zeros(self.D.NPx)
+    # self.Fig.Diffraction.Real = np.zeros(self.D.NFr)
 
     importBoxInput(self, None)
 
@@ -825,19 +825,19 @@ def importBoxInput(self, source=_SENDER):
     notes = None                                   # initialize notes in case file is not on path
     if source is _SENDER:
         source = self.sender()                     # capture UI component that triggered this callback
-    dfrn_src = real_src = source
+    diffraction_src = real_src = source
 
     if os.path.isfile(self.ImportWindow.ImpFilePath.text()):
 
         # Update Diffraction and Real-space import ranges; use default source if
         # self.sender() is not a range UI component
         describe = getattr(source, "accessibleDescription", None)
-        if describe is None or "Dfrn" not in describe():
-            dfrn_src = self.ImportWindow.IPxD
+        if describe is None or "Diffraction" not in describe():
+            diffraction_src = self.ImportWindow.IPxD
         if describe is None or "Real" not in describe():
             real_src = self.ImportWindow.IFrD
 
-        dnote, _, _, nPx, _ = rangeImportExport(self, dfrn_src)
+        dnote, _, _, nPx, _ = rangeImportExport(self, diffraction_src)
         rnote, _, _, nFr, _ = rangeImportExport(self, real_src)
 
         notes = dnote + rnote
@@ -947,7 +947,7 @@ def rangeImportExport(self, src):
     """Keep the partial-import fields of one space consistent and describe the selection.
 
     *src* is the widget that changed; its accessible description says which
-    space it belongs to ("Import Dfrn" or "Import Real").  Diffraction pixels
+    space it belongs to ("Import Diffraction" or "Import Real").  Diffraction pixels
     are binned (each output pixel sums a ``bin x bin`` block); probe positions
     are sampled (every n-th one is kept).  Start points are 0-based.
 
@@ -963,8 +963,8 @@ def rangeImportExport(self, src):
         First index, number of output points and last index read (inclusive).
     """
     iw = self.ImportWindow
-    dfrn = "Dfrn" in src.accessibleDescription()
-    U = "Px" if dfrn else "Fr"
+    diffraction = "Diffraction" in src.accessibleDescription()
+    U = "Px" if diffraction else "Fr"
     n = np.array([getattr(iw, "DN" + U + "X").value(), getattr(iw, "DN" + U + "Y").value()], dtype=int)
     x1, y1, cx, cy, step_w = (getattr(iw, name) for name in
                               ("I" + U + "X1", "I" + U + "Y1", "IN" + U + "X", "IN" + U + "Y", "I" + U + "D"))
@@ -978,26 +978,26 @@ def rangeImportExport(self, src):
         step = step_w.value()
         for start_w, count_w, size in ((x1, cx, n[0]), (y1, cy, n[1])):
             # last start that still leaves room for one output point
-            start_w.setRange(0, max(0, size - (step if dfrn else 1)))
+            start_w.setRange(0, max(0, size - (step if diffraction else 1)))
             if reset:
                 start_w.setValue(0)
             room = size - start_w.value()
-            most = room // step if dfrn else (room - 1) // step + 1
+            most = room // step if diffraction else (room - 1) // step + 1
             count_w.setRange(1, max(1, most))
             count_w.setValue(max(1, most) if reset else min(count_w.value(), max(1, most)))
 
-    if not dfrn and src in (iw.DNFrX, iw.DNFrY):   # preview any probe position of the file
+    if not diffraction and src in (iw.DNFrX, iw.DNFrY):   # preview any probe position of the file
         with all_signals_blocked(self):
             self.PvFrX.setRange(0, n[0] - 1)
             self.PvFrY.setRange(0, n[1] - 1)
 
     start = np.array([x1.value(), y1.value()], dtype=int)
     count = np.array([cx.value(), cy.value()], dtype=int)
-    end = start + count * step - 1 if dfrn else start + (count - 1) * step
+    end = start + count * step - 1 if diffraction else start + (count - 1) * step
 
-    what = "Diffraction pixels" if dfrn else "Scan positions"
-    unit = "px" if dfrn else "fr"
-    how = (f", binned {step} x {step}" if dfrn else f", every {step}") if step > 1 else ""
+    what = "Diffraction pixels" if diffraction else "Scan positions"
+    unit = "px" if diffraction else "fr"
+    how = (f", binned {step} x {step}" if diffraction else f", every {step}") if step > 1 else ""
     notes = "{}: {} x {} {} from x = {}-{}, y = {}-{}{}\n".format(
         what, count[0], count[1], unit, start[0], end[0], start[1], end[1], how)
     return notes, step, start, count, end
@@ -1159,17 +1159,17 @@ def importData(self):
 
 
 def importMask(self, space, path=None):
-    """Ask for (or take) a mask image for ``space`` ("Real" or "Dfrn") and load it.
+    """Ask for (or take) a mask image for ``space`` ("Real" or "Diffraction") and load it.
 
     Returns the mask as a float array of the image shape of that space, or
     ``None`` if the user cancelled or the file could not be used (the user is
     told why).
     """
     from .io.mask_file import MASK_EXTENSIONS, load_mask_image
-    from .layout import dfrn_shape, real_shape
+    from .layout import diffraction_shape, real_shape
 
     space_name = "Real-space" if space == "Real" else "Diffraction"
-    shape = real_shape(self.D) if space == "Real" else dfrn_shape(self.D)
+    shape = real_shape(self.D) if space == "Real" else diffraction_shape(self.D)
     if path is None:
         patterns = " ".join("*" + e for e in MASK_EXTENSIONS)
         path, _ = qtw.QFileDialog.getOpenFileName(
