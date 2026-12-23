@@ -854,11 +854,14 @@ def test_panel_takes_the_images_in_click_order(loaded_app, qapp):
     (12.5, 0.8, 0.1, 0.1),
     (25.0, 1.0, 0.9, 1.0),         # α = 25 mrad
     (10.0, 0.2, 0.25, 0.25),       # α = 2 mrad
+    (7.37, 1.6282, 1.6282, 2.0),   # feedback 2026-12-23: α = 12 mrad from a rounded scale (not 12/7)
+    (27.59, 0.4349, 0.4349, 0.5),  # α = 12 mrad (not 0.429)
+    (64.0, 0.0156, 0.0156, 0.02),  # α = 1 mrad
 ])
 def test_ring_step_prefers_a_round_step_dividing_alpha(radius_px, mpp, asked_mrad, expected_mrad):
     from quant4d.callbacks.annularDetectorCallbacks import fitRingStep
     width = fitRingStep(asked_mrad / mpp, radius_px, mpp)
-    assert width * mpp == pytest.approx(expected_mrad)
+    assert width * mpp == pytest.approx(expected_mrad, rel=5e-3)   # the scale is rounded
     n = radius_px / width
     assert n == pytest.approx(round(n))          # divides the beam's radius
 
@@ -869,3 +872,5 @@ def test_ring_step_without_a_round_alpha_divides_the_radius():
     n = 13.37 / width
     assert n == pytest.approx(round(n))
     assert fitRingStep(1.7, 10.0) == pytest.approx(10.0 / 6)  # uncalibrated: radius / n
+    width = fitRingStep(1.0, 40.0, 0.3093)                    # α = 12.37: only 0.01 divides it, too fine
+    assert width == pytest.approx(1.0)

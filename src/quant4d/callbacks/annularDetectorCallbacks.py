@@ -775,20 +775,26 @@ ROUND_STEPS_MRAD = (0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5, 1.0, 2.0, 2.5,
 def fitRingStep(width_px: float, radius_px: float, mrad_per_px: float = 0.0) -> float:
     """The annular ring width (pixels) for one asked for, made to divide the transmitted beam's
     radius so a ring edge falls on the beam's edge and an annulus can be set to α exactly
-    (feedback 2026-12-22).  With a calibration, a round step in mrad (0.1, 0.25, 0.5, ...) that
-    divides α is preferred, the one nearest the step asked for within a factor of 2 (feedback
-    2026-12-23: α = 10 mrad and 0.3 asked: 0.25); otherwise radius / n for the whole number n
-    nearest radius / width_px.  Unchanged while there is no beam radius."""
+    (feedback 2026-12-22).  With a calibration, a round step in mrad (0.1, 0.25, 0.5, 1, 2, ...)
+    that divides α is used, the one nearest the step asked for, within a factor of 4 (feedback
+    2026-12-23: α = 12 mrad on 7.37 px gave 12/7 = 1.714 because the shown scale is rounded, so α
+    was 11.9998; now 2); otherwise radius / n for the whole number n nearest radius / width_px.  Unchanged while there
+    is no beam radius."""
     width_px, radius_px, mrad_per_px = float(width_px), float(radius_px), float(mrad_per_px)
     if radius_px <= 0 or width_px <= 0:
         return width_px
     if mrad_per_px > 0:
         alpha, asked = radius_px * mrad_per_px, width_px * mrad_per_px
+        # α from the rounded scale is a little off (11.9998 for 12): α as entered, to 0.01 mrad
+        # (the scale is shown to 4 decimals: α is off by up to radius × 0.00005)
+        if abs(alpha - round(alpha, 2)) <= radius_px * 5e-5 + 1e-9:
+            alpha = round(alpha, 2)
         fits = [s for s in ROUND_STEPS_MRAD
-                if abs(alpha / s - round(alpha / s)) < 1e-6 * max(1.0, alpha / s) and 0.5 <= s / asked <= 2.0]
+                if 0.25 <= s / asked <= 4.0 and alpha / s >= 1
+                and abs(alpha / s - round(alpha / s)) < 1e-6 * alpha / s]
         if fits:
             best = min(fits, key=lambda s: (abs(np.log(s / asked)), -s))
-            return best / mrad_per_px
+            return radius_px / round(alpha / best)      # a whole number of rings in the radius
     return radius_px / max(1, int(round(radius_px / width_px)))
 
 
