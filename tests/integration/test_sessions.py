@@ -141,7 +141,15 @@ def test_layout_save_apply_delete(loaded_app, qapp, no_layouts):
 # ---------------------------------------------------------------------------
 # Undo / redo
 # ---------------------------------------------------------------------------
-def test_undo_and_redo_a_detector_change(loaded_app, qapp):
+@pytest.fixture
+def no_undo_timer(loaded_app):
+    """The test takes the snapshots itself: on a slow machine the app's timer could take one first."""
+    loaded_app.undoTimer.stop()
+    yield
+    loaded_app.undoTimer.start()
+
+
+def test_undo_and_redo_a_detector_change(loaded_app, qapp, no_undo_timer):
     win = loaded_app
     set_mode(win, qapp, "VrApMod")
     win.VrApR.setValue(2.0)
