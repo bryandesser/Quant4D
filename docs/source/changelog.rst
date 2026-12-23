@@ -4,6 +4,9 @@ Changelog
 1.4.0 (unreleased)
 ------------------
 
+- **Units in the tool windows (2026-12-23).**  The line profile, FFT, Measure and
+  Region Statistics windows write Å and µm (they showed ``A`` and ``um``), also
+  in what they copy and in the column names of their CSV files.
 - **Feedback fixes (2026-12-23, second round).**  Ctrl+M arms **Measure** on
   the focused image (Custom Aperture Maths no longer has a key) and Ctrl+Home is
   **Window > Layouts > Default**, from any window.  Opening the Import window

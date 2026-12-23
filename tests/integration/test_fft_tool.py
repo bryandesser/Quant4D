@@ -295,6 +295,16 @@ class TestUnits:
         sw = fx.SettingsWindow
         assert sw.SettingsTabGroup.currentWidget() is sw.WindowsTab
 
+    @pytest.mark.parametrize("code, shown", [("A", "Å"), ("um", "µm"), ("nm", "nm")])
+    def test_real_space_units_are_shown_as_symbols(self, fx, qapp, monkeypatch, code, shown):
+        from quant4d.callbacks import profile_tools as pt
+        monkeypatch.setattr(fx.D, "ScanUnits", code)
+        monkeypatch.setattr(fx.D, "ScanStep", 0.5)
+        assert pt.axisScale(fx, "Real") == (0.5, shown)
+        tool = _draw(fx, qapp, (0.0, 0.0), (5.0, 3.0), id="Real")
+        assert (tool.kunits, tool.dunits) == (f"1/{shown}", shown)
+        assert tool.window.ax.get_xlabel() == f"kx (1/{shown})"
+
     def test_real_space_is_one_over_nm_with_a_toggle_to_pixels(self, fx, qapp, monkeypatch):
         monkeypatch.setattr(ft, "axisScale", lambda app, id: (0.5, "nm"))
         tool = _draw(fx, qapp, (0.0, 0.0), (5.0, 3.0), id="Real")
