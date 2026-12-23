@@ -11,7 +11,7 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from . import appClass
 from .appClass import *
-from .layout import dfrn_grids, dfrn_shape, real_shape
+from .layout import diffraction_grids, diffraction_shape, real_shape
 from .._debug import debug_timed
 from ..annotationsClasses.interactiveCircle import InteractiveCircle
 from ..annotationsClasses.interactiveAnnulus import InteractiveAnnulus
@@ -44,7 +44,7 @@ def clearDetectors(self):
     removeScanDir(self)
 
     # Virtual aperture's symmetry/mirror copies (plain lines, tagged when drawn)
-    for ln in list(self.Fig.Dfrn.ax.lines):
+    for ln in list(self.Fig.Diffraction.ax.lines):
         if getattr(ln, '_vrAp_clone', False):
             ln.remove()
 
@@ -57,7 +57,7 @@ def clearDetectors(self):
     for cmask in self.A.Custom.values():
         _removeArtists(cmask)
     # Scan direction alignment
-    # delete(findobj(self.ImageAx.Dfrn,'Tag','ScanDirAnnot')) #TODO
+    # delete(findobj(self.ImageAx.Diffraction,'Tag','ScanDirAnnot')) #TODO
 
 
 @debug_timed
@@ -118,11 +118,13 @@ def detectorModeCallbacks(self):
 
         # Show primary diffraction/real-space image when mode changes unless in Preview mode
         if dmod and dmod != "PrvwMod":      # (no mode at all, index -1: nothing to show)
-            showModeWindow(self, "Dfrn", True, draw=False)      # unless the user closed them
+            showModeWindow(self, "Diffraction", True, draw=False)      # unless the user closed them
             showModeWindow(self, "Real", True, draw=False)
         else:
-            self.Fig.Dfrn.hide()
-            self.Fig.Real.hide()
+            # the masks too (feedback 2026-12-23: they stayed up for the import of a new dataset)
+            for id in ("Diffraction", "Real", "DiffractionMask", "RealMask"):
+                if id in self.Fig:
+                    self.Fig[id].hide()
 
         # Special case for Import Preview Mode
         if dmod == "PrvwMod":
@@ -151,12 +153,17 @@ def detectorModeCallbacks(self):
 
     # Define images in the saving list
     with signals_blocked(self.SaveWindow.SaveImgList):
-        self.SaveWindow.SaveImgList.clear()
         from PyQt5.QtWidgets import QListWidgetItem  # noqa: E402
         from PyQt5.QtCore import Qt  # noqa: E402
-        for ii in range(self.SettingsWindow.DispImage.count()):
-            id = self.SettingsWindow.DispImage.itemData(ii)
-            item = QListWidgetItem(id.replace("Dfrn", "Diffraction"))   # shown as in MATLAB; the id stays the data
+        lst = self.SaveWindow.SaveImgList
+        # an order the user dragged the images into is kept (it is a figure panel's order)
+        before = [lst.item(r).data(Qt.ItemDataRole.UserRole) for r in range(lst.count())]
+        ids = [self.SettingsWindow.DispImage.itemData(ii) for ii in range(self.SettingsWindow.DispImage.count())]
+        default = list(ids)
+        ids.sort(key=lambda i: (before.index(i), 0) if i in before else (len(before), default.index(i)))
+        lst.clear()
+        for id in ids:
+            item = QListWidgetItem(id)
             item.setData(Qt.ItemDataRole.UserRole, id)
             self.SaveWindow.SaveImgList.addItem(item)
     self.SaveWindow.SaveImgPrefix.textChanged.emit(self.SaveWindow.SaveImgPrefix.text())  # Update Image saving prefix
@@ -186,7 +193,7 @@ def detectorModeCallbacks(self):
 
     match dmod:
         case "PrvwMod":
-            self.DfrnDetrTabGroup.setCurrentIndex(0)
+            self.DiffractionDetrTabGroup.setCurrentIndex(0)
             previewCallbacks(self)
         case "AlignMod":
             # The full dataset: pattern (combined as the Pattern dropdown says, default mean), the real-space
@@ -195,17 +202,17 @@ def detectorModeCallbacks(self):
             # and stacked a new image on the axes every time Align mode was entered.
             from .realSpaceROICallbacks import diffractionPattern  # noqa: E402
             from .plotting import plotImage  # noqa: E402
-            self.Fig.Dfrn.Image = diffractionPattern(self, np.ones(self.Data.shape[0]))
+            self.Fig.Diffraction.Image = diffractionPattern(self, np.ones(self.Data.shape[0]))
             from .dataset_cache import totalIntensity  # noqa: E402
             self.Fig.Real.Image = totalIntensity(self)
-            self.Fig.DfrnMask.Image = np.ones(dfrn_shape(self.D))
+            self.Fig.DiffractionMask.Image = np.ones(diffraction_shape(self.D))
             self.Fig.RealMask.Image = np.ones(real_shape(self.D))
-            for id, limits in (("DfrnMask", self.P.DfrnAxLim), ("RealMask", self.P.RealAxLim),
-                               ("Dfrn", self.P.DfrnAxLim), ("Real", self.P.RealAxLim)):
+            for id, limits in (("DiffractionMask", self.P.DiffractionAxLim), ("RealMask", self.P.RealAxLim),
+                               ("Diffraction", self.P.DiffractionAxLim), ("Real", self.P.RealAxLim)):
                 plotImage(self, id)
                 self.Fig[id].fig.set_facecolor('black')
                 self.Fig[id].ax.axis(limits)
-            self.Fig.Dfrn.show()
+            self.Fig.Diffraction.show()
             self.Fig.Real.show()
 
             # Create transmitted beam annotation, allow for disk as large as the entire diffraction pattern
@@ -213,23 +220,23 @@ def detectorModeCallbacks(self):
                 self.A.tb = InteractiveCircle(
                     center=self.B0,
                     radius=self.TBR.value(),
-                    axis=self.Fig.Dfrn.ax,
+                    axis=self.Fig.Diffraction.ax,
                     color="r",
                     interactions="all")
                 self.A.tb.connect()
                 self.A.tb.updateCircle.connect(lambda: moveTransBeam(self))
-                self.Fig.Dfrn.canvas.flush_events()
+                self.Fig.Diffraction.canvas.flush_events()
 
-            self.DfrnDetrTabGroup.setCurrentIndex(1)
+            self.DiffractionDetrTabGroup.setCurrentIndex(1)
             transBeamCallbacks(self, self.DetrMode)
 
         case "AnnMod":
-            self.DfrnDetrTabGroup.setCurrentIndex(2)
+            self.DiffractionDetrTabGroup.setCurrentIndex(2)
             self.dpcControls.setVisible(False)
             self.comControls.setVisible(False)
             annularDetectorCallbacks(self)  # TODO
         case "CoMMod" | "DPCMod":
-            self.DfrnDetrTabGroup.setCurrentIndex(2)
+            self.DiffractionDetrTabGroup.setCurrentIndex(2)
             self.dpcControls.setVisible("DPC" in dmod)
             self.comControls.setVisible(True)
             annularDetectorCallbacks(self)  # first visit per dataset: also AutoCurl
@@ -246,15 +253,15 @@ def detectorModeCallbacks(self):
                 self.Fig.Real.activateWindow()
             self.SettingsWindow.SettingsTabGroup.setCurrentWidget(self.SettingsWindow.WindowsTab)
         case "VrApMod":  # 'Virtual Aperture'
-            self.DfrnDetrTabGroup.setCurrentIndex(3)
+            self.DiffractionDetrTabGroup.setCurrentIndex(3)
             virtualApertureCallbacks(self)
         case "CustMod":
-            self.DfrnDetrTabGroup.setCurrentIndex(4)
+            self.DiffractionDetrTabGroup.setCurrentIndex(4)
             customDetectorCallbacks(self, source=self.DetrMode)
             from .customDetectorCallbacks import syncMathTab  # noqa: E402
             syncMathTab(self)                   # the Math tab, if there is a Math mask
             # the diffraction and real-space images (above); the masks only if the user opened them
-            showModeWindow(self, "DfrnMask", False)
+            showModeWindow(self, "DiffractionMask", False)
             showModeWindow(self, "RealMask", False)
 
     enableWindows(self, True)

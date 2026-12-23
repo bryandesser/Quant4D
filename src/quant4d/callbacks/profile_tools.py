@@ -66,11 +66,13 @@ def toolImage(self, id) -> Optional[np.ndarray]:
 
 
 def axisScale(self, id) -> tuple[float, str]:
-    """``(pixel size, units)`` of window *id*'s image: the scale bar's, ``(1.0, "px")`` when not calibrated."""
-    from .scale_bar import dfrnScale, realScale
+    """``(pixel size, units)`` of window *id*'s image: the scale bar's, ``(1.0, "px")`` when not calibrated.
+    The units are as shown to the user (``Å``, ``µm``), not the codes stored in files (``A``, ``um``)."""
+    from .scale_bar import diffractionScale, realScale
+    from .scan_step import _text
     fig = self.Fig[id]
-    scale = dfrnScale(self) if fig.space == "Dfrn" else realScale(self)
-    return scale if scale is not None else (1.0, "px")
+    scale = diffractionScale(self) if fig.space == "Diffraction" else realScale(self)
+    return (scale[0], _text(scale[1])) if scale is not None else (1.0, "px")
 
 
 # ---------------------------------------------------------------------------
@@ -82,6 +84,8 @@ class ProfileWindow(qtw.QWidget):
 
     def __init__(self, title: str):
         super().__init__(None, qtc.Qt.WindowType.Window)
+        from .shortcuts import closeOnCtrlW, toolKeys
+        closeOnCtrlW(self)
         self.setWindowTitle(title)
         self.resize(560, 400)
         layout = qtw.QVBoxLayout(self)
@@ -97,7 +101,14 @@ class ProfileWindow(qtw.QWidget):
         self.ax.set_ylabel("Intensity")
         (self.curve,) = self.ax.plot([], [], color=_LINE, lw=1.2)
         self.canvas = FigureCanvas(self.fig)
+        self.canvas.setToolTip("Wheel: zoom along the line.  Drag: pan.  Ctrl+drag: scale the axes "
+                               "(right / up: in).  Double-click or Home: whole profile.")
+        # the window opens with the plot focused, so + / - change the width (not typed into the box)
+        self.canvas.setFocusPolicy(qtc.Qt.FocusPolicy.StrongFocus)
         layout.addWidget(self.canvas, 1)
+        from .plot_zoom import PlotZoom
+        self.zoom = PlotZoom(self.ax, self.canvas, lock_y=True)
+        toolKeys(self, self.zoom.reset)
 
         row = qtw.QHBoxLayout()
         row.addWidget(qtw.QLabel("Width"))
@@ -125,6 +136,30 @@ class ProfileWindow(qtw.QWidget):
         shortcut.setContext(qtc.Qt.ShortcutContext.WindowShortcut)
         shortcut.activated.connect(slot(self.close))
         self._esc = shortcut
+        # + / - (also = / _) change the width here too, as on the image
+        self._widthKeys = []
+        for key, step in (("+", 1), ("=", 1), ("-", -1), ("_", -1)):
+            sc = qtw.QShortcut(qtg.QKeySequence(key), self)
+            sc.setContext(qtc.Qt.ShortcutContext.WindowShortcut)
+            sc.activated.connect(lambda step=step: self.widthBox.stepBy(step))
+            self._widthKeys.append(sc)
+        # the width box steps on + / - too (it takes a whole number: they are never typed)
+        self.widthBox.installEventFilter(self)
+        self.setFocusProxy(self.canvas)
+
+    _STEP_KEYS = {qtc.Qt.Key.Key_Plus: 1, qtc.Qt.Key.Key_Equal: 1,
+                  qtc.Qt.Key.Key_Minus: -1, qtc.Qt.Key.Key_Underscore: -1}
+
+    def eventFilter(self, obj, event):          # noqa: N802 (Qt)
+        """+ / - in the width box step it (a line edit would otherwise take them as text)."""
+        if obj is self.widthBox and event.type() in (qtc.QEvent.Type.ShortcutOverride, qtc.QEvent.Type.KeyPress):
+            step = self._STEP_KEYS.get(event.key())
+            if step is not None and not (event.modifiers() & qtc.Qt.KeyboardModifier.ControlModifier):
+                if event.type() == qtc.QEvent.Type.KeyPress:
+                    self.widthBox.stepBy(step)
+                event.accept()
+                return True
+        return super().eventFilter(obj, event)
 
     def setWidth(self, width: int) -> None:
         old = self.widthBox.blockSignals(True)
@@ -138,14 +173,16 @@ class ProfileWindow(qtw.QWidget):
         self.curve.set_marker("o" if len(x) == 1 else "None")
         self.ax.set_xlabel(xlabel)
         if len(x) == 1:
-            self.ax.set_xlim(x[0] - 0.5, x[0] + 0.5)
+            xlim = (x[0] - 0.5, x[0] + 0.5)
         else:
-            self.ax.set_xlim(float(x.min()), float(x.max()))
+            xlim = (float(x.min()), float(x.max()))
+        ylim = self.ax.get_ylim()
         finite = y[np.isfinite(y)]
         if finite.size:
             lo, hi = float(finite.min()), float(finite.max())
             pad = 0.05 * (hi - lo) if hi > lo else max(abs(hi) * 0.05, 0.5)
-            self.ax.set_ylim(lo - pad, hi + pad)
+            ylim = (lo - pad, hi + pad)
+        self.zoom.setFull(xlim, ylim)          # the whole profile, or the user's zoom kept
         self.info.setText(info)
         self.canvas.draw_idle()
 
@@ -262,6 +299,7 @@ class LineProfileTool(qtc.QObject):
         self.line.finished.disconnect(self._drawn)
         self.window.show()
         self.window.raise_()
+        self.window.canvas.setFocus(qtc.Qt.FocusReason.OtherFocusReason)    # + / - step the width at once
 
     def close(self) -> None:
         """Remove the line and close the profile window."""
@@ -336,6 +374,25 @@ def armLineProfile(self, id) -> bool:
     return arm(self, id, _startLine)
 
 
+def connectProfileShortcut(self) -> None:
+    """**Ctrl+L** (Cmd+L on macOS) in any image or diffraction window arms the line profile on that
+    image, as **Line Profile** in its right-click menu does, and **Ctrl+M** the measuring line
+    (**Measure**); called once from ``slotsSignals``."""
+    from .measure_tools import armMeasure  # noqa: E402
+    for id in self.G.ImgID:
+        fig = self.Fig[id]
+        if fig is None:
+            continue
+        shortcut = qtw.QShortcut(qtg.QKeySequence("Ctrl+L"), fig)
+        shortcut.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        shortcut.activated.connect(slot(armLineProfile, self, id))
+        fig.profileShortcut = shortcut
+        shortcut = qtw.QShortcut(qtg.QKeySequence("Ctrl+M"), fig)
+        shortcut.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        shortcut.activated.connect(slot(armMeasure, self, id))
+        fig.measureShortcut = shortcut
+
+
 # ---------------------------------------------------------------------------
 # Hooks used by the rest of the app
 # ---------------------------------------------------------------------------
@@ -348,16 +405,31 @@ def addToolActions(self, id, menu) -> None:
     assert action is not None
     action.setEnabled(enabled)
     action.setToolTip("Draw a line on the image and plot the intensity along it (+/- change its width)")
+    action.setShortcut(qtg.QKeySequence("Ctrl+L"))          # shown in the menu (the window's shortcut acts)
     action.triggered.connect(lambda *_: armLineProfile(self, id))
     action = menu.addAction("FFT of Region")
     assert action is not None
     action.setEnabled(enabled)
     action.setToolTip("Draw a rectangle on the image and show the FFT of what is inside it")
+    action.setShortcut(qtg.QKeySequence("Ctrl+F"))
     action.triggered.connect(lambda *_: armFFT(self, id))
+    from .measure_tools import armMeasure, armRegionStats  # noqa: E402
+    action = menu.addAction("Measure")
+    assert action is not None
+    action.setEnabled(enabled)
+    action.setToolTip("Draw a line on the image: its length (calibrated), direction and, in mrad, the lattice spacing")
+    action.setShortcut(qtg.QKeySequence("Ctrl+M"))
+    action.triggered.connect(lambda *_: armMeasure(self, id))
+    action = menu.addAction("Region Statistics")
+    assert action is not None
+    action.setEnabled(enabled)
+    action.setToolTip("Draw a rectangle on the image: pixel count, area, sum, mean, std, median, min and max inside it")
+    action.triggered.connect(lambda *_: armRegionStats(self, id))
 
 
 def _tools(fig) -> list:
-    return [t for t in (getattr(fig, "lineTool", None), getattr(fig, "fftTool", None)) if t is not None]
+    return [t for t in (getattr(fig, name, None) for name in ("lineTool", "fftTool", "measureTool", "statsTool"))
+            if t is not None]
 
 
 def refreshTools(self, id) -> None:
@@ -367,6 +439,20 @@ def refreshTools(self, id) -> None:
         return
     for tool in _tools(fig):
         tool.refresh()
+
+
+def showToolWindows(self, shown: bool) -> None:
+    """Hide the line profile, FFT and measurement windows (Hide All, the Import window opening), or
+    bring back the ones hidden that way."""
+    for fig in list(self.Fig.values()):
+        for tool in _tools(fig) if fig is not None else ():
+            w = tool.window
+            if not shown and w.isVisible():
+                w._hiddenWithAll = True
+                w.hide()
+            elif shown and getattr(w, "_hiddenWithAll", False):
+                w._hiddenWithAll = False
+                w.show()
 
 
 def closeTools(self) -> None:

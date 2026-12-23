@@ -31,9 +31,10 @@ from matplotlib.patches import Ellipse
 from PyQt5 import QtCore as qtc
 
 from ._geometry import (HANDLE_PICK_PX, ROTATE_PICK_PX, nearest_handle, rotate_cursor_angle, rotation_matrix,
-                        set_rotate_cursor, shift_held, to_local, turn)
+                        set_rotate_cursor, shift_held, snap_angle, to_local, turn)
 
 _MIN_SEMIAXIS = 0.5     # data units (pixels); keeps the ellipse grabbable
+from ._keys import set_key_target
 
 
 class InteractiveEllipse(qtc.QObject):
@@ -102,14 +103,28 @@ class InteractiveEllipse(qtc.QObject):
         self.handles.set_offsets(self._handle_positions())
 
     # ------------------------------------------------------------------ public API
+    def _dragArtists(self):
+        return [self.patch] + ([self.handles] if self.handles.get_visible() else [])
+
+    def _on_full_draw(self, event):
+        """A full redraw while dragging (the image under the annotation changed: a new mask opacity, a
+        new pattern): take the new background, or every motion would blit the one saved at the press
+        and the old image would flicker back; and paint the animated artists back on top."""
+        if not self.dragging or self.axis is None:
+            return
+        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        for art in self._dragArtists():
+            self.axis.draw_artist(art)
+
     def connect(self):
         self._cidpress = self.canvas.mpl_connect('button_press_event', self.on_press)
         self._cidrelease = self.canvas.mpl_connect('button_release_event', self.on_release)
         self._cidmotion = self.canvas.mpl_connect('motion_notify_event', self.on_motion)
+        self._ciddraw = self.canvas.mpl_connect('draw_event', self._on_full_draw)
 
     def disconnect(self):
         """Stop listening to the mouse (a removed annotation must not react any more)."""
-        for name in ('_cidpress', '_cidrelease', '_cidmotion'):
+        for name in ('_cidpress', '_cidrelease', '_cidmotion', '_ciddraw'):
             cid = getattr(self, name, None)
             if cid is not None:
                 self.canvas.mpl_disconnect(cid)
@@ -146,6 +161,16 @@ class InteractiveEllipse(qtc.QObject):
         self.canvas.draw_idle()
         self.updateEllipse.emit()
 
+    def nudge(self, dx: float, dy: float) -> bool:
+        """Move by (dx, dy) data units (the arrow keys), as a drag would."""
+        if self.interactions not in ('all', 'translate'):
+            return False
+        self.center = np.asarray(self.center, float) + (dx, dy)
+        self._update_artists()
+        self.canvas.draw_idle()
+        self.updateEllipse.emit()
+        return True
+
     @property
     def dragging(self) -> bool:
         return self._press is not None
@@ -172,10 +197,13 @@ class InteractiveEllipse(qtc.QObject):
             return
         self._press = (self.center.copy(), self.semiaxes.copy(), self.rotation, event.xdata, event.ydata)
         InteractiveEllipse.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
         self.patch.set_animated(True)
         self.handles.set_animated(self.handles.get_visible())
-        self.canvas.draw()
-        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        self.background = None
+        self.canvas.draw()                  # → _on_full_draw: the background, artists on top
+        if self.background is None:         # (no draw_event: a canvas that only paints)
+            self.background = self.canvas.copy_from_bbox(self.axis.bbox)
         self.restoreBackground()
 
     def on_motion(self, event):
@@ -201,6 +229,8 @@ class InteractiveEllipse(qtc.QObject):
             self.center = center0 + p - np.array([x0, y0])
         elif self._transform == 'rotate':                   # turn only: the semi-axes stay
             self.rotation = rotation0 + turn(center0, (x0, y0), p)
+            if shift_held(event):                       # Shift: 45° steps
+                self.rotation = snap_angle(self.rotation)
             self._rotateCursor(event)
         else:
             k = int(str(self._transform)[-1])

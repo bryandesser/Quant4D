@@ -49,7 +49,7 @@ def test_icon_has_every_size_and_is_cached(qapp):
 
 
 def test_image_ids_map_to_kinds(qapp):
-    assert wi.imageIcon("Dfrn").cacheKey() == wi.icon("diffraction").cacheKey()
+    assert wi.imageIcon("Diffraction").cacheKey() == wi.icon("diffraction").cacheKey()
     assert wi.imageIcon("RealMask").cacheKey() == wi.icon("mask").cacheKey()
     assert wi.imageIcon("CoMPh").cacheKey() == wi.icon("com").cacheKey()
     assert wi.imageIcon("").cacheKey() == wi.icon("app").cacheKey()

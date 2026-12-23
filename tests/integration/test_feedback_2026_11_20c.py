@@ -25,14 +25,14 @@ def test_image_windows_start_beside_settings_at_the_top(app, qapp, sample_raw_fi
     sw, F = app.SettingsWindow, app.Fig
     avail = sw.screen().availableGeometry()
     top = avail.top()
-    room = sw.frameGeometry().right() + 1 + F.Dfrn.frameGeometry().width() <= avail.right() + 1
+    room = sw.frameGeometry().right() + 1 + F.Diffraction.frameGeometry().width() <= avail.right() + 1
     if room:                                           # (a wide font can fill an 800 px screen with Settings)
-        assert F.Dfrn.frameGeometry().left() > sw.frameGeometry().right() - 5      # right of Settings
+        assert F.Diffraction.frameGeometry().left() > sw.frameGeometry().right() - 5      # right of Settings
     else:
-        assert F.Dfrn.frameGeometry().left() == avail.left()                       # else from the screen's left edge
-    assert F.Real.frameGeometry().left() > F.Dfrn.frameGeometry().left() + 100     # then real space
+        assert F.Diffraction.frameGeometry().left() == avail.left()                       # else from the screen's left edge
+    assert F.Real.frameGeometry().left() > F.Diffraction.frameGeometry().left() + 100     # then real space
     # (side by side when the screen is wide enough; this offscreen one is 800 px)
-    assert F.Dfrn.frameGeometry().top() <= top + 5 and F.Real.frameGeometry().top() <= top + 5
+    assert F.Diffraction.frameGeometry().top() <= top + 5 and F.Real.frameGeometry().top() <= top + 5
     # the others staggered behind the primary image of their column, each one step further out
     from quant4d.callbacks.window_manager import STAGGER
     corners = [(F[id].x(), F[id].y()) for id in STAGGER["Real"]]
@@ -40,8 +40,8 @@ def test_image_windows_start_beside_settings_at_the_top(app, qapp, sample_raw_fi
     steps = np.diff(np.array(corners), axis=0)
     assert (np.abs(steps[:, 0]) > 0).all()
     assert (steps[:, 1] >= 0).all() and steps[0, 1] > 0
-    assert STAGGER["Dfrn"] == ("Dfrn",), "the masks open below their images instead"
-    assert F.Dfrn.width() == F.Real.width() and sw.WdwWDfrn.value() == sw.WdwWReal.value()
+    assert STAGGER["Diffraction"] == ("Diffraction",), "the masks open below their images instead"
+    assert F.Diffraction.width() == F.Real.width() and sw.WdwWDiffraction.value() == sw.WdwWReal.value()
     moved = F.Real.geometry().translated(40, 40)
     F.Real.setGeometry(moved)
     from quant4d.callbacks.window_manager import placeImageWindows
@@ -72,7 +72,7 @@ def test_window_tabs_have_identical_layouts(loaded_app, qapp):
     sw.show()
     sw.SettingsTabGroup.setCurrentWidget(sw.WindowsTab)
     rects = []
-    for tab, grid in ((sw.DfrnWindowTab, sw.DfrnWindowGrid), (sw.RealWindowTab, sw.RealWindowGrid)):
+    for tab, grid in ((sw.DiffractionWindowTab, sw.DiffractionWindowGrid), (sw.RealWindowTab, sw.RealWindowGrid)):
         sw.WindowResizeTabGroup.setCurrentWidget(tab)
         qapp.processEvents()
         rects.append([grid.itemAt(i).geometry().getRect() for i in range(grid.count())])
@@ -127,8 +127,8 @@ class TestCrossAlign:
         assert w.TBCrossAlign.isChecked() and len(lines) == 2
         assert np.allclose(w.B0, b_before)                       # the lines start crossing at the beam
         # move one end of each line: the beam follows the new crossing
-        _drag(w.Fig.Dfrn, lines[0].ends[0], lines[0].ends[0] + [2, 0])
-        _drag(w.Fig.Dfrn, lines[1].ends[1], lines[1].ends[1] + [0, 3])
+        _drag(w.Fig.Diffraction, lines[0].ends[0], lines[0].ends[0] + [2, 0])
+        _drag(w.Fig.Diffraction, lines[1].ends[1], lines[1].ends[1] + [0, 3])
         from quant4d.annotationsClasses.interactiveLine import intersection
         p = intersection(lines[0].ends, lines[1].ends)
         assert np.allclose(w.B0, p, atol=1e-3)
@@ -137,7 +137,7 @@ class TestCrossAlign:
         # dragging the line itself moves it whole (slope kept)
         mid = lines[0].ends.mean(axis=0)
         slope = np.diff(lines[0].ends, axis=0)
-        _drag(w.Fig.Dfrn, mid, mid + [1, -1])
+        _drag(w.Fig.Diffraction, mid, mid + [1, -1])
         assert np.allclose(np.diff(lines[0].ends, axis=0), slope)
         w.TBCrossAlign.click()                                    # finish
         qapp.processEvents()
@@ -179,7 +179,7 @@ def _new(app, qapp, button):
 
 def test_polygon_outline_moves_with_the_drag(cust, qapp):
     from quant4d.annotationsClasses.interactivePolygon import InteractivePolygon
-    fig = cust.Fig.Dfrn
+    fig = cust.Fig.Diffraction
     poly = InteractivePolygon(fig.ax, [[10, 10], [20, 10], [15, 20]], color="r")
     outline, = fig.ax.plot([10, 20], [10, 10], ":")
     poly.companions = lambda: [outline]
@@ -212,7 +212,7 @@ class TestCentreAxis:
         assert cmask.axisFree and len(cmask.handles) == n + 1
         handle = cmask.handles[-1]
         assert np.allclose(handle.point.get_offsets()[0], cust.B0)
-        _drag(cust.Fig.Dfrn, cust.B0, np.asarray(cust.B0) + [3, 2])
+        _drag(cust.Fig.Diffraction, cust.B0, np.asarray(cust.B0) + [3, 2])
         assert np.allclose(cmask.axis, np.asarray(cust.B0) + [3, 2])
         assert np.allclose(cmask.p1, before[0] + [3, 2]) and np.allclose(cmask.p2, before[1] + [3, 2])
         if button == "CDNewWedge":                                 # (the grid fills this small pattern)
@@ -229,7 +229,7 @@ class TestCentreAxis:
         cust.CDAxis.click()
         qapp.processEvents()
         p1 = np.array(cmask.p1)
-        _drag(cust.Fig.Dfrn, cust.B0, np.asarray(cust.B0) + [1, 1])
+        _drag(cust.Fig.Diffraction, cust.B0, np.asarray(cust.B0) + [1, 1])
         assert np.allclose(cmask.p1, p1)
         mirror = 2 * (np.asarray(cust.B0) + [1, 1]) - p1
         ring = cmask.artists[0].get_xydata()
@@ -240,7 +240,7 @@ class TestCentreAxis:
         assert cmask.handles[0].interactions == "resize"           # no longer dragged around itself
         cust.CDAxis.click()
         qapp.processEvents()
-        _drag(cust.Fig.Dfrn, cmask.p1, np.asarray(cmask.p1) + [2, -1])
+        _drag(cust.Fig.Diffraction, cmask.p1, np.asarray(cmask.p1) + [2, -1])
         assert np.allclose(cmask.p1, np.asarray(cust.B0) + [2, -1])
         assert np.allclose(cmask.handles[0].center, cmask.p1)
 
@@ -253,9 +253,9 @@ class TestCentreAxis:
         cust.CDAxis.click()
         qapp.processEvents()
         start = np.array(cmask.p1) if button == "CDNewBandpass" else np.asarray(cust.B0, float)
-        _drag(cust.Fig.Dfrn, start, start + [3, -2])
-        canvas = cust.Fig.Dfrn.canvas
-        xy = cust.Fig.Dfrn.ax.transData.transform(start + [3, -2])
+        _drag(cust.Fig.Diffraction, start, start + [3, -2])
+        canvas = cust.Fig.Diffraction.canvas
+        xy = cust.Fig.Diffraction.ax.transData.transform(start + [3, -2])
         canvas.callbacks.process("button_press_event", MouseEvent("button_press_event", canvas, *xy, button=3))
         menu = cust._axisMenu
         reset = [a for a in menu.actions() if a.text() == "Reset to Beam Centre"][0]
@@ -309,7 +309,7 @@ def _hist_events(canvas, ax, points, release=False, frac=None, press=True):
 def test_sliders_follow_a_histogram_drag(loaded_app, qapp, grab):
     w, sw = loaded_app, loaded_app.SettingsWindow
     set_mode(w, qapp, "AnnMod")
-    sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))       # (always has a range of values)
+    sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))       # (always has a range of values)
     sw.show()                                  # the histogram at its real size (grab tolerances are in pixels)
     sw.SettingsTabGroup.setCurrentWidget(sw.DisplayTab)
     sw.DispBrightnessReset.click()
@@ -324,7 +324,7 @@ def test_sliders_follow_a_histogram_drag(loaded_app, qapp, grab):
     assert ax.transData.transform((hi, 0))[0] - ax.transData.transform((lo, 0))[0] > 100   # wide enough to grab
     start = {"hi": hi, "lo": lo, "body": lo + 0.3 * span}[grab]
     step = {"hi": -0.3, "lo": 0.3, "body": 0.15}[grab] * span
-    image_before = w.Fig.Dfrn.contrast, w.Fig.Dfrn.brightness
+    image_before = w.Fig.Diffraction.contrast, w.Fig.Diffraction.brightness
     try:
         _hist_events(canvas, ax, [(start, y), (start + step, y)], frac=top)    # pressed, moved: not released
         qapp.processEvents()
@@ -332,7 +332,7 @@ def test_sliders_follow_a_histogram_drag(loaded_app, qapp, grab):
         assert (sw.DispBrightness.value(), sw.DispContrast.value()) != (50, 50)
         assert (sw.DispBrightness_NF.value(), sw.DispContrast_NF.value()) == \
             (sw.DispBrightness.value(), sw.DispContrast.value())
-        assert (w.Fig.Dfrn.contrast, w.Fig.Dfrn.brightness) != image_before   # the image follows too
+        assert (w.Fig.Diffraction.contrast, w.Fig.Diffraction.brightness) != image_before   # the image follows too
         first = sw.DispBrightness.value(), sw.DispContrast.value()
         _hist_events(canvas, ax, [(start + 1.5 * step, y)], release=True, frac=top, press=False)
         qapp.processEvents()
@@ -424,7 +424,7 @@ def test_point_follows_the_mouse_over_many_motions(cust, qapp):
     move to an already-moved start and the point ran ahead of the mouse."""
     cmask = _new(cust, qapp, "CDNewWedge")
     start = np.array(cmask.p1, float)
-    _drag_steps(cust.Fig.Dfrn, start, start + [3, 2])
+    _drag_steps(cust.Fig.Diffraction, start, start + [3, 2])
     assert np.allclose(cmask.p1, start + [3, 2], atol=1e-6)
     assert np.allclose(cmask.handles[0].point.get_offsets()[0], cmask.p1)
     p = cmask.handles[0].position
@@ -439,7 +439,7 @@ def test_axis_drag_leaves_nothing_behind(cust, qapp, button):
     cmask = _new(cust, qapp, button)
     cust.CDAxis.click()
     qapp.processEvents()
-    fig = cust.Fig.Dfrn
+    fig = cust.Fig.Diffraction
     start = _axis(cust, cmask)
     before = [np.array(getattr(cmask, a), float) for a in ("p1", "p2") if getattr(cmask, a) is not None]
     _drag_steps(fig, start, start + [3, 2])

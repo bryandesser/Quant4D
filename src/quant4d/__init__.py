@@ -15,7 +15,7 @@ Quant4D is closed (pass ``block=False`` to return the window instead).
 """
 from __future__ import annotations
 
-__all__ = ["show", "__version__"]
+__all__ = ["show", "batch", "__version__"]
 
 try:
     from importlib.metadata import version as _version
@@ -90,3 +90,45 @@ def show(data, calibration=None, *, name: str = "py4DSTEM DataCube", kV: float |
     if block:
         app.exec_()
     return win
+
+
+def batch(session, files, out, *, images=None, formats=("tif",), refind_beam: bool = True,
+          on_error: str = "skip", timeout: float = 600.0):
+    """Run a saved analysis over many datasets, without showing a window.
+
+    Parameters
+    ----------
+    session : str or dict
+        Session file (``.q4d.json``, File > Save Session) or a state dict.
+    files : iterable of str
+        The datasets; each is imported with the session's import settings.
+    out : str
+        Output folder: ``<file>_<image>.tif``/``.png``, ``<file>.q4d.json`` per dataset and
+        ``batch_log.csv`` for the run.
+    images : iterable of str, optional
+        Image ids to save (``"Real"``, ``"CoMPh"``, ...); default every image that was computed.
+    formats : iterable of str
+        ``"tif"`` (raw 32-bit float) and/or ``"png"`` (as displayed).
+    refind_beam : bool
+        Find the transmitted beam in each file; the detectors keep their place relative to it.
+    on_error : str
+        ``"skip"`` a file that fails (default) or ``"stop"`` the run.
+
+    Returns
+    -------
+    The log: one dict per dataset (file, status, seconds, beam_x, beam_y, outputs, message).
+    """
+    import os
+    import sys
+
+    os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+    from PyQt5 import QtWidgets as qtw
+    app = qtw.QApplication.instance() or qtw.QApplication(sys.argv[:1] or ["quant4d"])  # noqa: F841
+    from .callbacks.batch import runBatch
+    from .callbacks.guiClass import MainWindow
+    win = MainWindow()
+    try:
+        return runBatch(win, session, files, out, images=images, formats=formats, refind_beam=refind_beam,
+                        on_error=on_error, timeout=timeout)
+    finally:
+        win.close()

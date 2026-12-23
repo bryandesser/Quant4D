@@ -27,7 +27,7 @@ class TestRawImport:
         assert app.Data.shape == (SCAN_X * SCAN_Y, DET_X * DET_Y)
         assert np.array_equal(np.asarray(app.Data), synthetic_data)
         assert (app.D.NFrX, app.D.NFrY, app.D.NPxX, app.D.NPxY) == (SCAN_X, SCAN_Y, DET_X, DET_Y)
-        assert app.Fig.Dfrn.Image.shape == (DET_Y, DET_X)
+        assert app.Fig.Diffraction.Image.shape == (DET_Y, DET_X)
         assert app.Fig.Real.Image.shape == (SCAN_Y, SCAN_X)
 
     def test_size_estimate_matches_file(self, app, qapp, sample_raw_file):
@@ -199,7 +199,7 @@ class TestDisplayAfterImport:
         """Align mode drew the images with a bare imshow, so the histogram stayed empty after import."""
         import_raw(app, qapp, sample_raw_file, SCAN_X, SCAN_Y, DET_X, DET_Y)
         sw = app.SettingsWindow
-        assert app.DetrMode.currentData() == "AlignMod" and sw.DispImage.currentData() == "Dfrn"
+        assert app.DetrMode.currentData() == "AlignMod" and sw.DispImage.currentData() == "Diffraction"
         assert app.A.hist is not None and app.A.hist.axes is sw.HistAxes.axes, "histogram empty"
         assert app.A.histBox is not None and "avg" in sw.ImStatsNotes.toPlainText()
 
@@ -209,7 +209,7 @@ class TestDisplayAfterImport:
         for _ in range(3):
             set_mode(app, qapp, "AnnMod")
             set_mode(app, qapp, "AlignMod")
-        for id in ("Dfrn", "Real", "DfrnMask", "RealMask"):
+        for id in ("Diffraction", "Real", "DiffractionMask", "RealMask"):
             assert len(app.Fig[id].ax.get_images()) == 1, f"{id}: images pile up"
 
     def test_preview_has_a_histogram(self, app, qapp, sample_raw_file):

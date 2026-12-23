@@ -32,7 +32,12 @@ The ring images behind the annular detector are pre-computed in steps of the
 **Annular Integration Step** (mrad), shown on the Alignment tab in Alignment
 mode and on the Annular/CoM/DPC tab otherwise.  It defaults to one pixel, but at
 most 250 steps out to the farthest corner of the pattern (finer steps cost
-computation time and memory).  Changing it integrates the rings again; the
+computation time and memory).  The step is fitted so a whole number of steps
+reaches the transmitted beam's edge, so an annulus can be set to α exactly.
+When a round step (0.1, 0.2, 0.25, 0.5, 1, 2 mrad, ...) divides α and is within a
+factor of four of the step asked for, the nearest one is used: with α = 10 mrad,
+0.3 becomes 0.25; with α = 12 mrad on a 7.4 px beam (one pixel is 1.63 mrad),
+2 mrad.  Only when none fits is the step α / n.  Changing it integrates the rings again; the
 detector keeps its size, and the radius sliders and spin boxes step one ring.
 
 .. note::

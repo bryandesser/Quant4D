@@ -19,7 +19,7 @@ The selected mask's geometry is shown and editable in the details table
 ``CDDTable`` in the current coordinate system (Cartesian/polar, absolute or
 relative to the beam, pixels or mrad).  Masks are combined by the
 inter-mask mode (Color Mix, Union, Intersection, Additive, Current-only);
-the combined mask is shown in the DfrnMask window and the real-space image
+the combined mask is shown in the DiffractionMask window and the real-space image
 is that mask applied to every diffraction pattern.
 
 The mask shapes themselves are computed in :mod:`callbacks.compute.custom`
@@ -42,7 +42,7 @@ from ..annotationsClasses.interactivePolygon import InteractivePolygon
 from . import compute
 from .compute import custom as cm
 from .compute.mask_math import MaskMathError, evaluate_mask_formula
-from .layout import dfrn_shape, real_shape
+from .layout import diffraction_shape, real_shape
 from .signals import signals_blocked
 
 __all__ = ["CustomMask", "customDetectorCallbacks", "connectCustomDetector", "resetCustomDetectors"]
@@ -125,7 +125,20 @@ def connectCustomDetector(self):
             "CDDelMask": "Delete the selected mask", "CDDuplicate": "Duplicate the selected mask (new ID, same settings)", "CDMirror": "Mirror through the centre axis (the beam centre unless moved)",
             "CDInvert": "Invert the mask", "CDColor": "Mask colour", "CDRotCCW": "Rotate anticlockwise",
             "CDRotCW": "Rotate clockwise", "CDFlipHorz": "Flip across the horizontal axis (y → -y)",
-            "CDFlipVert": "Flip across the vertical axis (x → -x)", "CDTranspose": "Transpose (swap x and y)"}
+            "CDFlipVert": "Flip across the vertical axis (x → -x)", "CDTranspose": "Transpose (x, y → y, x)",
+            "CDInterMask": "Combine the masks as:\n"
+                           "Union: A ∪ B ∪ C\n"
+                           "Intersection: A ∩ B ∩ C\n"
+                           "Additive: A·wA + B·wB + C·wC\n"
+                           "Current Only: the selected mask alone\n"
+                           "Color Mix: each mask's image in its colour\n"
+                           "Masks of weight 0 are left out. Weights do nothing in Union and Intersection, "
+                           "and are not normalised in Additive and Current Only.",
+            "CDIntraMask": "Combine the regions of the selected mask (its apertures, or a mask and its "
+                           "mirror) as:\n"
+                           "Union: A = A1 ∪ A2 ∪ A3\n"
+                           "Intersection: A = A1 ∩ A2 ∩ A3\n"
+                           "Additive: A = A1 + A2 + A3"}
     for name, tip in tips.items():
         getattr(self, name).setToolTip(tip)
 
@@ -173,7 +186,42 @@ def connectCustomDetector(self):
     d.setSelectionMode(qtw.QAbstractItemView.NoSelection)     # numbers to edit, never highlighted
     d.setRowCount(0)
     d.itemChanged.connect(cb)
+    d.wheelStepper = _WheelStepper(self, d)        # the wheel steps a number, as on a spin box
+    d.viewport().installEventFilter(d.wheelStepper)
     _updateDetailsUI(self)
+
+
+class _WheelStepper(qtc.QObject):
+    """The mouse wheel over a number in the details table steps it, like a spin box (feedback
+    2026-12-22): one pixel per notch in the unit shown (one degree for a polar angle), ten with
+    Shift.  The table scrolls as usual over an empty or read-only cell."""
+
+    def __init__(self, win, table):
+        super().__init__(table)
+        self.win, self.table = win, table
+
+    def eventFilter(self, obj, event):
+        if event.type() != qtc.QEvent.Type.Wheel:
+            return False
+        index = self.table.indexAt(event.pos())
+        item = self.table.item(index.row(), index.column()) if index.isValid() else None
+        if item is None or not (item.flags() & qtc.Qt.ItemFlag.ItemIsEditable):
+            return False
+        try:
+            value = float(item.text())
+        except ValueError:
+            return False
+        notches = event.angleDelta().y() / 120.0
+        if notches == 0:
+            return True
+        step = 1.0 if (_polar(self.win) and index.column() == 1) else float(self.win.DfPxR)
+        if event.modifiers() & qtc.Qt.KeyboardModifier.ShiftModifier:
+            step *= 10.0
+        if self.table.state() == qtw.QAbstractItemView.State.EditingState:
+            self.table.closePersistentEditor(item)
+        self.table.setCurrentCell(index.row(), index.column())      # the row the edit belongs to
+        item.setText(f"{value + notches * step:.6g}")              # itemChanged: applied to the mask
+        return True
 
 
 class _SelectedRowDelegate(qtw.QStyledItemDelegate):
@@ -495,7 +543,7 @@ def _newMask(self, typ):
     cmask = CustomMask(_nextId(self), typ, _distinctColor(self))
     b0 = np.asarray(self.B0, float)
     r0 = float(self.TBR.value())
-    ny, nx = dfrn_shape(self.D)
+    ny, nx = diffraction_shape(self.D)
 
     if typ == "Circle":                      # identical to the transmitted beam
         cmask.p1, cmask.r1 = b0.copy(), r0
@@ -508,7 +556,7 @@ def _newMask(self, typ):
         cmask.p1, cmask.p2 = np.array([el, el]), np.array([el, 2 * el])
     elif typ == "File":
         from .import_io import importMask
-        mask = importMask(self, "Dfrn")
+        mask = importMask(self, "Diffraction")
         if mask is None:
             return
         cmask.file_mask = mask
@@ -543,9 +591,9 @@ def syncMathTab(self) -> None:
 
 def _drawPolygon(self, cmask):
     """Let the user click the polygon on the diffraction pattern; Esc cancels."""
-    ax = self.Fig.Dfrn.ax
-    self.Fig.Dfrn.show()
-    self.Fig.Dfrn.activateWindow()
+    ax = self.Fig.Diffraction.ax
+    self.Fig.Diffraction.show()
+    self.Fig.Diffraction.activateWindow()
 
     def done(vertices):
         sel = getattr(self, "_cdSelector", None)
@@ -582,6 +630,30 @@ def _duplicateMask(self, cmask):
         setattr(new, name, value.copy() if isinstance(value, np.ndarray) else value)
     new.label = new.id if cmask.label == cmask.id else cmask.label
     _addMask(self, new)
+
+
+def deleteSelectedMask(self) -> bool:
+    """The Delete key (diffraction window or mask table): delete the selected custom mask, as the
+    trash button does.  False when there is none (custom mode off, nothing selected)."""
+    if self.DetrMode.currentData() != "CustMod" or _selected(self) is None or not self.CDDelMask.isEnabled():
+        return False
+    self.CDDelMask.click()
+    return True
+
+
+def connectDeleteKey(self) -> None:
+    """Delete removes the selected custom mask: on the diffraction window and in the mask table
+    (not while a cell is being edited: there it edits the text)."""
+    fig = self.Fig.Diffraction
+    fig.deleteSelectedROI = lambda: deleteSelectedMask(self)
+    sc = qtw.QShortcut(qtg.QKeySequence(qtc.Qt.Key.Key_Delete), self.CDT)
+    sc.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+
+    def delete() -> None:
+        if self.CDT.state() != qtw.QAbstractItemView.State.EditingState:
+            deleteSelectedMask(self)
+    sc.activated.connect(delete)
+    self.CDT.deleteShortcut = sc
 
 
 def _deleteMask(self, cmask):
@@ -759,6 +831,9 @@ def _updateDetailsUI(self):
         elif sel.type == "Math":
             for w in (self.CDRotCW, self.CDRotCCW, self.CDRotStep, self.CDFlipHorz, self.CDFlipVert, self.CDTranspose):
                 w.setEnabled(False)
+        elif sel.type == "Bandpass":
+            for w in (self.CDFlipHorz, self.CDFlipVert, self.CDTranspose):     # a ring: nothing to flip
+                w.setEnabled(False)
     if sel.type == "Math":
         self.SettingsWindow.MathFormula.setPlainText(sel.formula)
 
@@ -858,7 +933,7 @@ def _onHandleMoved(self, cmask, handle_index):
 # Masks
 # ---------------------------------------------------------------------------
 def _computeMask(self, cmask):
-    shape = dfrn_shape(self.D)
+    shape = diffraction_shape(self.D)
     b0 = _axis(self, cmask)
     t = cmask.type
     if t == "Circle":
@@ -894,8 +969,8 @@ def _idsIn(formula):
 
 
 def _plotCustom(self):
-    """Combine the enabled masks and update the DfrnMask and Real images."""
-    shape = dfrn_shape(self.D)
+    """Combine the enabled masks and update the DiffractionMask and Real images."""
+    shape = diffraction_shape(self.D)
     active = [c for c in self.A.Custom.values() if c.enabled and c.weight != 0 and c.mask is not None]
     mode = self.CDInterMask.currentText()
     sel = _selected(self)
@@ -904,7 +979,7 @@ def _plotCustom(self):
                                     ids=[c.id for c in active], current=sel.id if sel else None, shape=shape)
     else:
         combined = np.zeros(shape)
-    self.Fig.DfrnMask.Image = combined
+    self.Fig.DiffractionMask.Image = combined
 
     # the images: on the compute thread (a fast drag skips to the latest masks), shown when done
     data, device, shape_r = self.Data, self.D.GPU, real_shape(self.D)
@@ -923,15 +998,15 @@ def _plotCustom(self):
     from .plotting import plotAllPatterns, plotImage
 
     def show(result):
-        self.Fig.Real.Image, self.Fig.DfrnMask.ColorMix, self.Fig.Real.ColorMix = result
+        self.Fig.Real.Image, self.Fig.DiffractionMask.ColorMix, self.Fig.Real.ColorMix = result
         plotAllPatterns(self)
 
     if not self.computeThread.submit("real", run, show):
-        plotImage(self, "DfrnMask")             # the detector straight away; the image follows
+        plotImage(self, "DiffractionMask")             # the detector straight away; the image follows
 
 
 def _setDiffractionMaskCmap(self):
-    for id in ("DfrnMask", "Real"):
+    for id in ("DiffractionMask", "Real"):
         if not hasattr(self.Fig[id], "ColorMix"):
             self.Fig[id].ColorMix = None
 
@@ -959,13 +1034,13 @@ def _setVisible(self, cmask):
     for art in cmask.artists:
         art.set_visible(visible)
     from .utils import refreshCanvas  # noqa: E402
-    refreshCanvas(self.Fig.Dfrn.canvas, *cmask.handles)
+    refreshCanvas(self.Fig.Diffraction.canvas, *cmask.handles)
 
 
 def _draw(self, cmask):
     """(Re)create the interactive annotations of a mask, then its passive outline."""
     _removeArtists(cmask)
-    ax = self.Fig.Dfrn.ax
+    ax = self.Fig.Diffraction.ax
     color = cmask.color
     hs = []
     if cmask.type == "Circle":
@@ -1027,9 +1102,9 @@ def _drawPassive(self, cmask):
         except (ValueError, AttributeError, NotImplementedError):
             pass
     cmask.artists = []
-    ax = self.Fig.Dfrn.ax
+    ax = self.Fig.Diffraction.ax
     b0 = _axis(self, cmask)
-    ny, nx = dfrn_shape(self.D)
+    ny, nx = diffraction_shape(self.D)
     t = np.linspace(0, 2 * np.pi, 73)
     color = cmask.color
 
@@ -1072,7 +1147,7 @@ def _drawPassive(self, cmask):
     # drag; the image axes no longer autoscale, so the contour cannot change them either)
     ax.set_autoscale_on(False)
     from .utils import refreshCanvas  # noqa: E402
-    refreshCanvas(self.Fig.Dfrn.canvas, *cmask.handles)
+    refreshCanvas(self.Fig.Diffraction.canvas, *cmask.handles)
 
 
 def _tell(self, icon, msg, title):

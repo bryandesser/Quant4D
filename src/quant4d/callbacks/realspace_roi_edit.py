@@ -77,6 +77,12 @@ def setup(self) -> None:
     self.RoiStatus.setMinimumWidth(0)
     self.RoiStatus.setSizePolicy(qtw.QSizePolicy.Policy.Ignored, qtw.QSizePolicy.Policy.Preferred)
     combo = self.RealROIShape
+    combo.setToolTip("The real-space region whose diffraction patterns are combined:\n"
+                     "Full Image: every scan position\n"
+                     "Point: one position (x, y)\n"
+                     "Ellipse: axis 1, axis 2 and angle; Rectangle: height, width and angle\n"
+                     "Draw Polygon: click its vertices on the real-space image\n"
+                     "From File: a mask image")
     at = row.indexOf(combo)
     row.setStretch(at, 0)                                    # the list only as wide as "Draw Polygon"
     combo.setFixedWidth(combo.fontMetrics().horizontalAdvance("Draw Polygon") + 36)
@@ -284,6 +290,13 @@ def refresh(self) -> None:
             s.setDecimals(decimals)
             s.setSuffix(suffix)
             s.setSingleStep(step)
+        # a point is on the scan: frames 0 .. n-1 (feedback 2026-12-23: it took any number)
+        if typ == "point" and self.D is not None:
+            self.RoiCx.setRange(0.0, (int(self.D.NFrX) - 1) * step)
+            self.RoiCy.setRange(0.0, (int(self.D.NFrY) - 1) * step)
+        else:
+            self.RoiCx.setRange(-1e9, 1e9)
+            self.RoiCy.setRange(-1e9, 1e9)
         if g is None:
             return
         self.RoiCx.setValue(g["center"][0] * step)
@@ -300,6 +313,41 @@ def refresh(self) -> None:
                     item = qtw.QTableWidgetItem(f"{val * step:.{decimals}f}")
                     item.setTextAlignment(qtc.Qt.AlignmentFlag.AlignRight | qtc.Qt.AlignmentFlag.AlignVCenter)
                     self.RoiVertices.setItem(r, c, item)
+
+
+def set_geometry(self, g: dict) -> bool:
+    """Set the current ROI from numbers in frames, as :func:`geometry` returns them (a saved session,
+    undo), then update as a drag would.  False when the shape has no numbers or there is no ROI."""
+    typ = self.RealROIShape.currentData()
+    roi = _roi(self)
+    if roi is None or typ not in ("point", "rectangle", "ellipse", "poly") or not g:
+        return False
+    center = np.asarray(g.get("center"), float) if g.get("center") is not None else None
+    try:
+        if typ == "point":
+            if center is None:
+                return False
+            roi.position = np.round(center).astype(float)
+        elif typ == "rectangle":
+            roi.center = center
+            roi.size = np.maximum(np.asarray(g["size"], float), 1e-3)
+            roi.rotation = float(g.get("angle", 0.0)) % 360.0
+        elif typ == "ellipse":
+            roi.center = center
+            roi.semiaxes = np.maximum(np.asarray(g["size"], float), 2e-3) / 2.0
+            roi.rotation = float(g.get("angle", 0.0)) % 360.0
+        elif typ == "poly":
+            roi.vertices = np.asarray(g["vertices"], float)
+        roi.redraw()
+    except (AttributeError, TypeError, ValueError, KeyError):
+        return False
+    for name in _SIGNALS:
+        signal = getattr(roi, name, None)
+        if signal is not None:
+            signal.emit()
+            break
+    refresh(self)
+    return True
 
 
 def apply(self, which: str) -> None:
@@ -320,7 +368,10 @@ def apply(self, which: str) -> None:
         center = np.array([self.RoiCx.value(), self.RoiCy.value()]) / step
     try:
         if typ == "point":
-            roi.position = np.round(center).astype(float)       # a point is a whole frame
+            p = np.round(center).astype(float)                  # a point is a whole frame
+            if getattr(roi, "_placed", None) is not None:
+                p = np.asarray(roi._placed(p), float)           # on the scan
+            roi.position = p
         elif typ == "rectangle":
             roi.center = np.asarray(center, float)
             roi.size = np.maximum(np.asarray(size, float), 1e-3)

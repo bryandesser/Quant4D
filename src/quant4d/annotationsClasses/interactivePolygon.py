@@ -34,7 +34,9 @@ from matplotlib.patches import Polygon as MplPolygon
 from matplotlib.path import Path
 from PyQt5 import QtCore as qtc
 
-from ._geometry import HANDLE_PICK_PX, nearest_handle, corner_action, rotation_matrix, rotate_cursor_angle, set_rotate_cursor, turn
+from ._geometry import (HANDLE_PICK_PX, nearest_handle, corner_action, rotation_matrix, rotate_cursor_angle,
+                        set_rotate_cursor, shift_held, snap_angle, turn)
+from ._keys import set_key_target
 
 
 class InteractivePolygon(qtc.QObject):
@@ -158,17 +160,31 @@ class InteractivePolygon(qtc.QObject):
         own = [self.patch] + ([self.handles] if self.handles.get_visible() else [])
         return [a for a in self._companionArtists() if a.get_visible() and a.axes is self.axis] + own
 
+    def _dragArtists(self):
+        return self._artists()
+
+    def _on_full_draw(self, event):
+        """A full redraw while dragging (the image under the annotation changed: a new mask opacity, a
+        new pattern): take the new background, or every motion would blit the one saved at the press
+        and the old image would flicker back; and paint the animated artists back on top."""
+        if not self.dragging or self.axis is None:
+            return
+        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        for art in self._dragArtists():
+            self.axis.draw_artist(art)
+
     # ------------------------------------------------------------------ public API
     def connect(self):
         """Connect matplotlib mouse events."""
         self._cidpress = self.canvas.mpl_connect('button_press_event', self.on_press)
         self._cidrelease = self.canvas.mpl_connect('button_release_event', self.on_release)
         self._cidmotion = self.canvas.mpl_connect('motion_notify_event', self.on_motion)
+        self._ciddraw = self.canvas.mpl_connect('draw_event', self._on_full_draw)
 
     def disconnect(self):
         """Stop listening to the mouse.  A removed annotation that kept its handlers went on reacting
         to every hover/click on the canvas (drawing artists no longer in a figure, emitting moves)."""
-        for name in ('_cidpress', '_cidrelease', '_cidmotion'):
+        for name in ('_cidpress', '_cidrelease', '_cidmotion', '_ciddraw'):
             cid = getattr(self, name, None)
             if cid is not None and self.canvas is not None:
                 self.canvas.mpl_disconnect(cid)
@@ -202,6 +218,14 @@ class InteractivePolygon(qtc.QObject):
         """Redraw the canvas (kept for compatibility; the background is taken when a drag starts)."""
         self.canvas.draw_idle()
 
+    def nudge(self, dx: float, dy: float) -> bool:
+        """Move by (dx, dy) data units (the arrow keys), as a drag would."""
+        self.vertices = np.asarray(self.vertices, float) + (dx, dy)
+        self._update_artists()
+        self.canvas.draw_idle()
+        self.updatePoly.emit()
+        return True
+
     @property
     def dragging(self) -> bool:
         """True while the user is dragging this polygon."""
@@ -220,13 +244,16 @@ class InteractivePolygon(qtc.QObject):
             return
         self._press = (self.vertices.copy(), self.rotation, event.xdata, event.ydata)
         InteractivePolygon.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
         self._set_cursor(self._transform, event)
         # the companions (mask outline) are left out of the background too, or their old position
         # would stay painted there until the release
         for a in self._artists() + self._companionArtists():
             a.set_animated(True)
-        self.canvas.draw()
-        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        self.background = None
+        self.canvas.draw()                  # → _on_full_draw: the background, artists on top
+        if self.background is None:         # (no draw_event: a canvas that only paints)
+            self.background = self.canvas.copy_from_bbox(self.axis.bbox)
         self.restoreBackground()
 
     def on_motion(self, event):
@@ -247,6 +274,8 @@ class InteractivePolygon(qtc.QObject):
         elif self._transform == 'rotate':
             c = verts0.mean(axis=0)
             angle = turn(c, (xpress, ypress), now)
+            if shift_held(event):                       # Shift: 45° steps
+                angle = snap_angle(rotation0 + angle) - rotation0
             self.vertices = c + (verts0 - c) @ rotation_matrix(angle).T
             self.rotation = rotation0 + angle
             self._set_cursor('rotate', event)          # follows the corner round

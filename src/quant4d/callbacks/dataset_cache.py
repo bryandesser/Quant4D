@@ -9,7 +9,7 @@ from __future__ import annotations
 import numpy as np
 
 from . import compute
-from .layout import dfrn_shape, real_shape
+from .layout import diffraction_shape, real_shape
 
 __all__ = ["totalIntensity", "fullPacbed"]
 
@@ -25,4 +25,4 @@ def fullPacbed(self) -> np.ndarray:
     """Sum of all frames ignoring NaN/Inf, as a float64 ``(NPxY, NPxX)`` pattern (for beam finding)."""
     img = compute.cached("full_pacbed", self.Data, None,
                          lambda: compute.frame_sum(self.Data, self.D.GPU))
-    return np.asarray(img, dtype=np.float64).reshape(dfrn_shape(self.D))
+    return np.asarray(img, dtype=np.float64).reshape(diffraction_shape(self.D))

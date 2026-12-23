@@ -25,10 +25,43 @@ def placeBesideMain(self, window) -> None:
     window.move(x, main.top())
 
 
+def placeMainAndSettings(self) -> None:
+    """The Default layout's first step (feedback 2026-12-22): the main window at the top-left of
+    the monitor it is on, the Settings window beside it with the tops aligned."""
+    screen = self.screen() if self.screen() is not None else qtw.QApplication.primaryScreen()
+    if screen is None:
+        return
+    avail = screen.availableGeometry()
+    self.move(avail.left(), avail.top())               # move() places the frame: title bar on screen
+    placeBesideMain(self, self.SettingsWindow)
+
+
+def keepOnScreen(self, window) -> None:
+    """Put *window* on the main window's screen, whole: shorter or narrower if it is larger than the
+    screen, and moved so its title bar is never above the top (where it cannot be dragged back).
+    A window not yet on that screen opens centred on it (the Import window on the main window's
+    display, not the primary one)."""
+    screen = self.screen() if self.screen() is not None else qtw.QApplication.primaryScreen()
+    if screen is None:
+        return
+    avail = screen.availableGeometry()
+    frame = window.frameGeometry()
+    deco_w = max(0, frame.width() - window.width())
+    deco_h = max(0, frame.height() - window.height())
+    if frame.height() > avail.height() or frame.width() > avail.width():
+        window.resize(min(window.width(), avail.width() - deco_w), min(window.height(), avail.height() - deco_h))
+        frame = window.frameGeometry()
+    if not avail.intersects(frame) or not window.isVisible() and window.screen() is not screen:
+        frame.moveCenter(avail.center())
+    x = min(max(frame.left(), avail.left()), avail.right() - frame.width() + 1)
+    y = min(max(frame.top(), avail.top()), avail.bottom() - frame.height() + 1)
+    window.move(x, y)
+
+
 # stagger order of each space's windows: the primary image at the column's corner, the others
 # offset behind it (title bars and edges showing), the CoM/DPC windows that come up together first
 # The masks are not in it: each opens just below its image (ImageWindow.placeBelowAnchor).
-STAGGER = {"Dfrn": ("Dfrn",),
+STAGGER = {"Diffraction": ("Diffraction",),
            "Real": ("Real", "CoMPhMag", "iCoM", "dCoM", "CoMX", "CoMY", "CoMMag", "CoMPh")}
 
 
@@ -50,12 +83,12 @@ def placeImageWindows(self) -> None:
     pad = int(self.C.decorPad or 0)
     title = int(self.C.titleHeight or 0)
     step = max(title + pad, 24)
-    frame_w = self.Fig.Dfrn.width() + 2 * pad
+    frame_w = self.Fig.Diffraction.width() + 2 * pad
     x0 = sw.frameGeometry().right() + 1
     if x0 + frame_w > avail.right() + 1:          # Settings at the right edge: start from the left
         x0 = avail.left()
     x_real = max(x0, min(x0 + frame_w, avail.right() + 1 - frame_w))
-    for space, column in (("Dfrn", x0), ("Real", x_real)):
+    for space, column in (("Diffraction", x0), ("Real", x_real)):
         ids = [id for id in STAGGER[space] if id in self.Fig and getattr(self.Fig[id], "group", None) is None]
         n = len(ids) - 1
         # stagger right if there is room, else left (back over the screen); down as far as fits
@@ -67,7 +100,7 @@ def placeImageWindows(self) -> None:
             y = max(avail.top(), min(avail.top() + k * step, avail.bottom() + 1 - frame_h))
             # the client area, inside the frame: title bar at the top of the screen
             fig.setGeometry(qtc.QRect(int(x + pad), int(y + title), fig.width(), fig.height()))
-    for id in ("DfrnMask", "RealMask"):            # open masks: below their (now placed) images
+    for id in ("DiffractionMask", "RealMask"):            # open masks: below their (now placed) images
         if id in self.Fig and qtw.QMainWindow.isVisible(self.Fig[id]):
             self.Fig[id].placeBelowAnchor()
 
@@ -92,13 +125,6 @@ def hideProgressBar(self) -> None:
     self.progressBarPanel.setVisible(False)
 
 
-def toggleWindows(self):
-    print(self.sender())
-    match self.sender():
-        case self.Fig.Dfrn:
-            print(999)
-
-
 def modeWindowIds(self) -> list:
     """The image windows that belong to the current detector mode: the Preview window in Import Preview;
     otherwise the diffraction and real-space images and masks, and in CoM/DPC the CoM/DPC images and the
@@ -121,8 +147,10 @@ def showAllWindows(self):
 
 
 def hideAllWindows(self):
+    from .profile_tools import showToolWindows  # noqa: E402
     for ii in self.Fig:
         self.Fig[ii].hide()
+    showToolWindows(self, False)        # line profiles, FFTs and measurements too
     self.actionShow_All_Windows.setChecked(False)
     self.actionHide_All_Windows.setChecked(True)
     self.activateWindow()
@@ -130,6 +158,8 @@ def hideAllWindows(self):
 
 def unHideOpenWindows(self):
     # figure out which windows should be re-shown after a hideAll event
+    from .profile_tools import showToolWindows  # noqa: E402
+    showToolWindows(self, True)
     for action in self.menuDiffraction.actions() + self.menuReal_Space.actions() + self.menuCenter_of_Mass.actions():
         if not action.isSeparator() and action.isChecked():
             action.trigger()
@@ -142,6 +172,8 @@ def on_ShowImportWdw_triggered(self):
         return
 
     self.ShowImportWdw.setChecked(not self.ImportWindow.isVisible())
+    if self.ShowImportWdw.isChecked():
+        keepOnScreen(self, self.ImportWindow)          # on the main window's display
     self.ImportWindow.show(self.ShowImportWdw.isChecked())
 
     if self.ShowImportWdw.isChecked():
@@ -230,21 +262,21 @@ def resizeWindowCallbacks(self):
     if self.blockAllSignals:
         return
 
-    # set the space: `Dfrn` or `Real`; the fields are the display area (the canvas): each window adds
+    # set the space: `Diffraction` or `Real`; the fields are the display area (the canvas): each window adds
     # its own toolbar, status bar and margins (a fixed estimate left black bars beside the image)
     if self.sender() in [
-            self.SettingsWindow.WdwWDfrn,
-            self.SettingsWindow.WdwHDfrn,
-            self.SettingsWindow.WdwSetDfrn,
-            self.SettingsWindow.WdwSetAllDfrn]:
-        space = "Dfrn"
-        width, height = self.SettingsWindow.WdwWDfrn.value(), self.SettingsWindow.WdwHDfrn.value()
+            self.SettingsWindow.WdwWDiffraction,
+            self.SettingsWindow.WdwHDiffraction,
+            self.SettingsWindow.WdwSetDiffraction,
+            self.SettingsWindow.WdwSetAllDiffraction]:
+        space = "Diffraction"
+        width, height = self.SettingsWindow.WdwWDiffraction.value(), self.SettingsWindow.WdwHDiffraction.value()
     else:
         space = "Real"
         width, height = self.SettingsWindow.WdwWReal.value(), self.SettingsWindow.WdwHReal.value()
 
     match self.sender():
-        case self.SettingsWindow.WdwSetDfrn | self.SettingsWindow.WdwSetReal:  # Set size for just one image window
+        case self.SettingsWindow.WdwSetDiffraction | self.SettingsWindow.WdwSetReal:  # Set size for just one image window
             id = self.SettingsWindow.DispImage.currentData()  # Default image window to resize
 
             # If the selected image is not of that space, then resize that space's primary image window instead
@@ -255,7 +287,7 @@ def resizeWindowCallbacks(self):
             with signals_blocked(self.Fig[id]):
                 self.Fig[id].setImageSize(width, height)
 
-        case self.SettingsWindow.WdwSetAllDfrn | self.SettingsWindow.WdwSetAllReal:  # Set all image windows of the given space to the same size
+        case self.SettingsWindow.WdwSetAllDiffraction | self.SettingsWindow.WdwSetAllReal:  # Set all image windows of the given space to the same size
             for fig in self.G.ImgFig:
                 if fig.space == space:
                     with signals_blocked(fig):
@@ -275,7 +307,7 @@ def enableWindows(self, sw=True):
 
     # Other UIs can be enabled in Import Preview Mode
     self.toolBar.setEnabled(sw)
-    self.DfrnDetrTabGroup.setEnabled(sw)
+    self.DiffractionDetrTabGroup.setEnabled(sw)
     self.SettingsWindow.setEnabled(sw)
     self.SaveWindow.setEnabled(sw)
     self.ImportWindow.setEnabled(sw)

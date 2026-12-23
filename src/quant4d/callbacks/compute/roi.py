@@ -10,7 +10,7 @@ from .backend import project_frames, project_frames_on_device
 __all__ = ["roi_pattern", "combine_frames", "COMBINE_MODES"]
 
 #: How the patterns of a real-space region are combined (MATLAB Quant4D's diffraction dropdown).
-COMBINE_MODES = ("sum", "mean", "max", "std", "sqrt", "ln", "log10")
+COMBINE_MODES = ("sum", "mean", "max", "min", "std", "sqrt", "ln", "log10")
 
 _EPS = float(np.finfo(np.float32).eps)
 
@@ -93,6 +93,13 @@ def _max_numpy(data, w, n_pixels):
     return out
 
 
+def _min_numpy(data, w, n_pixels):
+    out = np.full(n_pixels, np.inf)
+    for block in _selected_blocks(data, w):
+        np.minimum(out, block.min(axis=0), out=out)
+    return out
+
+
 def _std_numpy(data, w, n_pixels):
     """Two passes (mean, then squared deviations from it): accurate in float32 blocks, with
     float64 accumulators, and without a float64 copy of the data."""
@@ -129,11 +136,11 @@ def _max_std_on_device(data, w, mode, device) -> Any:
         step = max(1, backend._frames_per_chunk(data.shape[1], 4))
         as_float = backend._resident.as_float          # (integer data are held as integers on the device)
         blocks = ((k, as_float(t.index_select(0, sel[k:k + step])) * ww[k:k + step, None]) for k in range(0, n, step))
-        if mode == "max":
+        if mode in ("max", "min"):
             out: Any = None
             for _, b in blocks:
-                m = b.amax(dim=0)
-                out = m if out is None else torch.maximum(out, m)
+                m = b.amax(dim=0) if mode == "max" else b.amin(dim=0)
+                out = m if out is None else (torch.maximum(out, m) if mode == "max" else torch.minimum(out, m))
             return out.double().cpu().numpy()
         if n < 2:
             return np.zeros(data.shape[1])
@@ -158,8 +165,8 @@ def combine_frames(data: np.ndarray, weights: np.ndarray, mode: str = "sum", dev
     * ``sum`` — ``weights @ data``;  ``mean`` — that divided by ``weights.sum()``;
     * ``sqrt``, ``ln``, ``log10`` — of the sum (``sqrt`` of negatives is 0; the logarithms are
       of the magnitude and clipped at 0, as MATLAB's ``clip(real(log(x)), 0, Inf)``);
-    * ``max``, ``std`` — per pixel over the selected frames, each weighted (``std`` with N-1,
-      0 for a single frame).  MATLAB multiplies the whole dataset by the mask, so frames outside
+    * ``max``, ``min``, ``std`` — per pixel over the selected frames, each weighted
+      (``std`` with N-1, 0 for a single frame).  MATLAB multiplies the whole dataset by the mask, so frames outside
       the region count as zeros there; here only the region's frames are used.
 
     Returns an array of shape ``(n_pixels,)``.
@@ -173,12 +180,12 @@ def combine_frames(data: np.ndarray, weights: np.ndarray, mode: str = "sum", dev
     if not np.any(w):
         return np.zeros(n_pixels)
 
-    if mode in ("max", "std"):
+    if mode in ("max", "min", "std"):
         # per pixel over the selected frames: on the device holding the dataset if there is one
         out = _max_std_on_device(data, w, mode, device)
         if out is not None:
             return np.asarray(out, dtype=float)
-        return _max_numpy(data, w, n_pixels) if mode == "max" else _std_numpy(data, w, n_pixels)
+        return dict(max=_max_numpy, min=_min_numpy, std=_std_numpy)[mode](data, w, n_pixels)
 
     total = np.asarray(_weighted_sum(data, w, device), dtype=float)
     if mode == "mean":

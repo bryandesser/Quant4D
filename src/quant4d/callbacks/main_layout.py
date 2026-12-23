@@ -113,7 +113,7 @@ class _PageWatcher(qtc.QObject):
     def eventFilter(self, a0, a1):
         if a1 is not None and a1.type() in (qtc.QEvent.Type.Show, qtc.QEvent.Type.Hide):
             try:
-                self.win.EmptyState.setVisible(not self.win.DfrnDetrTabGroup.isVisibleTo(self.win))
+                self.win.EmptyState.setVisible(not self.win.DiffractionDetrTabGroup.isVisibleTo(self.win))
                 _shareHeight(self.win)
             except RuntimeError:            # the window is being destroyed (its pages hide as it goes)
                 pass
@@ -140,10 +140,10 @@ def finishLayout(self) -> None:
     accessibleNames(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # after every tooltip and icon
     # empty state and Tab order follow the mode pages
     self._pageWatcher = _PageWatcher(self)
-    self.DfrnDetrTabGroup.installEventFilter(self._pageWatcher)
-    self.EmptyState.setVisible(not self.DfrnDetrTabGroup.isVisibleTo(self))
+    self.DiffractionDetrTabGroup.installEventFilter(self._pageWatcher)
+    self.EmptyState.setVisible(not self.DiffractionDetrTabGroup.isVisibleTo(self))
     _shareHeight(self)
-    self.DfrnDetrTabGroup.currentChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
+    self.DiffractionDetrTabGroup.currentChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
     self.DetrMode.currentIndexChanged.connect(lambda *_: qtc.QTimer.singleShot(0, lambda: visualTabOrder(self)))
     from .detector import syncModeControls  # noqa: E402
     syncModeControls(self)          # the app opens in Import Preview: no mode change set these
@@ -277,8 +277,8 @@ def visualOrder(widgets: list, row_tolerance: int = 10) -> list:
 
 def visualTabOrder(self) -> None:
     """Tab moves through the current mode page, then the real-space controls, in reading order."""
-    page = self.DfrnDetrTabGroup.currentWidget()
-    if page is None or not self.DfrnDetrTabGroup.isVisibleTo(self):
+    page = self.DiffractionDetrTabGroup.currentWidget()
+    if page is None or not self.DiffractionDetrTabGroup.isVisibleTo(self):
         return
     stops = visualOrder(_tabStops(page, self) + _tabStops(self.RealSpacePanel, self))
     for a, b in zip(stops, stops[1:]):
@@ -309,7 +309,7 @@ def _settingsLayout(self) -> None:
     # dataset options: File > Dataset Operations (the Misc tab's buttons stay as the controls the callbacks know)
     menu = qtw.QMenu("Dataset Operations", self)
     menu.setObjectName("menuDataset")
-    for name, text in (("SwapByteOrder", "Swap Byte Order"), ("SwapDfrnXY", "Swap Diffraction X/Y"),
+    for name, text in (("SwapByteOrder", "Swap Byte Order"), ("SwapDiffractionXY", "Swap Diffraction X/Y"),
                        ("SwapRealXY", "Swap Real-space X/Y")):
         act = qtw.QAction(text, self)
         menu.addAction(act)
@@ -337,10 +337,10 @@ def _settingsLayout(self) -> None:
 
     # window size: Diffraction / Real-space switch over the two pages
     stack = sw.WindowResizeTabGroup
-    sw.WindowResizeDfrnButton.clicked.connect(lambda *_: stack.setCurrentWidget(sw.DfrnWindowTab))
+    sw.WindowResizeDiffractionButton.clicked.connect(lambda *_: stack.setCurrentWidget(sw.DiffractionWindowTab))
     sw.WindowResizeRealButton.clicked.connect(lambda *_: stack.setCurrentWidget(sw.RealWindowTab))
-    stack.currentChanged.connect(lambda *_: (stack.currentWidget() is sw.DfrnWindowTab
-                                             and sw.WindowResizeDfrnButton.setChecked(True))
+    stack.currentChanged.connect(lambda *_: (stack.currentWidget() is sw.DiffractionWindowTab
+                                             and sw.WindowResizeDiffractionButton.setChecked(True))
                                  or (stack.currentWidget() is sw.RealWindowTab
                                      and sw.WindowResizeRealButton.setChecked(True)))
 
@@ -421,7 +421,10 @@ def _customSplitter(self) -> None:
     split.addWidget(pane)
     split.setStretchFactor(0, 1)                    # a taller window gives the list more rows
     split.setStretchFactor(1, 0)
-    split.setToolTip("Drag to share the height between the mask list and the mask details")
+    # on the handle only: a splitter's tooltip is shown over every child without one of its own
+    handle = split.handle(1)
+    assert handle is not None
+    handle.setToolTip("Drag to share the height between the mask list and the mask details")
     body.insertWidget(at, split, 1)
     self.CDSplitter = split
     split.installEventFilter(_SplitInit(self))
@@ -515,7 +518,7 @@ def mainWidth(self) -> int:
     grid = self.Quant4D_FigGrid
     m_grid, m_central = grid.contentsMargins(), central.layout().contentsMargins()
     extra = m_grid.left() + m_grid.right() + m_central.left() + m_central.right()
-    rows = [self.DfrnDetrTabGroup.minimumSizeHint().width(),
+    rows = [self.DiffractionDetrTabGroup.minimumSizeHint().width(),
             self.RealSpacePanelGrid.parentWidget().minimumSizeHint().width()]
     shown = self.DetrModeAction.isVisible()             # the selector is hidden until a dataset is loaded:
     self.DetrModeAction.setVisible(True)                # the toolbar must still have room for it
@@ -531,7 +534,7 @@ def _compactSettings(self) -> None:
     from ..gui import sizing
     sw = self.SettingsWindow
     sizing.equalMinimumWidth(sw.ShowImageWindowsBox.findChildren(qtw.QPushButton))
-    segments = (sw.WindowResizeDfrnButton, sw.WindowResizeRealButton)
+    segments = (sw.WindowResizeDiffractionButton, sw.WindowResizeRealButton)
     sizing.equalMinimumWidth(segments)
     # bandpass limits: the number and its arrows, not the widest possible text
     for spin in (sw.BandpassFilterLow, sw.BandpassFilterHigh):
@@ -666,7 +669,7 @@ def _naturalHeight(page: qtw.QWidget) -> int:
 
 
 def _fixPageHeight(self) -> None:
-    stack = self.DfrnDetrTabGroup
+    stack = self.DiffractionDetrTabGroup
     for k in range(stack.count()):                  # sections carry their own title margins
         lay = stack.widget(k).layout()
         if lay is not None:
@@ -686,7 +689,7 @@ def _shareHeight(self) -> None:
     """Spare height goes to the empty state before a dataset is loaded and to the mode pages after."""
     central = self.centralWidget().layout()
     if isinstance(central, qtw.QBoxLayout):
-        central.setStretchFactor(self.Quant4D_FigGrid, 1 if self.DfrnDetrTabGroup.isVisibleTo(self) else 0)
+        central.setStretchFactor(self.Quant4D_FigGrid, 1 if self.DiffractionDetrTabGroup.isVisibleTo(self) else 0)
 
 
 def matchSettingsHeight(self) -> None:
@@ -700,7 +703,7 @@ def fitWindowHeight(self) -> None:
     """After the first import, the main window as tall as the Settings window beside it (or its contents'
     compact height, if taller); later imports only grow it if needed, so a height the user chose is
     kept.  The width is kept."""
-    stack = self.DfrnDetrTabGroup
+    stack = self.DiffractionDetrTabGroup
     stack.setMaximumHeight(stack.minimumHeight())     # the compact height: pages at their minimum
     self.centralWidget().layout().activate()
     hint = self.sizeHint().height()

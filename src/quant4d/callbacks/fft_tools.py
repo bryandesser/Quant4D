@@ -44,6 +44,49 @@ _TEXT = "#d0d0d0"
 _MODES = (("Modulus", "mod"), ("Phase (colour)", "phase"))
 
 
+def _inverse(units: str) -> str:
+    """The units of 1/x for x in *units*: ``nm`` → ``1/nm``, ``1/Å`` → ``Å``."""
+    return units[2:] if units.startswith("1/") else f"1/{units}"
+
+
+def fftScale(app, id) -> tuple[float, "str | None"]:
+    """``(pixel size, units)`` of window *id*'s image for its FFT, units None when not calibrated:
+    a real-space image in the scan step's units; a diffraction pattern in mrad, or in 1/Å when the
+    diffraction scale is shown so (Settings > Windows > Diffraction) and the voltage is known."""
+    fig = app.Fig[id]
+    if fig.space == "Real":
+        size, units = axisScale(app, id)
+        return (size, units) if units != "px" else (1.0, None)
+    d, mrad = app.D, float(app.mradPx.value())
+    calibrated = d is not None and mrad > 0 and (bool(app.P.TransBeamInit)
+                                                 or (d.Calib is not None and d.Calib.q_units == "mrad"))
+    if not calibrated:
+        return 1.0, None
+    if app.SettingsWindow.DfScaleUnits.currentData() == "invA":
+        from .alignment import _invA_per_mrad
+        f = _invA_per_mrad(app)
+        if f:
+            return mrad * f, "1/Å"
+    return mrad, "mrad"
+
+
+def openCalibration(app, space: str) -> None:
+    """Where the calibration of *space* is set: the scan step (real space), or the diffraction scale
+    (Settings > Windows > Diffraction)."""
+    if space == "Real":
+        from .realspace_roi_edit import openScanStep
+        openScanStep(app)
+        return
+    sw = app.SettingsWindow
+    sw.show()
+    sw.raise_()
+    sw.activateWindow()
+    sw.SettingsTabGroup.setCurrentWidget(sw.WindowsTab)
+    if not sw.WindowResizeDiffractionButton.isChecked():
+        sw.WindowResizeDiffractionButton.click()
+    sw.DfScaleUnits.setFocus()
+
+
 class FFTWindow(qtw.QWidget):
     """The FFT picture with its controls."""
     closed = qtc.pyqtSignal()
@@ -52,6 +95,8 @@ class FFTWindow(qtw.QWidget):
 
     def __init__(self, title: str, can_calibrate: bool):
         super().__init__(None, qtc.Qt.WindowType.Window)
+        from .shortcuts import closeOnCtrlW, toolKeys
+        closeOnCtrlW(self)
         self.setWindowTitle(title)
         self.resize(560, 620)
         layout = qtw.QVBoxLayout(self)
@@ -67,24 +112,37 @@ class FFTWindow(qtw.QWidget):
         self.image = self.ax.imshow(np.zeros((2, 2)), cmap="gray", vmin=0, vmax=1, interpolation="nearest")
         (self.marker,) = self.ax.plot([], [], "+", color="#ffd400", ms=12, mew=1.5)
         self.canvas = FigureCanvas(self.fig)
+        self.canvas.setToolTip("Wheel: zoom.  Drag: pan.  Double-click or Home: whole FFT.")
         layout.addWidget(self.canvas, 1)
+        from .plot_zoom import PlotZoom
+        self.zoom = PlotZoom(self.ax, self.canvas)
+        # the plot takes the focus (at first, and when clicked), so Home and Delete are not a box's
+        self.canvas.setFocusPolicy(qtc.Qt.FocusPolicy.StrongFocus)
+        self.setFocusProxy(self.canvas)
+        toolKeys(self, self.zoom.reset)
 
         row = qtw.QHBoxLayout()
         self.modeBox = qtw.QComboBox()
         for text, key in _MODES:
             self.modeBox.addItem(text, key)
         self.logBox = qtw.QCheckBox("Log")
-        self.logBox.setChecked(True)
+        self.logBox.setChecked(False)               # linear first (feedback 2026-12-22)
         self.windowBox = qtw.QCheckBox("Window")
         self.windowBox.setChecked(True)
         self.windowBox.setToolTip("Apply a Hann window before the FFT (removes the streaks from the region's edges)")
         self.meanBox = qtw.QCheckBox("Subtract mean")
-        self.meanBox.setChecked(True)
+        self.meanBox.setChecked(False)              # the mean kept (feedback 2026-12-22)
+        self.meanBox.setToolTip("Remove the region's mean first (no bright centre pixel)")
         self.unitsBox = qtw.QCheckBox("Calibrated")
         self.unitsBox.setChecked(True)
+        self.unitsBox.setToolTip("Frequencies in the image's calibrated units (off: cycles per pixel)")
         self.unitsBox.setEnabled(can_calibrate)
-        self.unitsBox.setVisible(can_calibrate)
-        for w in (self.modeBox, self.logBox, self.windowBox, self.meanBox, self.unitsBox):
+        # not calibrated: a link to where the calibration is set
+        self.calibLink = qtw.QLabel("")
+        self.calibLink.setTextFormat(qtc.Qt.TextFormat.RichText)
+        self.calibLink.setTextInteractionFlags(qtc.Qt.TextInteractionFlag.LinksAccessibleByMouse)
+        self.calibLink.setVisible(not can_calibrate)
+        for w in (self.modeBox, self.logBox, self.windowBox, self.meanBox, self.unitsBox, self.calibLink):
             row.addWidget(w)
         row.addStretch(1)
         layout.addLayout(row)
@@ -167,8 +225,8 @@ class FFTTool(qtc.QObject):
                                          rotation=rotation)
         self.rect.patch.set_linestyle("--")
         self.rect.connect()
-        _, units = axisScale(app, id)
-        self.window = FFTWindow(f"FFT - {self.fig.name}", can_calibrate=self.fig.space == "Real" and units != "px")
+        self.window = FFTWindow(f"FFT - {self.fig.name}", can_calibrate=fftScale(app, id)[1] is not None)
+        self.window.calibLink.linkActivated.connect(lambda *_: openCalibration(app, self.fig.space))
         self.rect.updateRect.connect(self.schedule)
         self.window.changed.connect(self.render)
         self.window.recompute.connect(self.refresh)
@@ -217,10 +275,18 @@ class FFTTool(qtc.QObject):
         self.render()
 
     def _pixelSize(self) -> tuple[float, str, str]:
-        """``(pixel size, frequency units, spacing units)`` for the axes."""
-        size, units = axisScale(self.app, self.id)
-        if self.fig.space == "Real" and units != "px" and self.window.unitsBox.isChecked():
-            return size, f"1/{units}", units
+        """``(pixel size, frequency units, spacing units)`` for the axes; the Calibrated box and the
+        calibration link follow whether the image is calibrated now."""
+        size, units = fftScale(self.app, self.id)
+        w = self.window
+        calibrated = units is not None
+        w.unitsBox.setEnabled(calibrated)
+        if not calibrated:
+            what = "scan step" if self.fig.space == "Real" else "diffraction calibration"
+            w.calibLink.setText(f'Not calibrated: <a href="#">set the {what}</a>')
+        w.calibLink.setVisible(not calibrated)
+        if calibrated and w.unitsBox.isChecked():
+            return size, _inverse(units), units
         return 1.0, "cycles/px", "px"
 
     def render(self, *_) -> None:
@@ -242,8 +308,7 @@ class FFTTool(qtc.QObject):
         im.set_cmap("gray")
         im.set_clim(0, 1)
         im.set_extent((kx[0] - dkx / 2, kx[-1] + dkx / 2, ky[-1] + dky / 2, ky[0] - dky / 2))
-        w.ax.set_xlim(kx[0] - dkx / 2, kx[-1] + dkx / 2)
-        w.ax.set_ylim(ky[-1] + dky / 2, ky[0] - dky / 2)
+        w.zoom.setFull((kx[0] - dkx / 2, kx[-1] + dkx / 2), (ky[-1] + dky / 2, ky[0] - dky / 2))
         w.ax.set_aspect("equal", adjustable="box")          # the frequency axes to the same scale
         w.ax.set_xlabel(f"kx ({self.kunits})")
         w.ax.set_ylabel(f"ky ({self.kunits})")

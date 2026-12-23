@@ -48,12 +48,12 @@ def _save(sw, qapp, ids, tif=False, png=False, annot=False):
 class TestSaveImages:
     def test_tiff_is_raw_float32(self, loaded_app, qapp, save_window, tmp_path):
         set_mode(loaded_app, qapp, "AnnMod")
-        _save(save_window, qapp, ["Real", "Dfrn"], tif=True)
+        _save(save_window, qapp, ["Real", "Diffraction"], tif=True)
         real = np.array(Image.open(tmp_path / "t_Real.tif"))
-        dfrn = np.array(Image.open(tmp_path / "t_Dfrn.tif"))
+        diffraction = np.array(Image.open(tmp_path / "t_Diffraction.tif"))
         assert real.dtype == np.float32 and real.shape == (SCAN_Y, SCAN_X)
         assert np.allclose(real, loaded_app.Fig.Real.Image)
-        assert dfrn.shape == (DET_Y, DET_X) and np.allclose(dfrn, loaded_app.Fig.Dfrn.Image)
+        assert diffraction.shape == (DET_Y, DET_X) and np.allclose(diffraction, loaded_app.Fig.Diffraction.Image)
 
     def test_png_as_displayed(self, loaded_app, qapp, save_window, tmp_path):
         set_mode(loaded_app, qapp, "AnnMod")
@@ -64,8 +64,8 @@ class TestSaveImages:
         assert np.array_equal(png, rgb_as_displayed(loaded_app.ImageAx.Real))
 
     def test_annotated_png_is_the_figure(self, loaded_app, qapp, save_window, tmp_path):
-        _save(save_window, qapp, ["Dfrn"], png=True, annot=True)
-        png = np.array(Image.open(tmp_path / "t_Dfrn.png"))
+        _save(save_window, qapp, ["Diffraction"], png=True, annot=True)
+        png = np.array(Image.open(tmp_path / "t_Diffraction.png"))
         assert png.shape[0] > DET_Y and png.shape[2] in (3, 4)
 
     def test_detector_angles_in_name(self, loaded_app, qapp, save_window, tmp_path):
@@ -171,7 +171,7 @@ class TestExportEmd:
         h5py = pytest.importorskip("h5py")
         from quant4d.callbacks.io.emd import is_emd, read_emd_info
         app = annular
-        path, _ = self._export(save_window, qapp, tmp_path, ["Real", "Dfrn"])
+        path, _ = self._export(save_window, qapp, tmp_path, ["Real", "Diffraction"])
         assert is_emd(path)
         info = read_emd_info(path)
         assert info.shape == (SCAN_Y, SCAN_X, DET_Y, DET_X)
@@ -179,21 +179,21 @@ class TestExportEmd:
         assert np.allclose(cal.beam_xy, app.B0)
         assert (cal.q_pixel_size, cal.q_units) == (pytest.approx(app.mradPx.value()), "mrad")
         assert cal.probe_semiangle_mrad == pytest.approx(app.Alpha.value())
-        assert sorted(info.images) == ["/quant4d_root/datacube/Dfrn", "/quant4d_root/datacube/Real"]
+        assert sorted(info.images) == ["/quant4d_root/datacube/Diffraction", "/quant4d_root/datacube/Real"]
         with h5py.File(path) as f:
             dc = f["quant4d_root/datacube"]
             assert np.array_equal(dc["data"][()], np.asarray(app.Data).reshape(SCAN_Y, SCAN_X, DET_Y, DET_X))
             assert np.allclose(dc["Real/data"][()], app.Fig.Real.Image)
-            assert np.allclose(dc["Dfrn/data"][()], app.Fig.Dfrn.Image)
+            assert np.allclose(dc["Diffraction/data"][()], app.Fig.Diffraction.Image)
             assert dc["Real"].attrs["python_class"] == "VirtualImage"
-            assert dc["Dfrn"].attrs["python_class"] == "DiffractionSlice"
+            assert dc["Diffraction"].attrs["python_class"] == "DiffractionSlice"
             meta = f["quant4d_root/metadatabundle/quant4d"]
             assert np.allclose(meta["beam_center_xy"][()], app.B0)
 
     def test_binned_calibration(self, annular, qapp, save_window, tmp_path):
         from quant4d.callbacks.io.emd import read_emd_info
         app = annular
-        path, _ = self._export(save_window, qapp, tmp_path, ["Dfrn"], binning=2)
+        path, _ = self._export(save_window, qapp, tmp_path, ["Diffraction"], binning=2)
         info = read_emd_info(path)
         assert info.shape == (SCAN_Y, SCAN_X, DET_Y // 2, DET_X // 2)
         assert info.calibration.q_pixel_size == pytest.approx(2 * app.mradPx.value())
@@ -213,13 +213,13 @@ class TestExportEmd:
         h5py = pytest.importorskip("h5py")
         save_window.ExpNormMasks.setChecked(normalise)
         try:
-            path, notes = self._export(save_window, qapp, tmp_path, ["DfrnMask"], binning=2)
+            path, notes = self._export(save_window, qapp, tmp_path, ["DiffractionMask"], binning=2)
         finally:
             save_window.ExpNormMasks.setChecked(False)
         assert ("normalised, 0 to 1" if normalise else "raw sums, 0 to 4") in notes
         with h5py.File(path) as f:
-            mask = f["quant4d_root/datacube/DfrnMask/data"][()]
-        expected = annular.Fig.DfrnMask.Image.reshape(DET_Y // 2, 2, DET_X // 2, 2).sum(axis=(1, 3))
+            mask = f["quant4d_root/datacube/DiffractionMask/data"][()]
+        expected = annular.Fig.DiffractionMask.Image.reshape(DET_Y // 2, 2, DET_X // 2, 2).sum(axis=(1, 3))
         assert np.allclose(mask, expected / (4.0 if normalise else 1.0))
         assert mask.max() == pytest.approx(top)
 

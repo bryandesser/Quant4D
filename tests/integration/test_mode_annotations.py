@@ -46,7 +46,7 @@ def test_only_the_modes_own_annotations(loaded_app, qapp, path):
             if not w.VrApMirror.isChecked():
                 w.VrApMirror.click()
             qapp.processEvents()
-        clones = [ln for ln in w.Fig.Dfrn.ax.lines if getattr(ln, "_vrAp_clone", False)]
+        clones = [ln for ln in w.Fig.Diffraction.ax.lines if getattr(ln, "_vrAp_clone", False)]
         assert mode == "VrApMod" or not clones, f"{mode}: virtual-aperture copies left on the pattern"
         stray = _present(w) - OWN[mode]
         assert not stray, f"{mode}: annotations of other modes on the pattern: {sorted(stray)}"

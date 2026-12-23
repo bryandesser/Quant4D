@@ -16,7 +16,7 @@ pytestmark = pytest.mark.ui
 
 
 def _mouse(win, name, x, y):
-    ax, canvas = win.Fig.Dfrn.ax, win.Fig.Dfrn.canvas
+    ax, canvas = win.Fig.Diffraction.ax, win.Fig.Diffraction.canvas
     px, py = ax.transData.transform((x, y))
     MouseEvent(name, canvas, px, py, button=1)._process()
 
@@ -28,7 +28,7 @@ def test_dragging_the_outer_ring_keeps_the_inner_one(loaded_app, qapp, mode):
     win.AnnRi.setValue((3, 8))
     qapp.processEvents()
     adf = win.A.adf
-    win.Fig.Dfrn.canvas.draw()
+    win.Fig.Diffraction.canvas.draw()
     for _ in range(3):                                        # several drags in a row
         x, y = adf.point.get_offsets()[-1]
         _mouse(win, "button_press_event", x, y)
@@ -76,7 +76,7 @@ def test_handle_created_at_the_centre_comes_back_out_to_the_right(loaded_app, qa
     not at NaN or in a direction made of rounding noise."""
     from quant4d.annotationsClasses.interactiveAnnulus import InteractiveAnnulus
     win = loaded_app
-    ax = win.Fig.Dfrn.ax
+    ax = win.Fig.Diffraction.ax
     centre = np.array([14.7, 6.88])
     ann = InteractiveAnnulus(ax, centre, 0.0, 6.0, color="c")
     try:

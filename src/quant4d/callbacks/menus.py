@@ -62,7 +62,7 @@ def connectMenus(self) -> None:
     # diffraction window forward, and Ctrl+2 must still work from there); debug actions excepted
     for action in self.findChildren(qtw.QAction):
         if not action.shortcut().isEmpty() and "debug" not in action.iconText().lower() \
-                and action.objectName() not in ("enableAllUIs", "breakpoint"):
+                and action.objectName() != "enableAllUIs":
             action.setShortcutContext(qtc.Qt.ShortcutContext.ApplicationShortcut)
 
     # icons beside controls: information only (MATLAB shows these as tooltips)

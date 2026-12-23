@@ -356,7 +356,7 @@
        <item row="0" column="6">
         <widget class="QPushButton" name="DispLock">
          <property name="toolTip">
-          <string>Lock the selection: keep this image selected when the detector mode changes</string>
+          <string>Lock image selection: keep image statistics and histogram tied to this image regardless of window selection</string>
          </property>
          <property name="maximumSize">
           <size>
@@ -531,7 +531,7 @@
          </property>
          <layout class="QGridLayout" name="ShowImageWindowsGrid" columnstretch="1,1,1,1">
           <item row="0" column="0" colspan="2">
-           <widget class="QLabel" name="ShowWdwDfrnLabel">
+           <widget class="QLabel" name="ShowWdwDiffractionLabel">
             <property name="role" stdset="0">
              <string>subheading</string>
             </property>
@@ -551,9 +551,9 @@
            </widget>
           </item>
           <item row="1" column="0">
-           <widget class="QPushButton" name="ShowDfrnWdw">
+           <widget class="QPushButton" name="ShowDiffractionWdw">
             <property name="accessibleName">
-             <string>Dfrn</string>
+             <string>Diffraction</string>
             </property>
             <property name="text">
              <string>Pattern</string>
@@ -570,9 +570,9 @@
            </widget>
           </item>
           <item row="1" column="1">
-           <widget class="QPushButton" name="ShowDfrnMaskWdw_2">
+           <widget class="QPushButton" name="ShowDiffractionMaskWdw_2">
             <property name="accessibleName">
-             <string>DfrnMask</string>
+             <string>DiffractionMask</string>
             </property>
             <property name="text">
              <string>Mask</string>
@@ -970,7 +970,7 @@
           <item>
            <layout class="QHBoxLayout" name="WindowResizeSwitchHGrid">
             <item>
-             <widget class="QPushButton" name="WindowResizeDfrnButton">
+             <widget class="QPushButton" name="WindowResizeDiffractionButton">
               <property name="text">
                <string>Diffraction</string>
               </property>
@@ -1021,10 +1021,10 @@
           </item>
           <item>
            <widget class="QStackedWidget" name="WindowResizeTabGroup">
-            <widget class="QWidget" name="DfrnWindowTab">
-             <layout class="QGridLayout" name="DfrnWindowGrid" columnstretch="1,1,1,1,1,1">
+            <widget class="QWidget" name="DiffractionWindowTab">
+             <layout class="QGridLayout" name="DiffractionWindowGrid" columnstretch="1,1,1,1,1,1">
               <item row="0" column="0">
-               <widget class="QToolButton" name="ShowDfrnAxes">
+               <widget class="QToolButton" name="ShowDiffractionAxes">
                 <property name="text">
                  <string>...</string>
                 </property>
@@ -1037,7 +1037,7 @@
                </widget>
               </item>
               <item row="0" column="1">
-               <widget class="QToolButton" name="RvsXDfrn">
+               <widget class="QToolButton" name="RvsXDiffraction">
                 <property name="text">
                  <string>...</string>
                 </property>
@@ -1047,7 +1047,7 @@
                </widget>
               </item>
               <item row="0" column="2">
-               <widget class="QToolButton" name="RvsYDfrn">
+               <widget class="QToolButton" name="RvsYDiffraction">
                 <property name="text">
                  <string>...</string>
                 </property>
@@ -1060,7 +1060,7 @@
                </widget>
               </item>
               <item row="0" column="3" colspan="3">
-               <widget class="QComboBox" name="RotDfrn">
+               <widget class="QComboBox" name="RotDiffraction">
                 <item>
                  <property name="text">
                   <string>0 °</string>
@@ -1089,7 +1089,7 @@
                  <number>0</number>
                 </property>
                 <item>
-                 <widget class="QLabel" name="WdwWDfrnLabel">
+                 <widget class="QLabel" name="WdwWDiffractionLabel">
                   <property name="maximumSize">
                    <size>
                     <width>20</width>
@@ -1103,12 +1103,12 @@
                    <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                   </property>
                   <property name="buddy">
-                   <cstring>WdwWDfrn</cstring>
+                   <cstring>WdwWDiffraction</cstring>
                   </property>
                  </widget>
                 </item>
                 <item>
-                 <widget class="QSpinBox" name="WdwWDfrn">
+                 <widget class="QSpinBox" name="WdwWDiffraction">
                   <property name="alignment">
                    <set>Qt::AlignCenter</set>
                   </property>
@@ -1130,7 +1130,7 @@
                  </widget>
                 </item>
                 <item>
-                 <widget class="QLabel" name="WdwHDfrnLabel">
+                 <widget class="QLabel" name="WdwHDiffractionLabel">
                   <property name="maximumSize">
                    <size>
                     <width>22</width>
@@ -1144,12 +1144,12 @@
                    <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                   </property>
                   <property name="buddy">
-                   <cstring>WdwHDfrn</cstring>
+                   <cstring>WdwHDiffraction</cstring>
                   </property>
                  </widget>
                 </item>
                 <item>
-                 <widget class="QSpinBox" name="WdwHDfrn">
+                 <widget class="QSpinBox" name="WdwHDiffraction">
                   <property name="alignment">
                    <set>Qt::AlignCenter</set>
                   </property>
@@ -1173,21 +1173,21 @@
                </layout>
               </item>
               <item row="2" column="0" colspan="2">
-               <widget class="QPushButton" name="WdwSetDfrn">
+               <widget class="QPushButton" name="WdwSetDiffraction">
                 <property name="text">
                  <string>Set</string>
                 </property>
                </widget>
               </item>
               <item row="2" column="2" colspan="4">
-               <widget class="QPushButton" name="WdwSetAllDfrn">
+               <widget class="QPushButton" name="WdwSetAllDiffraction">
                 <property name="text">
                  <string>Set all diffraction</string>
                 </property>
                </widget>
               </item>
               <item row="3" column="0" colspan="3">
-               <widget class="QCheckBox" name="ScaleBarDfrn">
+               <widget class="QCheckBox" name="ScaleBarDiffraction">
                 <property name="toolTip">
                  <string>Scale bar on the diffraction windows: mrad once the transmitted beam is set (or a file calibrated it) and the detector coordinates are in mrad, else pixels</string>
                 </property>
@@ -1200,7 +1200,7 @@
                </widget>
               </item>
               <item row="3" column="3" colspan="3">
-               <widget class="QCheckBox" name="GroupDfrn">
+               <widget class="QCheckBox" name="GroupDiffraction">
                 <property name="toolTip">
                  <string>Collect the diffraction images into one window with a tab each (untick to float them again). Drag a tab out of the bar, or double-click it, to float that image on its own; closing it returns it to the tabs.</string>
                 </property>
@@ -1595,7 +1595,7 @@
         </widget>
        </item>
        <item row="5" column="0" colspan="4">
-        <widget class="QPushButton" name="SwapDfrnXY">
+        <widget class="QPushButton" name="SwapDiffractionXY">
          <property name="text">
           <string>Swap Diffraction X/Y</string>
          </property>

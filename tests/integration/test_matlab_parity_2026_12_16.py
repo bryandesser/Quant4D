@@ -47,7 +47,7 @@ def test_f5_updates_the_images_from_every_window(app):
 def test_ctrl_f_arms_the_fft_tool_on_any_image_window(loaded_app):
     from quant4d.callbacks.profile_tools import disarm
     w = loaded_app
-    for id in ("Dfrn", "Real"):
+    for id in ("Diffraction", "Real"):
         fig = w.Fig[id]
         shortcut = fig.fftShortcut
         assert shortcut.key() == qtg.QKeySequence("Ctrl+F")

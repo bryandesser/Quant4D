@@ -65,7 +65,7 @@ class TestSegmentsFollowTheAnnulus:
         np.testing.assert_allclose(_spoke_radii(dpc), [1 * w, 4 * w], atol=1e-9)
 
     def test_segments_drawn_with_the_dragged_ring(self, dpc, qapp, monkeypatch):
-        fig = dpc.Fig.Dfrn
+        fig = dpc.Fig.Diffraction
         outer = dpc.A.adf.point.get_offsets()[-1].copy()
         drawn = []
         saved = fig.ax.draw_artist
@@ -81,7 +81,7 @@ class TestSegmentsFollowTheAnnulus:
         assert not dpc.A.SegDetrL0.get_animated()
 
     def test_segments_drawn_with_the_rotation_handle(self, dpc, qapp, monkeypatch):
-        fig = dpc.Fig.Dfrn
+        fig = dpc.Fig.Diffraction
         handle = dpc.A.SegDetrP0
         tip = handle.point.get_offsets()[0].copy()
         b0 = np.asarray(dpc.B0, float)
@@ -108,12 +108,12 @@ class TestScanDirectionLabels:
         try:
             w.ScanDirUnlock.click()
             qapp.processEvents()
-            n = len(w.Fig.Dfrn.ax.texts)
+            n = len(w.Fig.Diffraction.ax.texts)
             for angle in (10.0, 50.0, 120.0, 300.0):
                 w.ScanDir_NF.setValue(angle)
                 qapp.processEvents()
-            assert len(w.Fig.Dfrn.ax.texts) == n, "a new pair of labels on every change"
-            labels = [t for t in w.Fig.Dfrn.ax.texts if t in (w.A.ScanDirXtext, w.A.ScanDirYtext)]
+            assert len(w.Fig.Diffraction.ax.texts) == n, "a new pair of labels on every change"
+            labels = [t for t in w.Fig.Diffraction.ax.texts if t in (w.A.ScanDirXtext, w.A.ScanDirYtext)]
             assert len(labels) == 2
         finally:
             if w.ScanDirUnlock.isChecked():
@@ -128,7 +128,7 @@ class TestVirtualApertureCopies:
         set_mode(w, qapp, "VrApMod")
         w.VrApSymm.setCurrentIndex(w.VrApSymm.findData(4) if w.VrApSymm.findData(4) != -1 else w.VrApSymm.count() - 1)
         qapp.processEvents()
-        fig = w.Fig.Dfrn
+        fig = w.Fig.Diffraction
         start = np.asarray(w.A.VrAp.center, float)
         drawn = []
         saved = fig.ax.draw_artist
@@ -213,7 +213,7 @@ class TestVirtualApertureLook:
             b0 = np.asarray(w.B0, float)
             assert np.hypot(*(pos - b0)) > 2, "mirror handle hidden on the beam centre"
             # dragging it turns the mirror line
-            fig = w.Fig.Dfrn
+            fig = w.Fig.Diffraction
             target = b0 + np.array([[0, -1], [1, 0]]) @ (pos - b0)
             before = w.VrApMirrRot_NF.value()
             p1 = _press_move(fig, pos, target)
@@ -244,7 +244,7 @@ class TestVirtualApertureControls:
 
     def test_distance_range_reaches_the_farthest_corner(self, polar):
         w = polar
-        ny, nx = w.Fig.Dfrn.Image.shape
+        ny, nx = w.Fig.Diffraction.Image.shape
         b0 = np.asarray(w.B0, float)
         corners = np.array([[0, 0], [nx - 1, 0], [0, ny - 1], [nx - 1, ny - 1]], float)
         assert w.VrApX_NF.maximum() == pytest.approx(np.hypot(*(corners - b0).T).max(), abs=0.01)   # 2 decimals
@@ -264,13 +264,13 @@ class TestVirtualApertureControls:
 
     def test_invert_shows_in_the_diffraction_mask(self, polar, qapp):
         w = polar
-        w.Fig.DfrnMask.show()
-        before = np.asarray(w.Fig.DfrnMask.Image, bool).copy()
+        w.Fig.DiffractionMask.show()
+        before = np.asarray(w.Fig.DiffractionMask.Image, bool).copy()
         w.VrApInvert.click()
         qapp.processEvents()
         try:
-            np.testing.assert_array_equal(np.asarray(w.Fig.DfrnMask.Image, bool), ~before)
-            shown = np.asarray(w.ImageAx.DfrnMask.get_array())
+            np.testing.assert_array_equal(np.asarray(w.Fig.DiffractionMask.Image, bool), ~before)
+            shown = np.asarray(w.ImageAx.DiffractionMask.get_array())
             assert shown.mean() == pytest.approx((~before).mean(), abs=1e-6), "the mask window was not redrawn"
         finally:
             w.VrApInvert.click()

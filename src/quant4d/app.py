@@ -10,9 +10,14 @@ from ._debug import debug_logging
 
 def main(argv: list[str] | None = None):
     """Entry point for the ``quant4d`` console script."""
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["batch"]:                 # quant4d batch SESSION FILE... --out DIR
+        from .callbacks.batch import cli
+        sys.exit(cli(argv[1:]))
     parser = argparse.ArgumentParser(
         prog="quant4d",
-        description="Launch Quant4D for quantitative 4D-STEM data visualisation and analysis.",
+        description="Launch Quant4D for quantitative 4D-STEM data visualisation and analysis. "
+                    "'quant4d batch --help': run a saved analysis over many datasets.",
         allow_abbrev=False,
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")

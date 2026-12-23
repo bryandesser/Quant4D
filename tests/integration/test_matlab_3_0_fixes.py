@@ -84,7 +84,7 @@ def test_set_nans_to_zero_applies_to_the_preview(app, qapp, tmp_path, monkeypatc
 def test_inverted_point_roi_offers_std_over_the_other_frames(loaded_app, qapp):
     w = loaded_app
     set_mode(w, qapp, "AnnMod")
-    combo = w.DfrnCombine
+    combo = w.DiffractionCombine
     std_item = combo.model().item(combo.findData("std"))
     w.RealROIShape.setCurrentIndex(w.RealROIShape.findData("point"))
     qapp.processEvents()
@@ -101,7 +101,7 @@ def test_inverted_point_roi_offers_std_over_the_other_frames(loaded_app, qapp):
         keep = np.ones(SCAN_X * SCAN_Y, bool)
         keep[1 * SCAN_X + 2] = False
         expected = np.asarray(w.Data, float)[keep].std(axis=0, ddof=1).reshape(DET_Y, DET_X)
-        np.testing.assert_allclose(w.Fig.Dfrn.Image, expected, rtol=1e-5, atol=1e-6)
+        np.testing.assert_allclose(w.Fig.Diffraction.Image, expected, rtol=1e-5, atol=1e-6)
         w.RealROIInvert.click()
         qapp.processEvents()
         assert not std_item.isEnabled() and combo.currentData() != "std"

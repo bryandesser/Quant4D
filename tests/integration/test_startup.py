@@ -41,8 +41,8 @@ class TestStartup:
         assert hasattr(app, "SaveWindow")
 
     def test_figure_windows_created(self, app):
-        """Fig.Dfrn, Fig.Real etc. exist on app.Fig."""
-        for attr in ("Dfrn", "Real"):
+        """Fig.Diffraction, Fig.Real etc. exist on app.Fig."""
+        for attr in ("Diffraction", "Real"):
             assert hasattr(app.Fig, attr), f"Fig.{attr} missing"
 
     def test_detector_mode_default(self, app):
@@ -92,9 +92,9 @@ def _menu_titles(win):
 
 def test_debug_menu_is_hidden_without_debug_flag(app):
     assert "Debug" not in _menu_titles(app)
-    # the shortcuts must not stay live (Ctrl+. would open a breakpoint)
-    for action in (app.enableAllUIs, app.breakpoint):
-        assert action.shortcut().isEmpty()
+    # the shortcut must not stay live
+    assert app.enableAllUIs.shortcut().isEmpty()
+    assert not hasattr(app, "breakpoint")
 
 
 def test_debug_menu_is_shown_with_debug_flag(qtbot):
@@ -102,4 +102,4 @@ def test_debug_menu_is_shown_with_debug_flag(qtbot):
     win = MainWindow(debug=True)
     qtbot.addWidget(win)
     assert _menu_titles(win)[-1] == "Debug"
-    assert not win.breakpoint.shortcut().isEmpty()
+    assert not win.enableAllUIs.shortcut().isEmpty()

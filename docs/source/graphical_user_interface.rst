@@ -107,9 +107,15 @@ bottom summarises the loaded dataset (file, scan and pattern size, memory and
 whether it is on the CPU or a GPU) and shows the progress of long
 calculations.  Hover over any control for a short description.
 
-**Menus.**  **File** has Import Data, Swap Dataset, Open with py4DSTEM
+**Menus.**  **File** has Import Data, **Open Recent** (the last ten datasets,
+each reopened with the import settings it was imported with), Swap Dataset, Open with py4DSTEM
 Reader, **Dataset Operations** (Swap Byte Order, Swap Diffraction X/Y and Swap
-Real-space X/Y of the loaded data) and the save commands.  **Settings** has
+Real-space X/Y of the loaded data), the session commands (below) and the save
+commands.  Swapping the diffraction axes of a square detector transposes the
+beam alignment and every mask with them and asks, in Alignment mode, whether
+the transmitted beam is still right: **Yes** goes back to the mode in use with
+its masks transposed, **No** stays in Alignment as after a fresh import.  A
+non-square detector goes straight to Alignment.  **Edit** has Undo and Redo (below).  **Settings** has
 Preferences, **Dataset Info** (the Settings window's Info tab) and **Theme**.
 **Window** shows any image window; **Show All Windows** shows those of the
 current mode (the CoM/DPC images and colour wheel only in CoM and DPC).  The
@@ -117,6 +123,92 @@ window shortcuts are the same in the MATLAB version: Ctrl+1 diffraction pattern,
 Ctrl+2 real-space image (add Shift for the mask), then Ctrl+3 CoM X, Ctrl+4 CoM Y,
 Ctrl+5 iCoM, Ctrl+6 dCoM, Ctrl+7 \|CoM\| φ, Ctrl+8 \|CoM\|, Ctrl+9 CoM φ and Ctrl+0
 the colour wheel.
+
+**Sessions, undo, layouts and batch processing** have their own page:
+:ref:`sessions`.
+
+**Keyboard shortcuts.**  **Help > Keyboard Shortcuts** (Ctrl+/) lists every key, with a search
+box.  On macOS, Cmd takes the place of Ctrl.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 48 30
+
+   * - Keys
+     - Action
+     - Where
+   * - Ctrl+O
+     - Import Data
+     - Any window
+   * - Ctrl+Shift+O
+     - Swap Dataset
+     - Any window
+   * - Ctrl+S / Ctrl+Shift+S
+     - Save Images / Auto Save Images
+     - Any window
+   * - Ctrl+Q
+     - Quit
+     - Any window
+   * - Ctrl+R / F5
+     - Update All Images
+     - Any window
+   * - Ctrl+U / Ctrl+H
+     - Show All Windows / Hide All Windows
+     - Any window
+   * - Ctrl+1 … Ctrl+0
+     - Show an image window (see Menus above); Shift for the masks
+     - Any window
+   * - Ctrl+Home
+     - Window > Layouts > Default
+     - Any window
+   * - F1
+     - Quant4D Help
+     - Any window
+   * - Ctrl+/
+     - Keyboard Shortcuts
+     - Any window
+   * - Ctrl+Z
+     - Undo (detector, calibration and ROI settings)
+     - Any window
+   * - Ctrl+Shift+Z / Ctrl+Y
+     - Redo
+     - Any window
+   * - Ctrl++ / Ctrl+= and Ctrl+-
+     - Zoom in and out (also the mouse wheel)
+     - Image windows
+   * - Home
+     - Reset view
+     - Image windows
+   * - Ctrl+W
+     - Close the window
+     - Image windows
+   * - Ctrl+F
+     - FFT of Region on this image
+     - Image windows
+   * - Ctrl+L
+     - Line Profile on this image
+     - Image windows
+   * - Ctrl+M
+     - Measure on this image
+     - Image windows
+   * - Delete
+     - Delete the selected real-space ROI
+     - Image windows
+   * - \+ / = and - / _
+     - Line profile one pixel wider / narrower
+     - Image windows with a line profile
+   * - Shift+drag
+     - Snap a line-profile end to 45° steps
+     - Image windows with a line profile
+   * - Esc
+     - Cancel drawing a polygon; close Import Data, Export Data and tool windows
+     - Those windows
+   * - Home
+     - Show the whole plot
+     - Line profile and FFT windows
+   * - Delete
+     - Close the window and remove its line or rectangle from the image
+     - Line profile, FFT, Measure and Region Statistics windows
 
 **Theme.**  Settings > Theme > **Match System**, **Light** or **Dark**.
 Match System (the default) follows the operating system's light or dark mode
@@ -383,10 +475,12 @@ a window by hand shows its display area in the fields.
   window to tear it off; closing a torn-off window returns it to the tabs.
   Untick to float every window again where it was.
 - **Cursor readout** (right of the toolbar): the pixel under the cursor and
-  its raw value (``x=12, y=8  1.23e+04``).  The diffraction window's
-  **Pattern** list (sum, mean, max, std, …: how the patterns of the real-space
-  ROI are combined) comes first in its toolbar, so it stays visible at any
-  window width.  For a point ROI (one frame) mean, max and std are greyed out
+  its raw value (``x=12, y=8  1.23e+04``).  The diffraction window has no
+  navigation buttons or readout, only its **Pattern** list (sum, mean, max,
+  min, std, sqrt, ln, log10: how the patterns of the real-space ROI are
+  combined, the per-pixel statistic over the ROI's frames); the mouse wheel and
+  keys zoom and pan it.  For a point ROI (one frame) mean, max, min and std are
+  greyed out
   and sum shows the frame itself; the choice made before comes back with a
   larger ROI.
 
@@ -411,10 +505,15 @@ a window by hand shows its display area in the fields.
 Line profile
 ------------
 
+.. image:: ../_static/line_profile.png
+    :align: center
+    :width: 100%
+    :alt: A line on the real-space image and its intensity profile
+
 The intensity along a line on any image (diffraction pattern, real-space
 image, CoM/DPC images, masks).
 
-1. Right-click the image and choose **Line Profile**; the cursor becomes a
+1. Right-click the image and choose **Line Profile** (or press **Ctrl+L**, Cmd+L on macOS); the cursor becomes a
    cross.
 2. Drag on the image to draw the line (a plain click makes a horizontal line
    of a default length).  The **Line profile** window opens with the profile.
@@ -445,7 +544,7 @@ Controls, as in Digital Micrograph:
   lines giving the line's end points and width; the NumPy file is an N × 2
   array of distance and intensity, in the units on screen).
 - The arrow points in the direction of increasing profile distance. Click the
-  line and press **Delete**, or close the profile window, to remove it. Drawing
+  line and press **Delete**, or press Delete in (or close) the profile window, to remove it. Drawing
   a new line replaces the previous one on that image. The line turns with the image when the
   view is flipped or rotated (Settings > Windows).  The tool is not available
   on the line plot for a one-probe-position-wide real-space image. The arrow
@@ -459,6 +558,11 @@ Controls, as in Digital Micrograph:
 
 FFT of a region
 ---------------
+
+.. image:: ../_static/region_fft.png
+    :align: center
+    :width: 100%
+    :alt: A rectangle on the real-space image and its FFT
 
 The 2-D Fourier transform of a rectangle on any image: the periodicities of a
 real-space image (lattice fringes, moiré) or of a diffraction pattern.
@@ -475,21 +579,25 @@ real-space image (lattice fringes, moiré) or of a diffraction pattern.
 What is shown:
 
 - The FFT is of the image data, not the brightness, contrast and gamma of the
-  display.  The mean is subtracted and a Hann window applied before the
-  transform, so that the zero-frequency spot and the streaks from the region's
-  edges do not hide the rest; the **Subtract mean** and **Window** boxes at the
-  bottom of the window switch either off.
+  display.  A Hann window is applied before the transform, so that the streaks
+  from the region's edges do not hide the rest (untick **Window** to leave it
+  out); tick **Subtract mean** to remove the zero-frequency spot as well.
 - A rotated rectangle is cut out along its own axes, so its FFT is drawn in the
   rectangle's frame.  A region that runs off the image is padded with zeros.
-- **Log** (the default) or linear modulus, or **Phase (colour)**: the hue is the
+- Linear modulus (the default), **Log** modulus, or **Phase (colour)**: the hue is the
   phase and the brightness the modulus.  The shown values are clipped at the
   **Clip %** percentiles (1 % and 99 % by default), which set black and white.
 - **Bin** combines n × n pixels of the FFT (their mean, or the maximum) to
   bring weak spots up; the array saved with **NPY...** is not binned.
 - The axes are in the true aspect: a rectangle that is not square gives
-  frequency pixels that are not square.  They are in cycles per pixel, or for a
-  real-space image with a scale, in 1/nm (untick **Calibrated** for cycles per
-  pixel).  A diffraction-space FFT is always in cycles per pixel.
+  frequency pixels that are not square.  They are in the reciprocal of the
+  image's calibration: 1/nm (or the scan step's other unit) for a real-space
+  image; 1/mrad for a diffraction pattern, or Å when the diffraction scale is
+  shown in 1/Å.  Untick **Calibrated** for cycles per pixel.  An image without
+  a calibration is in cycles per pixel, and the window links to where the
+  calibration is set (the scan step, or the diffraction scale).
+- The wheel zooms, a drag pans and a double-click or **Home** shows the whole FFT again;
+  the zoom is kept while the region moves.
 - Click in the FFT for the frequency, the spacing ``d = 1/|k|`` and the angle of
   that point (angle from the kx axis, measured towards ky, which points down
   as in the image).
@@ -498,6 +606,39 @@ What is shown:
 - Closing the FFT window removes the rectangle; there is one region per image
   window (drawing another replaces it), alongside a line profile on the same
   image.
+
+.. _measure-tools:
+
+Measure and region statistics
+-----------------------------
+
+.. image:: ../_static/measure.png
+    :align: center
+    :width: 100%
+    :alt: A line on the real-space image and the Measure table
+
+Two more tools in an image's right-click menu.  Each draws its own line or
+rectangle, separate from the real-space ROI, and opens a small window with a
+table; **Copy** puts the table on the clipboard (tab-separated, for a
+spreadsheet), **CSV...** saves it.  Closing the window removes the line or
+rectangle; there is one of each per image window.
+
+**Measure**: drag a line on the image (a click makes a horizontal line of a
+default length).  The window gives the end points, Δx and Δy and the length in
+pixels, and once the image is calibrated the length and Δx, Δy in its units
+(nm, mrad, …), and the direction (degrees from +x towards +y, which points
+down as in the image).  On a diffraction pattern in mrad it also gives the
+lattice spacing ``d = λ/θ`` whose reflection lies that far from the centre
+(λ from the accelerating voltage).  Drag an end to move it; **Shift** snaps the
+line to multiples of 45°.
+
+**Region Statistics**: drag a rectangle (a click makes a default square).  Move,
+resize or rotate it as the FFT region.  The window gives its centre, size and
+rotation, the number of pixels whose centres are inside, the area in
+calibrated units, and the sum, mean, standard deviation (N − 1), median,
+minimum and maximum of the image there (pixels that are not finite are left
+out).  The values follow the rectangle and the image.  They are of the image
+data, not of the display's brightness, contrast and gamma.
 
 Window icons
 ------------

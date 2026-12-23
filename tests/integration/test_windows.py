@@ -60,15 +60,15 @@ class TestDisplayLock:
         set_mode(loaded_app, qapp, "AnnMod")
 
     def test_click_selects_when_unlocked(self, w, qapp):
-        w.Fig.Dfrn.activateFigure.emit("Dfrn")       # a click on the diffraction window
+        w.Fig.Diffraction.activateFigure.emit("Diffraction")       # a click on the diffraction window
         qapp.processEvents()
-        assert w.SettingsWindow.DispImage.currentData() == "Dfrn"
+        assert w.SettingsWindow.DispImage.currentData() == "Diffraction"
 
     def test_locked_ignores_clicks(self, w, qapp):
         sw = w.SettingsWindow
         sw.DispLock.click()
         assert sw.DispLock.isChecked()
-        w.Fig.Dfrn.activateFigure.emit("Dfrn")
+        w.Fig.Diffraction.activateFigure.emit("Diffraction")
         qapp.processEvents()
         assert sw.DispImage.currentData() == "Real"
 
@@ -95,7 +95,7 @@ def test_settings_go_left_when_the_right_is_off_screen(app, qapp, monkeypatch):
 
 
 class TestShowWindowButtons:
-    @pytest.mark.parametrize("button, id", [("ShowRealMaskWdw", "RealMask"), ("ShowDfrnMaskWdw", "DfrnMask")])
+    @pytest.mark.parametrize("button, id", [("ShowRealMaskWdw", "RealMask"), ("ShowDiffractionMaskWdw", "DiffractionMask")])
     def test_main_window_buttons_show_their_window(self, loaded_app, qapp, button, id):
         w = loaded_app
         set_mode(w, qapp, "CoMMod")                  # the colour wheel button is for CoM/DPC
@@ -231,7 +231,7 @@ class TestCloseImportWithoutDataset:
         assert not app.ImportWindow.isVisible()
         assert app.Data is None
         assert app.DetrMode.currentData() == "PrvwMod"
-        assert not app.Fig.Dfrn.isVisible()
+        assert not app.Fig.Diffraction.isVisible()
         assert not app.Fig.Real.isVisible()
 
 

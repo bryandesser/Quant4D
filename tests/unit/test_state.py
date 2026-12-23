@@ -53,8 +53,8 @@ def test_A_removeGroup_clears_tagged_annotations():
 
 def test_G_image_groups():
     g = G()
-    assert g.getDfrn() == ["Dfrn", "DfrnMask"]
-    assert "Real" in g.getReal() and "Dfrn" not in g.getReal()
+    assert g.getDiffraction() == ["Diffraction", "DiffractionMask"]
+    assert "Real" in g.getReal() and "Diffraction" not in g.getReal()
     assert len(g.Img) == len(g.ImgID)
 
 

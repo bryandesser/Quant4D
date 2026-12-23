@@ -93,8 +93,11 @@ def displayCallbacks(self, source=None):
 
         case other:  # e.g. self.SettingsWindow.DispImage
             # Update GUIs by values stored in `self.ImageAx.(id).UserData` for the current selected image
-            self.Fig[id].show()
-            self.Fig[id].activateWindow()  # Bring selected image to front
+            # choosing an image in the list shows it; the histogram's Log box and the pin only refresh
+            # the controls (feedback 2026-12-23: they showed a hidden image)
+            if source is self.SettingsWindow.DispImage:
+                self.Fig[id].show()
+                self.Fig[id].activateWindow()  # Bring selected image to front
             self.SettingsWindow.DispVecField.setCurrentIndex(self.SettingsWindow.DispVecField.findData(fig.vecField))
             self.SettingsWindow.DispCMap.setCurrentIndex(self.SettingsWindow.DispCMap.findText(fig.cmap))
             self.SettingsWindow.DispCMapInvert.setChecked(fig.invert)
@@ -248,11 +251,7 @@ def plotImage(self, id):
 
     # Plot mask opacity on non-mask/non-preview image; maskOpa is in percent (i.e. 50 => 50%)
     if fig.type not in ["Mask", "Preview"]:
-        mask = self.Fig[fig.space + "Mask"].Image  # should be a logical mask
-        if mask is not None and np.shape(mask) == np.shape(disp)[:2]:     # not a stale one (X/Y just swapped)
-            self.ImageAx[id].set_alpha((1 - fig.maskOpa / 100) * (1 - mask.astype(bool)) + mask.astype(bool))
-        else:       # (an array: matplotlib cannot go from an alpha array back to None)
-            self.ImageAx[id].set_alpha(np.ones(np.shape(disp)[:2]))
+        _setMaskAlpha(self, id, np.shape(disp)[:2])
 
     # Shade CoM/DPC Phase with Magnitude
     if id == "CoMPhMag" and self.Fig.CoMMag.Image is not None \
@@ -277,6 +276,30 @@ def plotImage(self, id):
     # colour-map changes never showed on it; the annotations no longer paint stale backgrounds over it)
     fig.canvas.draw_idle()       # not flushed: rapid changes (a slider drag) coalesce into one redraw
     refreshTools(self, id)       # the line profile / FFT of this window show the new image
+
+
+def _setMaskAlpha(self, id, shape) -> None:
+    """Shade image *id* outside its space's mask by the window's mask opacity."""
+    fig = self.Fig[id]
+    mask = self.Fig[fig.space + "Mask"].Image  # should be a logical mask
+    if mask is not None and np.shape(mask) == tuple(shape):     # not a stale one (X/Y just swapped)
+        m = mask.astype(bool)
+        self.ImageAx[id].set_alpha((1 - fig.maskOpa / 100) * (1 - m) + m)
+    else:       # (an array: matplotlib cannot go from an alpha array back to None)
+        self.ImageAx[id].set_alpha(np.ones(tuple(shape)))
+
+
+def refreshMaskOpacity(self, space: str) -> None:
+    """The mask of *space* changed: shade its images again now, without recomputing or rescaling
+    them (the virtual aperture's controls change the diffraction mask and nothing else there)."""
+    for id, fig in self.Fig.items():
+        if fig is None or fig.space != space or fig.type in ("Mask", "Preview") or not fig.maskOpa:
+            continue
+        image = self.ImageAx[id] if id in self.ImageAx else None
+        if image is None or fig.Image is None:
+            continue
+        _setMaskAlpha(self, id, np.shape(fig.Image)[:2])
+        fig.canvas.draw_idle()
 
 
 def fitAxesToImage(ax, shape) -> None:
@@ -469,6 +492,18 @@ def updateDispImgStats(self, id, minVal, maxVal, limitLow, limitHigh, limitRange
         self.SettingsWindow.HistAxes.figure.canvas.draw_idle()
 
 
+def vectorFieldScale(u, v, span: float) -> tuple[float, float]:
+    """(scale, width) of a quiver over an image *span* pixels wide: matplotlib's autoscale for the
+    whole image (arrows of the mean length about 1/1.8 of the spacing of max(10, sqrt(N)) arrows
+    across it), whatever part of it is on screen."""
+    mag = np.hypot(np.asarray(u, float), np.asarray(v, float))
+    sn = max(10.0, float(np.sqrt(mag.size)))
+    amean = float(np.nanmean(mag)) if mag.size and np.isfinite(mag).any() else 0.0
+    span = max(float(span), 1.0)
+    scale = 1.8 * amean * sn / span if amean > 0 else 1.0
+    return scale, 0.06 * span / sn
+
+
 def plotVectorField(self, id):
     """Vector field (the CoM/DPC deflection, sampled every *vec* scan pixels) over a real-space image,
     in CoM/DPC modes only.  Replaces the previous arrows of that image."""
@@ -490,8 +525,13 @@ def plotVectorField(self, id):
     u = self.Fig.CoMX.Image[0::vec, 0::vec]
     v = self.Fig.CoMY.Image[0::vec, 0::vec]
     colour = fig.vecColor.name() if hasattr(fig.vecColor, "name") else fig.vecColor   # QColor -> '#rrggbb'
-    # angles='xy': the arrows point along (u, v) in the image's own coordinates (y down the scan)
-    self.A.vectField[id] = fig.ax.quiver(x, y, u, v, color=colour, angles='xy', units='xy', pivot='mid')
+    # angles='xy': the arrows point along (u, v) in the image's own coordinates (y down the scan).
+    # Length and width are fixed in image pixels from the whole image, as matplotlib's own default
+    # would make them for the unzoomed view: left to matplotlib they were worked out from the view at
+    # the first draw, so a redraw while zoomed in made the arrows small for good (feedback 2026-12-22)
+    scale, width = vectorFieldScale(u, v, float(self.D.NFrX))
+    self.A.vectField[id] = fig.ax.quiver(x, y, u, v, color=colour, angles='xy', units='xy', pivot='mid',
+                                         scale_units='xy', scale=scale, width=width)
     fig.canvas.draw_idle()
 
 

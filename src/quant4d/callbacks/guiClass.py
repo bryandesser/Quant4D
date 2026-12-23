@@ -91,11 +91,10 @@ class MainWindow(MW_Base, MW_Ui):
         startupFcn(self)
         finishLayout(self)              # Settings submenus and page height from the common modes
         if not debug:
-            # Without --debug the Debug menu is not in the menu bar and its shortcuts (Ctrl+E, Ctrl+.)
-            # do nothing; the actions themselves stay, so Show all variables is still scriptable
+            # Without --debug the Debug menu is not in the menu bar and its shortcut (Ctrl+E) does
+            # nothing; the actions themselves stay, so Show all variables is still scriptable
             self.menubar.removeAction(self.menuDebug.menuAction())
-            for action in (self.enableAllUIs, self.breakpoint):
-                action.setShortcut(qtg.QKeySequence())
+            self.enableAllUIs.setShortcut(qtg.QKeySequence())
         theme.polish_roles(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)
 
         # place gui and show
@@ -131,14 +130,46 @@ class MainWindow(MW_Base, MW_Ui):
         from .results import images
         return images(self)
 
+    def state(self, sections=None) -> dict:
+        """The analysis state (calibration, detectors, masks, ROI, display, windows): see
+        :func:`callbacks.state.capture`."""
+        from .state import capture
+        return capture(self, sections)
+
+    def apply_state(self, state: dict, sections=None) -> None:
+        """Set the analysis from *state* (a dict from :meth:`state` or :func:`callbacks.session.readSession`)."""
+        from .state import apply
+        apply(self, state, sections)
+
+    def save_session(self, path) -> str | None:
+        """Save the analysis to a ``.q4d.json`` session file: see :mod:`callbacks.session`."""
+        from .session import saveSession
+        return saveSession(self, path)
+
+    def open_session(self, path, dataset=None) -> bool:
+        """Open a session file, importing its dataset (or *dataset*) if it is not loaded."""
+        from .session import openSession
+        return openSession(self, path, dataset=dataset, ask=False)
+
     def mask(self, key=None):
         """A copy of the current detector, the ROI or a custom detector: see :func:`callbacks.results.mask`."""
         from .results import mask
         return mask(self, key)
 
+    def _releaseFileDrop(self) -> None:
+        """Take this window's file-drop filter off the application: it sees every event of every
+        widget, so one left behind by a closed window (several main windows in a notebook or a
+        test run) slows everything, a restyle most of all."""
+        drop = getattr(self, "fileDrop", None)
+        app = qtw.QApplication.instance()
+        if drop is not None and app is not None:
+            app.removeEventFilter(drop)
+        self.fileDrop = None
+
     def closeEvent(self, event):
         self.computeThread.shutdown()      # no result arrives for a closed window; the thread ends
         if self.embedded:
+            self._releaseFileDrop()
             for w in [self.ImportWindow, self.SettingsWindow, self.SaveWindow, *self.Fig.values()]:
                 if isinstance(w, qtw.QWidget):
                     w.close()
@@ -149,6 +180,7 @@ class MainWindow(MW_Base, MW_Ui):
         # C++ level before Python can handle it.  Also avoid sys.exit() which
         # would kill the whole test-runner process.
         if _os.environ.get('QT_QPA_PLATFORM', '') == 'offscreen':
+            self._releaseFileDrop()
             event.accept()
             qtw.QApplication.quit()
             return
@@ -293,6 +325,8 @@ class ImageWindow(qtw.QMainWindow):
         self.zoomKeys = None                # view_zoom.handleKey for this window (set by connectZoom)
         self.lineTool = None                # callbacks.profile_tools.LineProfileTool drawn on this image, if any
         self.fftTool = None                 # callbacks.fft_tools.FFTTool of a region of this image, if any
+        self.measureTool = None             # callbacks.measure_tools.MeasureTool (Measure), if any
+        self.statsTool = None               # callbacks.measure_tools.RegionStatsTool (Region Statistics), if any
 
         layout.addWidget(self.canvas)
 
@@ -302,7 +336,7 @@ class ImageWindow(qtw.QMainWindow):
 
         self.id = id             # window id
         self.space = space       # real or diffraction space?
-        self.type = typ          # type of image: Primary (Dfrn and Real), Mask, CoM
+        self.type = typ          # type of image: Primary (Diffraction and Real), Mask, CoM
         self.cmap = cmap         # colormap
         self.invert = 0          # invert colormap?
         self.maskOpa = 0         # mask opacity
@@ -348,7 +382,8 @@ class ImageWindow(qtw.QMainWindow):
 
     def _syncMenuAction(self, shown: bool) -> None:
         """Keep the Window menu's tick and the Settings window's toggle for this image in step with the window."""
-        for control in (getattr(self, "menuAction", None), getattr(self, "settingsButton", None)):
+        for control in (getattr(self, "menuAction", None), getattr(self, "settingsButton", None),
+                        getattr(self, "mainButton", None)):
             if control is not None and control.isChecked() != shown:
                 control.blockSignals(True)
                 control.setChecked(shown)
@@ -433,6 +468,8 @@ class ImageWindow(qtw.QMainWindow):
         return super().resizeEvent(a0)
 
     def on_key_press(self, event):
+        if self._nudgeAnnotation(event):
+            return
         if event.key == "delete":
             if self.lineTool is not None and self.lineTool.line.selected and self.lineTool.line.line.get_visible():
                 self.lineTool.close()
@@ -445,6 +482,22 @@ class ImageWindow(qtw.QMainWindow):
         if zoom_keys is not None and zoom_keys(event):
             return
         key_press_handler(event, self.canvas, self.toolbar)
+
+    def _nudgeAnnotation(self, event) -> bool:
+        """Arrow keys (Shift: ten pixels) move the annotation last pressed on this window: an ROI,
+        a mask, a line profile, an FFT region, a measurement line (feedback 2026-12-22)."""
+        from ..annotationsClasses._keys import arrow_step, key_target
+        step = arrow_step(self.ax, event.key)
+        target = key_target(self.canvas)
+        if step is None or target is None:
+            return False
+        try:
+            artist_axes = getattr(target, "axis", None) or getattr(getattr(target, "point", None), "axes", None)
+            if artist_axes is not self.ax:
+                return False
+            return bool(target.nudge(float(step[0]), float(step[1])))
+        except (RuntimeError, AttributeError, ValueError):     # removed with its axes
+            return False
 
     def mousePressEvent(self, a0: qtg.QMouseEvent) -> None:
         self.activateFigure.emit(self.id)  # pyright: ignore[reportAttributeAccessIssue] (class-level pyqtSignal)
@@ -544,12 +597,23 @@ class NavigationToolbar(NavigationToolbar2QT):
         first = self.actions()[0]
         action = self.insertWidget(first, widget)
         self.insertSeparator(first)
+        self._controls = getattr(self, "_controls", []) + [action]
         return action
+
+    def controlsOnly(self) -> None:
+        """Hide the navigation buttons, keeping the window controls (:meth:`addControl`) and the
+        cursor readout (position, intensity): the diffraction window, whose navigation the mouse
+        wheel and keys already do (feedback 2026-12-23: the readout stays)."""
+        keep = getattr(self, "_controls", []) + [self.readoutAction]
+        for action in self.actions():
+            action.setVisible(action in keep)
 
     def set_message(self, s):
         label = getattr(self, "readout", None)         # matplotlib reports before __init__ has made it
         if label is not None:
-            label.setText("  ".join(part.strip() for part in str(s).splitlines() if part.strip()))
+            text = "  ".join(part.strip() for part in str(s).splitlines() if part.strip())
+            label.setText(text)
+            label.setToolTip(text)              # in full where a narrow window clips it
 
     @staticmethod
     def _mouse_event_to_message(event):
@@ -582,5 +646,15 @@ class NavigationToolbar(NavigationToolbar2QT):
                                 # pixel indices and the raw value: short enough to share the status bar
                                 # with the diffraction "Pattern" dropdown
                                 s = f"x={x}, y={y}\n{data_str.strip('[]')}"
+                # the position in physical units (callbacks.readout), when the image is calibrated
+                window = event.canvas.parent().parent()
+                calibrated = getattr(window, "readoutCalibration", None)
+                if calibrated is not None:
+                    try:
+                        extra = calibrated(event.xdata, event.ydata)
+                    except Exception:           # a readout must never break mouse moves
+                        extra = ""
+                    if extra:
+                        s = f"{s}\n{extra}"
                 return s
         return ""

@@ -32,9 +32,10 @@ from matplotlib.patches import Polygon as MplPolygon
 from PyQt5 import QtCore as qtc
 
 from ._geometry import (corner_action, rotation_matrix, rotate_cursor_angle, set_rotate_cursor, shift_held, to_local,
-                                          turn)
+                                          snap_angle, turn)
 
 _UNIT_CORNERS = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], float) / 2.0   # in units of (w, h)
+from ._keys import set_key_target
 
 
 class InteractiveRectangle(qtc.QObject):
@@ -124,15 +125,29 @@ class InteractiveRectangle(qtc.QObject):
     def _artists(self):
         return [self.patch] + ([self.handles] if self.handles.get_visible() else [])
 
+    def _dragArtists(self):
+        return self._artists()
+
+    def _on_full_draw(self, event):
+        """A full redraw while dragging (the image under the annotation changed: a new mask opacity, a
+        new pattern): take the new background, or every motion would blit the one saved at the press
+        and the old image would flicker back; and paint the animated artists back on top."""
+        if not self.dragging or self.axis is None:
+            return
+        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        for art in self._dragArtists():
+            self.axis.draw_artist(art)
+
     # ------------------------------------------------------------------ public API
     def connect(self):
         self._cidpress = self.canvas.mpl_connect('button_press_event', self.on_press)
         self._cidrelease = self.canvas.mpl_connect('button_release_event', self.on_release)
         self._cidmotion = self.canvas.mpl_connect('motion_notify_event', self.on_motion)
+        self._ciddraw = self.canvas.mpl_connect('draw_event', self._on_full_draw)
 
     def disconnect(self):
         """Stop listening to the mouse (a removed annotation must not react any more)."""
-        for name in ('_cidpress', '_cidrelease', '_cidmotion'):
+        for name in ('_cidpress', '_cidrelease', '_cidmotion', '_ciddraw'):
             cid = getattr(self, name, None)
             if cid is not None and self.canvas is not None:
                 self.canvas.mpl_disconnect(cid)
@@ -144,6 +159,10 @@ class InteractiveRectangle(qtc.QObject):
         self.disconnect()
         self.patch.remove()
         self.handles.remove()
+        try:
+            self.canvas.draw_idle()         # gone now, not at the next mouse move (an FFT region)
+        except RuntimeError:                # the window is already closed
+            pass
 
     def redraw(self):
         self._update_artists()
@@ -160,6 +179,16 @@ class InteractiveRectangle(qtc.QObject):
 
     def updateBackground(self):
         self.canvas.draw_idle()
+
+    def nudge(self, dx: float, dy: float) -> bool:
+        """Move by (dx, dy) data units (the arrow keys), as a drag would."""
+        if self.interactions not in ('all', 'translate'):
+            return False
+        self.center = np.asarray(self.center, float) + (dx, dy)
+        self._update_artists()
+        self.canvas.draw_idle()
+        self.updateRect.emit()
+        return True
 
     @property
     def dragging(self) -> bool:
@@ -179,10 +208,13 @@ class InteractiveRectangle(qtc.QObject):
         self._set_cursor(self._transform, event)
         self._press = (self.center.copy(), self.size.copy(), self.rotation, event.xdata, event.ydata)
         InteractiveRectangle.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
         for a in self._artists():
             a.set_animated(True)
-        self.canvas.draw()
-        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        self.background = None
+        self.canvas.draw()                  # → _on_full_draw: the background, artists on top
+        if self.background is None:         # (no draw_event: a canvas that only paints)
+            self.background = self.canvas.copy_from_bbox(self.axis.bbox)
         self.restoreBackground()
 
     def startDrag(self, event, transform: str = 'resize_2') -> None:
@@ -193,10 +225,13 @@ class InteractiveRectangle(qtc.QObject):
         self._set_cursor(transform, event)
         self._press = (self.center.copy(), self.size.copy(), self.rotation, event.xdata, event.ydata)
         InteractiveRectangle.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
         for a in self._artists():
             a.set_animated(True)
-        self.canvas.draw()
-        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        self.background = None
+        self.canvas.draw()                  # → _on_full_draw: the background, artists on top
+        if self.background is None:         # (no draw_event: a canvas that only paints)
+            self.background = self.canvas.copy_from_bbox(self.axis.bbox)
         self.restoreBackground()
 
     def on_motion(self, event):
@@ -216,6 +251,8 @@ class InteractiveRectangle(qtc.QObject):
             self.center = center0 + p - np.array([x0, y0])
         elif self._transform == 'rotate':
             self.rotation = rotation0 + turn(center0, (x0, y0), p)
+            if shift_held(event):                       # Shift: 45° steps
+                self.rotation = snap_angle(self.rotation)
             self._set_cursor('rotate', event)          # follows the corner round
         elif self._transform is not None and self._transform.startswith('resize_'):
             i = int(self._transform[-1])

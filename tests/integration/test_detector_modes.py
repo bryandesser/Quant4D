@@ -80,7 +80,7 @@ class TestAnnularMode:
 
     def test_image_is_annular_sum(self, loaded_app, qapp):
         set_mode(loaded_app, qapp, "AnnMod")
-        mask = np.asarray(loaded_app.Fig.DfrnMask.Image, bool)
+        mask = np.asarray(loaded_app.Fig.DiffractionMask.Image, bool)
         expected = np.asarray(loaded_app.Data, float)[:, mask.ravel()].sum(axis=1).reshape(SCAN_Y, SCAN_X)
         assert mask.any() and not mask.all()
         assert np.allclose(loaded_app.Fig.Real.Image, expected, rtol=1e-5)
@@ -160,7 +160,7 @@ class TestVirtualApertureMode:
         ap = loaded_app.A.VrAp
         assert isinstance(ap, InteractiveCircle)
         mask = _disc_mask(ap.center, ap.radius[-1])
-        assert np.array_equal(np.asarray(loaded_app.Fig.DfrnMask.Image, bool), mask)
+        assert np.array_equal(np.asarray(loaded_app.Fig.DiffractionMask.Image, bool), mask)
         expected = _cube(loaded_app)[:, mask].sum(axis=1).reshape(SCAN_Y, SCAN_X)
         assert np.allclose(loaded_app.Fig.Real.Image, expected, rtol=1e-5)
 
@@ -172,7 +172,7 @@ class TestCustomMode:
         qapp.processEvents()
         cmask = list(loaded_app.A.Custom.values())[-1]
         assert isinstance(cmask.handles[0], InteractiveCircle)
-        mask = np.asarray(loaded_app.Fig.DfrnMask.Image, float)
+        mask = np.asarray(loaded_app.Fig.DiffractionMask.Image, float)
         expected = np.asarray(loaded_app.Data, float) @ mask.ravel()
         assert np.allclose(loaded_app.Fig.Real.Image, expected.reshape(SCAN_Y, SCAN_X), rtol=1e-5)
 

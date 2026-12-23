@@ -104,7 +104,7 @@ def partial_import(w, geo, bin_px, sample_fr):
     iw.ImportDataButton.click()
     deadline = time.time() + 600
     while time.time() < deadline and not (w.Data is not None and w.Data.shape == (fx * fy, px * py)
-                                          and w.Fig.Dfrn.Image is not None):
+                                          and w.Fig.Diffraction.Image is not None):
         qapp.processEvents()
         time.sleep(0.05)
     assert w.Data is not None and w.Data.shape == (fx * fy, px * py), \
@@ -129,7 +129,7 @@ def modes(w):
     for m in ("AlignMod", "AnnMod", "CoMMod", "DPCMod", "VrApMod"):
         w.DetrMode.setCurrentIndex(w.DetrMode.findData(m))
         qapp.processEvents()
-        for i in ("Dfrn", "Real") + (("CoMX", "CoMY", "iCoM") if m in ("CoMMod", "DPCMod") else ()):
+        for i in ("Diffraction", "Real") + (("CoMX", "CoMY", "iCoM") if m in ("CoMMod", "DPCMod") else ()):
             im = w.Fig[i].Image
             assert im is not None and np.isfinite(im).all(), f"{m}: Fig.{i}.Image missing or not finite"
 

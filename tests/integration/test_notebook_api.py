@@ -19,7 +19,7 @@ def _cube(synthetic_data):
 def _load(app, qapp, data, **kw):
     from quant4d.callbacks.py4dstem_bridge import loadDataCube
     loadDataCube(app, data, **kw)
-    assert wait_until(qapp, lambda: app.Data is not None and app.Fig.Dfrn.Image is not None)
+    assert wait_until(qapp, lambda: app.Data is not None and app.Fig.Diffraction.Image is not None)
     qapp.processEvents()
 
 
@@ -97,16 +97,16 @@ class TestResults:
         assert (cal["R_pixel_size"], cal["R_pixel_units"]) == (0.5, "nm")
 
     def test_images_and_masks(self, aligned, qapp):
-        assert "Real" in aligned.images() and "Dfrn" in aligned.images()
+        assert "Real" in aligned.images() and "Diffraction" in aligned.images()
         real = aligned.image("Real")
         assert real.shape == (SCAN_Y, SCAN_X)                        # (Rx, Ry)
         np.testing.assert_array_equal(real, aligned.Fig.Real.Image)
         real[:] = -1                                                 # a copy: Quant4D's is untouched
         assert not np.array_equal(real, aligned.Fig.Real.Image)
         assert aligned.image("real-space").shape == real.shape       # by window name too
-        assert aligned.image("Dfrn").shape == (DET_Y, DET_X)        # (Qx, Qy)
+        assert aligned.image("Diffraction").shape == (DET_Y, DET_X)        # (Qx, Qy)
         det = aligned.mask()
-        assert det.shape == (DET_Y, DET_X) and np.array_equal(det, aligned.Fig.DfrnMask.Image)
+        assert det.shape == (DET_Y, DET_X) and np.array_equal(det, aligned.Fig.DiffractionMask.Image)
         # the real-space image is the data weighted by that detector
         expected = (aligned.Data @ det.ravel()).reshape(SCAN_Y, SCAN_X)
         np.testing.assert_allclose(aligned.image("Real"), expected, rtol=1e-4)

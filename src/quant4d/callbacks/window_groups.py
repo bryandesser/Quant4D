@@ -28,7 +28,7 @@ from ..gui import window_icons
 
 __all__ = ["GroupWindow", "TearOffTabBar", "spaceIds", "keepOnScreen", "setGrouped", "connectWindowGroups"]
 
-SPACE_NAMES = {"Dfrn": "Diffraction", "Real": "Real-space"}
+SPACE_NAMES = {"Diffraction": "Diffraction", "Real": "Real-space"}
 
 
 def spaceIds(self, space: str) -> list:
@@ -358,7 +358,7 @@ def matchWindowTabs(self) -> None:
             w.setSizePolicy(policy)
 
     real = cells(sw.RealWindowGrid)
-    for cell, a in cells(sw.DfrnWindowGrid).items():
+    for cell, a in cells(sw.DiffractionWindowGrid).items():
         b = real.get(cell)
         if b is not None:
             match(a, b)
@@ -367,5 +367,5 @@ def matchWindowTabs(self) -> None:
 def connectWindowGroups(self) -> None:
     """The Group into tabs boxes; called once from ``slotsSignals``."""
     sw = self.SettingsWindow
-    sw.GroupDfrn.toggled.connect(lambda on: setGrouped(self, "Dfrn", on))
+    sw.GroupDiffraction.toggled.connect(lambda on: setGrouped(self, "Diffraction", on))
     sw.GroupReal.toggled.connect(lambda on: setGrouped(self, "Real", on))

@@ -263,7 +263,7 @@
        </widget>
       </item>
       <item row="3" column="1">
-       <widget class="QStackedWidget" name="DfrnDetrTabGroup">
+       <widget class="QStackedWidget" name="DiffractionDetrTabGroup">
         <property name="contextMenuPolicy">
          <enum>Qt::DefaultContextMenu</enum>
         </property>
@@ -737,7 +737,7 @@
         <widget class="QWidget" name="AlignmentTab">
          <layout class="QVBoxLayout" name="gridLayout_4">
           <item>
-           <widget class="QGroupBox" name="DfrnCalibPanel">
+           <widget class="QGroupBox" name="DiffractionCalibPanel">
             <property name="title">
              <string>Diffraction calibration</string>
             </property>
@@ -830,7 +830,7 @@
              <item row="2" column="0">
               <widget class="QLabel" name="AnnStepLabel">
                <property name="toolTip">
-                <string>Step size of the annular integration (mrad). Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.</string>
+                <string>Step size of the annular integration (mrad), rounded so a whole number of steps fits the transmitted beam (an annulus can then be set to α exactly); a round step (0.1, 0.25, 0.5 mrad, ...) is preferred when one divides α. Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.</string>
                </property>
                <property name="text">
                 <string>Annular integration step</string>
@@ -849,7 +849,7 @@
                 </size>
                </property>
                <property name="toolTip">
-                <string>Step size of the annular integration (mrad). Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.</string>
+                <string>Step size of the annular integration (mrad), rounded so a whole number of steps fits the transmitted beam (an annulus can then be set to α exactly); a round step (0.1, 0.25, 0.5 mrad, ...) is preferred when one divides α. Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.</string>
                </property>
                <property name="suffix">
                 <string> mrad</string>
@@ -2303,7 +2303,7 @@
                  <number>0</number>
                 </property>
                 <item>
-                 <widget class="QToolButton" name="ShowDfrnMaskWdw">
+                 <widget class="QToolButton" name="ShowDiffractionMaskWdw">
                   <property name="text">
                    <string/>
                   </property>
@@ -2718,7 +2718,6 @@
      <string>Debug</string>
     </property>
     <addaction name="enableAllUIs"/>
-    <addaction name="breakpoint"/>
    </widget>
    <addaction name="menuFile"/>
    <addaction name="menuSettings"/>
@@ -2957,9 +2956,6 @@
    <property name="text">
     <string>Custom Aperture Maths</string>
    </property>
-   <property name="shortcut">
-    <string>Ctrl+M</string>
-   </property>
   </action>
   <action name="ShowSaveWdw">
    <property name="text">
@@ -2988,7 +2984,7 @@
     <string>Show All Windows</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+A</string>
+    <string>Ctrl+U</string>
    </property>
   </action>
   <action name="AutoSaveImg">
@@ -3032,14 +3028,6 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+E</string>
-   </property>
-  </action>
-  <action name="breakpoint">
-   <property name="text">
-    <string>debug: breakpoint</string>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+.</string>
    </property>
   </action>
  </widget>
@@ -3113,7 +3101,7 @@
   <tabstop>CDNewPolygon</tabstop>
   <tabstop>CDNewFromFile</tabstop>
   <tabstop>CDNewMath</tabstop>
-  <tabstop>ShowDfrnMaskWdw</tabstop>
+  <tabstop>ShowDiffractionMaskWdw</tabstop>
   <tabstop>CDInterMask</tabstop>
   <tabstop>CDDelMask</tabstop>
   <tabstop>CDT</tabstop>

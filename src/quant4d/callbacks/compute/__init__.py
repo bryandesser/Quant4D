@@ -26,7 +26,7 @@ from .annular import (
     ring_moments_bytes,
 )
 from .com import (
-    center_of_mass, curl, divergence, fourier_bandpass, fourier_radius, integrate_field, magnitude_phase,
+    center_of_mass, curl, divergence, fourier_bandpass, fourier_divergence, fourier_radius, integrate_field, magnitude_phase,
     rotate_field, scan_rotation_by_curl, weighted_mean_position,
 )
 from .dpc import sector_centroid_radius, segment_weights, segmented_dpc
@@ -38,13 +38,14 @@ from .profile import (
     enforce_min_length, line_profile, profile_table, profile_text, sample_count, save_profile, snap_angle,
 )
 from .roi import COMBINE_MODES, combine_frames, roi_pattern
+from .measure import STAT_NAMES, measure_line, rect_mask, region_stats, stats_text
 
 __all__ = [
     "data_generation", "device_data_info", "frame_sum", "pixel_sum", "project", "project_frames",
     "release_device_data", "resolve_device", "zero_nonfinite", "cached", "clear_cache",
     "annular_mask", "masked_sum", "radial_index", "ring_integrals", "ring_matrix",
     "ring_moments", "ring_moments_bytes", "com_from_rings",
-    "center_of_mass", "curl", "divergence", "integrate_field", "magnitude_phase", "rotate_field",
+    "center_of_mass", "curl", "divergence", "fourier_divergence", "integrate_field", "magnitude_phase", "rotate_field",
     "scan_rotation_by_curl", "fourier_bandpass", "fourier_radius",
     "weighted_mean_position",
     "sector_centroid_radius", "segment_weights", "segmented_dpc",
@@ -52,4 +53,5 @@ __all__ = [
     "roi_pattern", "combine_frames", "COMBINE_MODES",
     "enforce_min_length", "line_profile", "profile_table", "profile_text", "sample_count", "save_profile",
     "snap_angle", "fft_axes", "fft_display", "roi_crop", "roi_fft",
+    "measure_line", "rect_mask", "region_stats", "stats_text", "STAT_NAMES",
 ]

@@ -78,7 +78,6 @@ MOVED: dict[str, str] = {
     "importThread": "callbacks.threading_workers",
     "Worker": "callbacks.utils",
     "WorkerSignals": "callbacks.utils",
-    "breakpoint": "callbacks.utils",
     "checkNaN": "callbacks.utils",
     "isDiffToPrev": "callbacks.utils",
     "notifDLG": "callbacks.utils",
@@ -88,7 +87,6 @@ MOVED: dict[str, str] = {
     "resizeWindowCallbacks": "callbacks.window_manager",
     "showAllWindows": "callbacks.window_manager",
     "showWindowCallbacks": "callbacks.window_manager",
-    "toggleWindows": "callbacks.window_manager",
     "unHideOpenWindows": "callbacks.window_manager",
 }
 

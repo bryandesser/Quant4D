@@ -19,14 +19,14 @@ class TestLayout:
         from PyQt5 import QtWidgets as qtw
         sw = app.SettingsWindow
         box = sw.ShowImageWindowsBox
-        for name in ("ShowDfrnWdw", "ShowRealWdw", "ShowiCoMWdw", "ShowColorWheelWdw_2",
+        for name in ("ShowDiffractionWdw", "ShowRealWdw", "ShowiCoMWdw", "ShowColorWheelWdw_2",
                      "DispVecField", "DispVecColor", "DispVecFieldLabel"):
             assert box.isAncestorOf(getattr(sw, name)), name
         assert sw.BandpassFilterBox.isAncestorOf(sw.BandpassFilter)
         # a Diffraction / Real-space switch over the two pages (UI modernisation, Phase 3)
-        assert [sw.WindowResizeDfrnButton.text(), sw.WindowResizeRealButton.text()] == ["Diffraction", "Real-space"]
-        assert sw.WindowResizeTabGroup.indexOf(sw.DfrnWindowTab) == 0 and sw.WindowResizeTabGroup.indexOf(sw.RealWindowTab) == 1
-        for space, page in (("Dfrn", sw.DfrnWindowTab), ("Real", sw.RealWindowTab)):
+        assert [sw.WindowResizeDiffractionButton.text(), sw.WindowResizeRealButton.text()] == ["Diffraction", "Real-space"]
+        assert sw.WindowResizeTabGroup.indexOf(sw.DiffractionWindowTab) == 0 and sw.WindowResizeTabGroup.indexOf(sw.RealWindowTab) == 1
+        for space, page in (("Diffraction", sw.DiffractionWindowTab), ("Real", sw.RealWindowTab)):
             for name in (f"Show{space}Axes", f"RvsX{space}", f"RvsY{space}", f"Rot{space}", f"WdwW{space}",
                          f"WdwH{space}", f"WdwSet{space}", f"WdwSetAll{space}"):
                 assert page.isAncestorOf(getattr(sw, name)), name
@@ -45,7 +45,7 @@ class TestLayout:
         assert [a.text() for a in app.menuDataset.actions()] == ["Swap Byte Order", "Swap Diffraction X/Y",
                                                                  "Swap Real-space X/Y"]
         # both calibrations live in Settings > Windows (Bryan, 2026-11-20)
-        for name in ("WdwWDfrn", "RotDfrn", "DfScale", "RsStep", "RsUnits"):
+        for name in ("WdwWDiffraction", "RotDiffraction", "DfScale", "RsStep", "RsUnits"):
             assert sw.WindowsTab.isAncestorOf(getattr(sw, name)), name
         assert sw.InfoTab.isAncestorOf(sw.DataInfo)
 
@@ -69,12 +69,14 @@ class TestAnnularStep:
         w = loaded_app
         # one place in every mode: Diffraction Calibration on the Alignment page (Bryan, 2026-12-09)
         set_mode(w, qapp, "AlignMod")
-        assert w.DfrnCalibPanel.isAncestorOf(w.AnnStep) and w.AnnStep.isVisibleTo(w.AlignmentTab)
-        assert w.D.annWidth == pytest.approx(max(1.0, w.P.RMax / 250))
+        assert w.DiffractionCalibPanel.isAncestorOf(w.AnnStep) and w.AnnStep.isVisibleTo(w.AlignmentTab)
+        # one pixel or 250 rings, fitted to the beam's radius (feedback 2026-12-22)
+        from quant4d.callbacks.annularDetectorCallbacks import fitRingWidth
+        assert w.D.annWidth == pytest.approx(fitRingWidth(w, max(1.0, w.P.RMax / 250)))
         assert w.AnnStep.value() == pytest.approx(w.D.annWidth * w.mradPx.value(), abs=1e-3)
         for mode in ("AnnMod", "CoMMod", "DPCMod"):
             set_mode(w, qapp, mode)
-            assert w.DfrnCalibPanel.isAncestorOf(w.AnnStep), mode
+            assert w.DiffractionCalibPanel.isAncestorOf(w.AnnStep), mode
             assert not w.AnnularDetectorTab.isAncestorOf(w.AnnStep), mode
         set_mode(w, qapp, "AnnMod")
 
@@ -90,7 +92,8 @@ class TestAnnularStep:
         try:
             w.AnnStep.setValue(2 * step0)
             qapp.processEvents()
-            assert w.D.annWidth == pytest.approx(2 * step0 / w.mradPx.value())
+            from quant4d.callbacks.annularDetectorCallbacks import fitRingWidth
+            assert w.D.annWidth == pytest.approx(fitRingWidth(w, 2 * step0 / w.mradPx.value()))
             assert w.adfImages.shape[2] < rings0, "annular images not integrated again"
             np.testing.assert_allclose(np.array(w.AnnRi.value()) * w.D.annWidth, px0, atol=w.D.annWidth)
             ri, ro = w.AnnRi.value()
@@ -127,7 +130,7 @@ class TestBandpass:
             assert tuple(sw.BandpassFilter.value()) == (0, 1), "slider not following the spin box"
             np.testing.assert_allclose(w.Fig.iCoM.Image, compute.fourier_bandpass(unfiltered, 0, 1))
             np.testing.assert_allclose(w.Fig.dCoM.Image, compute.fourier_bandpass(
-                compute.divergence(w.Fig.CoMX.Image, w.Fig.CoMY.Image), 0, 1))
+                compute.fourier_divergence(w.Fig.CoMX.Image, w.Fig.CoMY.Image), 0, 1))
             sw.BandpassFilter.setValue((1, 2))
             qapp.processEvents()
             assert (sw.BandpassFilterLow.value(), sw.BandpassFilterHigh.value()) == (1, 2)

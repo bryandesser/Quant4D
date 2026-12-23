@@ -20,7 +20,7 @@ def _cube(synthetic_data):
 
 
 def _loaded(win, qapp):
-    assert wait_until(qapp, lambda: win.Data is not None and win.Fig.Dfrn.Image is not None)
+    assert wait_until(qapp, lambda: win.Data is not None and win.Fig.Diffraction.Image is not None)
     qapp.processEvents()
     return win
 

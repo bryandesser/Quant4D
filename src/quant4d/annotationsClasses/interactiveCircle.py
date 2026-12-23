@@ -6,7 +6,29 @@ from PyQt5 import QtWidgets as qtw
 from PyQt5 import QtGui as qtg
 from typing import Any
 
+import weakref
+
 import numpy as np
+
+from ._keys import set_key_target
+
+
+def _hover_state(canvas) -> dict:
+    """{id(circle): cursor or None} of the circles on *canvas*, for the shared hover cursor."""
+    state = getattr(canvas, "_circleHover", None)
+    if state is None:
+        state = {}
+        canvas._circleHover = state
+    return state
+
+
+def _circles_on(canvas) -> "weakref.WeakSet":
+    """The circles listening to *canvas*: a press on one's body gives way to another's handle."""
+    circles = getattr(canvas, "_interactiveCircles", None)
+    if circles is None:
+        circles = weakref.WeakSet()
+        canvas._interactiveCircles = circles
+    return circles
 
 
 class InteractiveCircle(qtc.QObject):
@@ -138,26 +160,58 @@ class InteractiveCircle(qtc.QObject):
         """Stop listening to the mouse.  A removed annotation that kept its handlers went on reacting
         to every hover/click on the canvas (drawing artists no longer in a figure, emitting moves)."""
         canvas = self.canvas
-        for name in ('cidpress', 'cidrelease', 'cidmotion'):
+        for name in ('cidpress', 'cidrelease', 'cidmotion', 'ciddraw'):
             cid = getattr(self, name, None)
             if cid is not None and canvas is not None:
                 canvas.mpl_disconnect(cid)
             setattr(self, name, None)
+        if canvas is not None:
+            _circles_on(canvas).discard(self)
         if InteractiveCircle.lock is self:
             InteractiveCircle.lock = None
 
     def remove(self):
         ''' remove all circle(s) and points(s) from axes, and stop listening to the mouse '''
+        if self.canvas is not None:
+            _hover_state(self.canvas).pop(id(self), None)
         self.disconnect()
         for circ in self.circ:
             circ.remove()
         self.point.remove()
+
+    def _dragArtists(self):
+        comp = [a for a in self._companionArtists() if a.get_visible() and a.axes is self.axis]
+        return comp + list(self.circ) + ([self.point] if self.point.get_visible() else [])
+
+    def _on_full_draw(self, event):
+        """A full redraw while dragging (the image under the annotation changed: a new mask opacity, a
+        new pattern): take the new background, or every motion would blit the one saved at the press
+        and the old image would flicker back; and paint the animated artists back on top."""
+        if not self.dragging or self.axis is None:
+            return
+        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        for art in self._dragArtists():
+            self.axis.draw_artist(art)
 
     def connect(self):
         ''' connect to all the MouseEvents we need '''
         self.cidpress = self.canvas.mpl_connect('button_press_event', self.on_press)
         self.cidrelease = self.canvas.mpl_connect('button_release_event', self.on_release)
         self.cidmotion = self.canvas.mpl_connect('motion_notify_event', self.on_motion)
+        self.ciddraw = self.canvas.mpl_connect('draw_event', self._on_full_draw)
+        _circles_on(self.canvas).add(self)
+
+    def _handleUnder(self, event) -> bool:
+        """Whether this circle's resize handle is under *event* (without selecting it)."""
+        if self.interactions not in ("all", "resize") or not self.shown or not self.point.get_visible():
+            return False
+        return bool(self.point.contains(event)[0])
+
+    def _otherHandleUnder(self, event) -> bool:
+        """Whether another circle's resize handle is under *event*: a press on this one's body then
+        belongs to that handle (a grid's basis apertures overlap one another's handles)."""
+        return any(c is not self and c.axis is self.axis and c._handleUnder(event)
+                   for c in list(_circles_on(self.canvas)))
 
     def pointVisibility(self):
         # in case self.interactions is changed programmatically, monitor point visibility
@@ -207,6 +261,9 @@ class InteractiveCircle(qtc.QObject):
             # reset selected point to None
             self.selectedPoint = None
             return
+        if not containsPoint and self._otherHandleUnder(event):     # another circle's handle wins
+            self.selectedPoint = None
+            return
 
         # check if the user has clicked on/near the point
         if (self.interactions in ["all", "resize"]) and (
@@ -227,6 +284,7 @@ class InteractiveCircle(qtc.QObject):
 
         # block any other InteractiveCircle interactions
         InteractiveCircle.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
 
         # draw everything but the artists and store the pixel buffer
         for circ in self.circ:
@@ -234,8 +292,10 @@ class InteractiveCircle(qtc.QObject):
         self.point.set_animated(self.point.get_visible())
         for art in self._companionArtists():
             art.set_animated(True)
-        self.canvas.draw()
-        self.background = self.canvas.copy_from_bbox(self.axis.bbox)
+        self.background = None
+        self.canvas.draw()                  # → _on_full_draw: the background, artists on top
+        if self.background is None:         # (no draw_event: a canvas that only paints)
+            self.background = self.canvas.copy_from_bbox(self.axis.bbox)
 
         # now redraw the circle(s), point(s) and companions, and blit just that area
         self.restoreBackground()
@@ -258,12 +318,22 @@ class InteractiveCircle(qtc.QObject):
         # are any artists under the mouse?
         containsPoint, contains = self.containsArtist(event)
 
-        # check if the user has clicked on/near the point or the circle
+        # check if the user has clicked on/near the point or the circle.  Every circle on the canvas
+        # sees every move, so what each one finds is kept per canvas and the cursor follows them all:
+        # a circle not under the mouse must not undo the hand another one shows (a grid's apertures)
         if (contains) and (self.interactions in ["all", "resize"]) and (containsPoint):
-            self.canvas.set_cursor(Cursors.HAND)
+            cursor = Cursors.HAND
         elif (contains) and (self.interactions in ["all", "translate"]):
-            self.canvas.set_cursor(Cursors.MOVE)
+            cursor = Cursors.MOVE
         else:
+            cursor = None
+        hover = _hover_state(self.canvas)
+        was_hovering = any(c is not None for c in hover.values())
+        hover[id(self)] = cursor
+        shown = [c for c in hover.values() if c is not None]
+        if shown:
+            self.canvas.set_cursor(Cursors.HAND if Cursors.HAND in shown else shown[0])
+        elif was_hovering:                  # the last circle under the mouse was left
             self.canvas.set_cursor(Cursors.POINTER)
 
         # if no press event has happened, quit now
@@ -368,6 +438,20 @@ class InteractiveCircle(qtc.QObject):
 
         # the drag is over: a final update (the Reduced calculation policy waits for this one)
         self.updateCircle.emit()
+
+    def nudge(self, dx: float, dy: float) -> bool:
+        """Move by (dx, dy) data units (the arrow keys), as a drag would; not a ring that can only be
+        resized (the annular detector: its centre is the beam's)."""
+        if self.interactions not in ('all', 'translate') or not self.shown:
+            return False
+        self.center = np.asarray(self.center, float) + (dx, dy)
+        self.point.set_offsets(np.asarray(self.point.get_offsets(), float) + (dx, dy))
+        for ii in range(len(self.circ)):
+            self.circ[ii].set_xdata(np.asarray(self.circ[ii].get_xdata(), float) + dx)
+            self.circ[ii].set_ydata(np.asarray(self.circ[ii].get_ydata(), float) + dy)
+        self.canvas.draw_idle()
+        self.updateCircle.emit()
+        return True
 
     @property
     def dragging(self) -> bool:

@@ -39,7 +39,7 @@ from ..annotationsClasses.interactiveEllipse import InteractiveEllipse
 from ..annotationsClasses.interactivePoint import InteractivePoint
 from .signals import all_signals_blocked, signals_blocked  # noqa: E402
 from . import compute  # noqa: E402
-from .layout import dfrn_shape  # noqa: E402
+from .layout import diffraction_shape  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -194,6 +194,7 @@ def realSpaceROICallbacks(self):
                     )
                     roi.rightClick.connect(lambda event, _roi=roi: showROIMenu(self, _roi, event))
                     self.A.RealROI[img_id] = roi
+                    selectRealROI(self, img_id, roi)
 
                 moveRealROI()
 
@@ -248,6 +249,8 @@ def realSpaceROICallbacks(self):
                     color=c_mpl, s=50, zorder=5,     # not animated: ordinary redraws must draw it
                 )
                 roi = InteractivePoint(pt_artist)
+                roi.snapToPixels = True             # a point picks one frame: it sits on whole pixels
+                roi.bounds = ((0, self.D.NFrX - 1), (0, self.D.NFrY - 1))     # ... and on the scan
 
             elif typ == 'ellipse':
                 roi = InteractiveEllipse(
@@ -294,8 +297,12 @@ def realSpaceROICallbacks(self):
                 roi.rightClick.connect(lambda event, _roi=roi: showROIMenu(self, _roi, event))
 
             self.A.RealROI[img_id] = roi
+            if typ in ('point', 'ellipse', 'rectangle'):
+                selectRealROI(self, img_id, roi)
 
         moveRealROI()
+        if typ in ('point', 'ellipse', 'rectangle'):
+            focusRealROI(self)
 
     # ----------------------------------------------------------------------
 
@@ -415,11 +422,11 @@ def realSpaceROICallbacks(self):
         # --- Diffraction pattern of the selected frames (Pattern dropdown: sum, mean, max, …) ----
         # on the compute thread: a fast drag skips to the latest region; drawn when it is done
         def show(pattern):
-            self.Fig.Dfrn.Image = pattern
-            plotImage(self, "Dfrn")
+            self.Fig.Diffraction.Image = pattern
+            plotImage(self, "Diffraction")
 
         self.computeThread.submit("pattern", patternJob(self, mask_real), show)
-        plotAllPatterns(self, skip=("Dfrn",))       # the pattern is drawn by show()
+        plotAllPatterns(self, skip=("Diffraction",))       # the pattern is drawn by show()
 
         from .realspace_roi_edit import refresh as _refreshNumbers  # noqa: E402
         _refreshNumbers(self)                       # the ROI's numbers in the row and the flap
@@ -490,21 +497,22 @@ DEFAULT_COMBINE = "mean"
 
 def connectPatternCombine(self) -> None:
     """Add the "Pattern" dropdown (how a region's diffraction patterns are combined: sum, mean,
-    max, std, sqrt, ln, log10 — MATLAB Quant4D's diffraction dropdown) to the diffraction
+    max, min, std, sqrt, ln, log10 — MATLAB Quant4D's diffraction dropdown) to the diffraction
     window's toolbar; called once from ``slotsSignals``.  Default: mean (Bryan, 2026-11-18;
     MATLAB's default is sum)."""
     combo = qtw.QComboBox()
-    combo.setObjectName("DfrnCombine")
+    combo.setObjectName("DiffractionCombine")
     for mode in compute.COMBINE_MODES:
         combo.addItem(mode, mode)
     combo.setCurrentIndex(combo.findData(DEFAULT_COMBINE))
     combo.setToolTip("Pattern: how the diffraction patterns of the real-space ROI are combined "
-                     "(sum, mean, max, std). NOTE: max() and std() can be significantly slower when "
-                     "interacting with a real-space ROI!")
+                     "(sum, mean, max, min, std). NOTE: max, min and std can be "
+                     "significantly slower when interacting with a real-space ROI!")
     # first in the diffraction window's toolbar: navigation buttons overflow before it does, and the
     # readout only takes the width left over, so the dropdown stays visible (it once went behind ">>")
-    self.Fig.Dfrn.toolbar.addControl(combo)
-    self.DfrnCombine = combo
+    self.Fig.Diffraction.toolbar.addControl(combo)
+    self.Fig.Diffraction.toolbar.controlsOnly()        # no navigation buttons or readout (feedback 2026-12-22)
+    self.DiffractionCombine = combo
     combo.currentIndexChanged.connect(lambda *_: realSpaceROICallbacks(self))
 
 
@@ -570,6 +578,28 @@ def roiMenu(self, roi, event=None):
     return menu
 
 
+def selectRealROI(self, img_id, roi) -> None:
+    """Make *roi* the one the arrow keys move in window *img_id*.  Delete still waits for a press on
+    it (a stray key must not remove an ROI just chosen)."""
+    from ..annotationsClasses._keys import set_key_target
+    set_key_target(self.Fig[img_id].canvas, roi)
+
+
+def focusRealROI(self) -> None:
+    """Bring the real-space window with the new ROI forward (the one chosen in Settings > Display, if
+    it is a real-space image, else the first one shown), so the arrow keys move the ROI at once
+    (feedback 2026-12-23)."""
+    rois = getattr(self.A, "RealROI", {})
+    shown = [i for i in rois if self.Fig[i].isVisible()]
+    if not shown:
+        return
+    chosen = self.SettingsWindow.DispImage.currentData()
+    target = self.Fig[chosen if chosen in shown else shown[0]]
+    target.raise_()
+    target.activateWindow()
+    target.canvas.setFocus(qtc.Qt.FocusReason.OtherFocusReason)
+
+
 def deleteRealROI(self) -> None:
     """Remove the real-space ROI: the ROI shape returns to Full Image (which redraws every window)."""
     combo = self.RealROIShape
@@ -625,8 +655,8 @@ def showROIMenu(self, roi, event) -> None:
 def patternJob(self, weights):
     """A calculation (no arguments, safe on the compute thread) of the diffraction image for
     real-space *weights*, combined as the "Pattern" dropdown says now."""
-    mode = self.DfrnCombine.currentData() if hasattr(self, "DfrnCombine") else DEFAULT_COMBINE
-    data, device, shape = self.Data, self.D.GPU, dfrn_shape(self.D)
+    mode = self.DiffractionCombine.currentData() if hasattr(self, "DiffractionCombine") else DEFAULT_COMBINE
+    data, device, shape = self.Data, self.D.GPU, diffraction_shape(self.D)
     w = np.array(weights, dtype=float, copy=True).ravel()
     if w.size == data.shape[0] and w.all() and (w == 1).all():
         # the whole scan (Alignment mode, the "full" ROI): computed once per dataset and mode
@@ -641,7 +671,7 @@ def patternJob(self, weights):
 def diffractionPattern(self, weights):
     """The diffraction image for real-space *weights*, combined as the "Pattern" dropdown says (now)."""
     job = patternJob(self, weights)
-    mode = self.DfrnCombine.currentData() if hasattr(self, "DfrnCombine") else DEFAULT_COMBINE
+    mode = self.DiffractionCombine.currentData() if hasattr(self, "DiffractionCombine") else DEFAULT_COMBINE
     if mode not in ("max", "std"):
         return job()
     # per-pixel max/std read every selected frame: show that the app is busy meanwhile
@@ -652,15 +682,15 @@ def diffractionPattern(self, weights):
         qtw.QApplication.restoreOverrideCursor()
 
 
-SINGLE_FRAME_OFF = ("mean", "max", "std")      # over one frame: the frame itself (mean, max) or zeros (std)
+SINGLE_FRAME_OFF = ("mean", "max", "min", "std")   # over one frame: the frame itself, or zeros (std)
 SINGLE_FRAME_MODE = "sum"                       # the unmodified frame
 
 
 def setPatternModesFor(self, single_frame: bool) -> None:
-    """A point ROI (one frame): mean and max would only repeat the frame and std is all zeros, so they
+    """A point ROI (one frame): mean, max and min would only repeat the frame and std is all zeros, so they
     are greyed out and the pattern shows the frame itself (sum; sqrt, ln and log10 of it stay).  The
     choice made before is restored when the ROI covers several frames again."""
-    combo = getattr(self, "DfrnCombine", None)
+    combo = getattr(self, "DiffractionCombine", None)
     if combo is None:
         return
     for mode in SINGLE_FRAME_OFF:

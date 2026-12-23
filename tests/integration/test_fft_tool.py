@@ -32,7 +32,7 @@ def _drag(fig, a, b, steps=3):
     _mouse(fig, "button_release_event", b)
 
 
-def _draw(app, qapp, a=(4.0, 3.0), b=(14.0, 13.0), id="Dfrn"):
+def _draw(app, qapp, a=(4.0, 3.0), b=(14.0, 13.0), id="Diffraction"):
     assert ft.armFFT(app, id)
     _drag(app.Fig[id], a, b)
     qapp.processEvents()
@@ -49,11 +49,11 @@ def _settle(qapp, tool):
 @pytest.fixture()
 def fx(loaded_app, qapp):
     set_mode(loaded_app, qapp, "AnnMod")
-    for id in ("Dfrn", "Real"):
+    for id in ("Diffraction", "Real"):
         loaded_app.Fig[id].on_key_press(KeyEvent("key_press_event", loaded_app.Fig[id].canvas, "home"))
     yield loaded_app
     pt.closeTools(loaded_app)
-    for id in ("Dfrn", "Real"):
+    for id in ("Diffraction", "Real"):
         loaded_app.Fig[id].on_key_press(KeyEvent("key_press_event", loaded_app.Fig[id].canvas, "home"))
     qapp.processEvents()
 
@@ -61,7 +61,7 @@ def fx(loaded_app, qapp):
 class TestDrawing:
     def test_menu_entry_arms_the_tool(self, fx):
         menu = qtw.QMenu()
-        pt.addToolActions(fx, "Dfrn", menu)
+        pt.addToolActions(fx, "Diffraction", menu)
         action = [a for a in menu.actions() if a.text() == "FFT of Region"][0]
         assert action.isEnabled()
         action.trigger()
@@ -69,20 +69,20 @@ class TestDrawing:
         pt.disarm(fx)
 
     def test_drag_draws_the_rectangle_and_opens_the_window(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
         np.testing.assert_allclose(tool.rect.center, [9, 8], atol=1e-6)
         np.testing.assert_allclose(tool.rect.size, [10, 10], atol=1e-6)
         assert tool.window.isVisible()
         crop = compute.roi_crop(fig.Image, tool.rect.center, tool.rect.size, tool.rect.rotation)
-        np.testing.assert_allclose(tool.F, compute.roi_fft(crop))
+        np.testing.assert_allclose(tool.F, compute.roi_fft(crop, subtract_mean=False))
         assert tool.F.shape == (10, 10)
         assert tool.shown.image.shape == (10, 10)
         assert pt.InteractiveLine.lock is None and ft.InteractiveRectangle.lock is None
 
     def test_a_click_makes_a_default_square(self, fx, qapp):
-        fig = fx.Fig.Dfrn
-        assert ft.armFFT(fx, "Dfrn")
+        fig = fx.Fig.Diffraction
+        assert ft.armFFT(fx, "Diffraction")
         _mouse(fig, "button_press_event", (12.0, 8.0))
         _mouse(fig, "button_release_event", (12.0, 8.0))
         tool = fig.fftTool
@@ -97,7 +97,7 @@ class TestDrawing:
         assert tool.F.shape[0] >= MIN_SIZE and tool.F.shape[1] >= MIN_SIZE
 
     def test_a_second_region_replaces_the_first(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         first = _draw(fx, qapp)
         n = len(fig.ax.patches)
         second = _draw(fx, qapp, (2, 2), (12, 10))
@@ -107,18 +107,18 @@ class TestDrawing:
         np.testing.assert_allclose(second.rect.center, [7, 6], atol=1e-6)
 
     def test_drawing_does_not_pan_the_view(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         before = (fig.ax.get_xlim(), fig.ax.get_ylim())
         _draw(fx, qapp)
         assert (fig.ax.get_xlim(), fig.ax.get_ylim()) == before
 
     def test_does_not_change_the_diffraction_pattern_or_the_roi(self, fx, qapp):
-        pattern = fx.Fig.Dfrn.Image.copy()
+        pattern = fx.Fig.Diffraction.Image.copy()
         roi = fx.Fig.RealMask.Image.copy() if fx.Fig.RealMask.Image is not None else None
         tool = _draw(fx, qapp, (0.0, 0.0), (5.0, 3.0), id="Real")
         _drag(fx.Fig.Real, tuple(tool.rect.center), (3.0, 2.0))
         qapp.processEvents()
-        np.testing.assert_array_equal(fx.Fig.Dfrn.Image, pattern)
+        np.testing.assert_array_equal(fx.Fig.Diffraction.Image, pattern)
         if roi is not None:
             np.testing.assert_array_equal(fx.Fig.RealMask.Image, roi)
 
@@ -130,18 +130,18 @@ class TestDrawing:
 
 class TestFollowsTheRegion:
     def test_moving_the_rectangle_updates_the_fft(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
         before = tool.F.copy()
         _drag(fig, (9.0, 8.0), (11.0, 9.0))                         # inside the rectangle: move it
         _settle(qapp, tool)
         np.testing.assert_allclose(tool.rect.center, [11, 9], atol=1e-6)
         crop = compute.roi_crop(fig.Image, tool.rect.center, tool.rect.size, 0.0)
-        np.testing.assert_allclose(tool.F, compute.roi_fft(crop))
+        np.testing.assert_allclose(tool.F, compute.roi_fft(crop, subtract_mean=False))
         assert not np.allclose(tool.F, before)
 
     def test_resizing_changes_the_fft_size(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
         corner = tuple(tool.rect._corner_positions()[2])               # the (+w, +h) corner at (14, 13)
         _drag(fig, corner, (16.0, 14.0))
@@ -150,14 +150,14 @@ class TestFollowsTheRegion:
         assert tool.F.shape == (11, 12)
 
     def test_rotating_changes_the_crop_and_follows_the_rectangle_frame(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         phi = 30.0
         yy, xx = np.mgrid[0:fig.Image.shape[0], 0:fig.Image.shape[1]]
         pattern = np.cos(2 * np.pi * (xx * np.cos(np.radians(phi)) + yy * np.sin(np.radians(phi))) / 6.0)
         old = fig.Image
         try:
             fig.Image = pattern
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
             tool = _draw(fx, qapp, (6.0, 2.0), (18.0, 14.0))        # 12 x 12 about (12, 8)
             tool.rect.rotation = phi
             tool.rect.updateRect.emit()
@@ -168,7 +168,7 @@ class TestFollowsTheRegion:
             assert abs(col - mag.shape[1] // 2) == 2                # 12 px / 6 px period
         finally:
             fig.Image = old
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
 
     def test_minimum_size(self, fx, qapp):
         tool = _draw(fx, qapp)
@@ -178,23 +178,27 @@ class TestFollowsTheRegion:
         assert np.all(tool.rect.size >= MIN_SIZE)
 
     def test_follows_the_image(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
         old = fig.Image
         try:
             fig.Image = np.asarray(old, float) ** 2 + 1.0
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
             crop = compute.roi_crop(fig.Image, tool.rect.center, tool.rect.size, 0.0)
-            np.testing.assert_allclose(tool.F, compute.roi_fft(crop))
+            np.testing.assert_allclose(tool.F, compute.roi_fft(crop, subtract_mean=False))
             fig.Image = np.zeros((old.shape[0] + 2, old.shape[1]))
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
             assert fig.fftTool is None
         finally:
             fig.Image = old
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
 
 
 class TestDisplayControls:
+    @pytest.fixture(autouse=True)
+    def _in_pixels(self, monkeypatch):
+        monkeypatch.setattr(ft, "fftScale", lambda app, id: (1.0, None))      # cycles/px
+
     def test_display_controls_do_not_transform_again(self, fx, qapp, monkeypatch):
         tool = _draw(fx, qapp)
         calls = []
@@ -209,16 +213,16 @@ class TestDisplayControls:
         assert calls == []
         w.windowBox.setChecked(False)                                  # these change the transform itself
         assert len(calls) == 1
-        w.meanBox.setChecked(False)
+        w.meanBox.setChecked(True)
         assert len(calls) == 2
 
-    def test_log_is_the_default_and_linear_differs(self, fx, qapp):
+    def test_linear_is_the_default_and_log_differs(self, fx, qapp):
         tool = _draw(fx, qapp)
-        assert tool.window.logBox.isChecked() and tool.window.mode == "mod"
-        log = tool.shown.values.copy()
-        tool.window.logBox.setChecked(False)
+        assert not tool.window.logBox.isChecked() and tool.window.mode == "mod"     # feedback 2026-12-22
         np.testing.assert_allclose(tool.shown.values, np.abs(tool.F))
-        assert not np.allclose(log, tool.shown.values)
+        linear = tool.shown.values.copy()
+        tool.window.logBox.setChecked(True)
+        assert not np.allclose(linear, tool.shown.values)
 
     def test_phase_is_a_colour_image(self, fx, qapp):
         tool = _draw(fx, qapp)
@@ -246,15 +250,16 @@ class TestDisplayControls:
         assert tool.shown.vmax == pytest.approx(tool.shown.values.max())
 
     def test_window_and_mean_toggles(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
-        assert tool.window.windowBox.isChecked() and tool.window.meanBox.isChecked()    # both on by default
+        # window on, the mean kept (feedback 2026-12-22)
+        assert tool.window.windowBox.isChecked() and not tool.window.meanBox.isChecked()
         cx, cy = tool.F.shape[1] // 2, tool.F.shape[0] // 2
-        assert abs(tool.F[cy, cx]) < 1e-6 * max(1.0, np.abs(tool.F).max())             # the mean is gone
-        tool.window.meanBox.setChecked(False)
         assert abs(tool.F[cy, cx]) > 1e-3
         crop = compute.roi_crop(fig.Image, tool.rect.center, tool.rect.size, 0.0)
         np.testing.assert_allclose(tool.F, compute.roi_fft(crop, window=True, subtract_mean=False))
+        tool.window.meanBox.setChecked(True)
+        assert abs(tool.F[cy, cx]) < 1e-6 * max(1.0, np.abs(tool.F).max())             # the mean is gone
 
     def test_aspect_is_equal_in_frequency(self, fx, qapp):
         tool = _draw(fx, qapp, (3.0, 2.0), (21.0, 12.0))                  # 18 wide, 10 high: k pixels not square
@@ -265,11 +270,40 @@ class TestDisplayControls:
 
 
 class TestUnits:
-    def test_diffraction_is_always_cycles_per_pixel(self, fx, qapp, monkeypatch):
-        monkeypatch.setattr(ft, "axisScale", lambda app, id: (0.25, "mrad"))
+    def test_calibrated_diffraction_is_one_over_mrad(self, fx, qapp, monkeypatch):
+        monkeypatch.setattr(ft, "fftScale", lambda app, id: (0.25, "mrad"))
         tool = _draw(fx, qapp)
-        assert not tool.window.unitsBox.isVisibleTo(tool.window)
-        assert tool.kunits == "cycles/px" and tool.window.ax.get_xlabel() == "kx (cycles/px)"
+        assert tool.window.unitsBox.isEnabled() and tool.window.unitsBox.isChecked()
+        assert tool.kunits == "1/mrad" and tool.dunits == "mrad"
+        assert not tool.window.calibLink.isVisibleTo(tool.window)
+        tool.window.unitsBox.setChecked(False)
+        assert tool.kunits == "cycles/px"
+
+    def test_diffraction_in_inverse_angstrom_gives_angstrom(self, fx, qapp, monkeypatch):
+        monkeypatch.setattr(ft, "fftScale", lambda app, id: (0.01, "1/Å"))
+        tool = _draw(fx, qapp)
+        assert tool.kunits == "Å" and tool.dunits == "1/Å"
+
+    def test_uncalibrated_diffraction_links_to_the_calibration(self, fx, qapp, monkeypatch):
+        monkeypatch.setattr(ft, "fftScale", lambda app, id: (1.0, None))
+        tool = _draw(fx, qapp)
+        assert not tool.window.unitsBox.isEnabled() and tool.kunits == "cycles/px"
+        assert tool.window.calibLink.isVisibleTo(tool.window)
+        assert "diffraction calibration" in tool.window.calibLink.text()
+        tool.window.calibLink.linkActivated.emit("#")
+        qapp.processEvents()
+        sw = fx.SettingsWindow
+        assert sw.SettingsTabGroup.currentWidget() is sw.WindowsTab
+
+    @pytest.mark.parametrize("code, shown", [("A", "Å"), ("um", "µm"), ("nm", "nm")])
+    def test_real_space_units_are_shown_as_symbols(self, fx, qapp, monkeypatch, code, shown):
+        from quant4d.callbacks import profile_tools as pt
+        monkeypatch.setattr(fx.D, "ScanUnits", code)
+        monkeypatch.setattr(fx.D, "ScanStep", 0.5)
+        assert pt.axisScale(fx, "Real") == (0.5, shown)
+        tool = _draw(fx, qapp, (0.0, 0.0), (5.0, 3.0), id="Real")
+        assert (tool.kunits, tool.dunits) == (f"1/{shown}", shown)
+        assert tool.window.ax.get_xlabel() == f"kx (1/{shown})"
 
     def test_real_space_is_one_over_nm_with_a_toggle_to_pixels(self, fx, qapp, monkeypatch):
         monkeypatch.setattr(ft, "axisScale", lambda app, id: (0.5, "nm"))
@@ -287,9 +321,14 @@ class TestUnits:
         tool = _draw(fx, qapp, (0.0, 0.0), (5.0, 3.0), id="Real")
         assert not tool.window.unitsBox.isEnabled()
         assert tool.kunits == "cycles/px"
+        assert "scan step" in tool.window.calibLink.text() and tool.window.calibLink.isVisibleTo(tool.window)
 
 
 class TestReadoutAndExport:
+    @pytest.fixture(autouse=True)
+    def _in_pixels(self, monkeypatch):
+        monkeypatch.setattr(ft, "fftScale", lambda app, id: (1.0, None))      # cycles/px
+
     def test_click_gives_frequency_spacing_and_angle(self, fx, qapp):
         tool = _draw(fx, qapp)
         ax = tool.window.ax
@@ -322,7 +361,7 @@ class TestReadoutAndExport:
 
 class TestClosing:
     def test_closing_the_window_removes_the_rectangle(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         n = len(fig.ax.patches)
         tool = _draw(fx, qapp)
         assert len(fig.ax.patches) == n + 1
@@ -333,7 +372,7 @@ class TestClosing:
         assert ft.InteractiveRectangle.lock is None
 
     def test_a_removed_rectangle_no_longer_reacts(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         tool = _draw(fx, qapp)
         tool.close()
         before = (fig.ax.get_xlim(), fig.ax.get_ylim())
@@ -342,9 +381,9 @@ class TestClosing:
         assert (fig.ax.get_xlim(), fig.ax.get_ylim()) == before
 
     def test_both_tools_can_share_an_image_and_close_together(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         _draw(fx, qapp, (3.0, 3.0), (11.0, 11.0))
-        assert pt.armLineProfile(fx, "Dfrn")
+        assert pt.armLineProfile(fx, "Diffraction")
         _drag(fig, (14.0, 2.0), (20.0, 2.0))
         qapp.processEvents()
         assert fig.fftTool is not None and fig.lineTool is not None
@@ -352,22 +391,22 @@ class TestClosing:
         assert fig.fftTool is None and fig.lineTool is None
 
     def test_cleared_data_ends_the_tool(self, fx, qapp):
-        fig = fx.Fig.Dfrn
+        fig = fx.Fig.Diffraction
         _draw(fx, qapp)
         old = fig.Image
         try:
             fig.Image = None
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
             assert fig.fftTool is None
         finally:
             fig.Image = old
-            plotImage(fx, "Dfrn")
+            plotImage(fx, "Diffraction")
 
 
 class TestUnavailable:
     def test_line_scan_and_other_windows(self):
         app = SimpleNamespace(Fig={"Real": SimpleNamespace(Image=np.zeros((1, 12)), space="Real", type="Primary"),
-                                   "Preview": SimpleNamespace(Image=np.zeros((8, 8)), space="Dfrn", type="Preview")})
+                                   "Preview": SimpleNamespace(Image=np.zeros((8, 8)), space="Diffraction", type="Preview")})
         assert ft.armFFT(app, "Real") is False
         assert ft.armFFT(app, "Preview") is False
 

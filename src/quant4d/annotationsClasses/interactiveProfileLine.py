@@ -35,6 +35,7 @@ from .interactiveLine import LINE_TOL, InteractiveLine
 SELECTED_COLOR = "#ffd400"
 _WIDER_KEYS = ("+", "=")
 _NARROWER_KEYS = ("-", "_")
+from ._keys import set_key_target
 
 
 class ProfileLine(InteractiveLine):
@@ -161,6 +162,7 @@ class ProfileLine(InteractiveLine):
         self._grab = grab
         self._press = (self.ends.copy(), event.xdata, event.ydata)
         InteractiveLine.lock = self
+        set_key_target(self.canvas, self)     # the arrow keys move it now
 
     def on_press(self, event):
         if (event.button == MouseButton.LEFT and event.inaxes is self.axis and event.xdata is not None

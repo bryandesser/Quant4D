@@ -1,6 +1,120 @@
 Changelog
 =========
 
+1.4.0 (2026-12-24)
+------------------
+
+- **PyQt5 5.15.12 is excluded.**  That release (2026-12-22) crashes as soon as an
+  application starts.  If Quant4D stops at startup, install 5.15.11:
+  ``pip install PyQt5==5.15.11``.
+- **Units in the tool windows (2026-12-23).**  The line profile, FFT, Measure and
+  Region Statistics windows write Å and µm (they showed ``A`` and ``um``), also
+  in what they copy and in the column names of their CSV files.
+- **Feedback fixes (2026-12-23, second round).**  Ctrl+M arms **Measure** on
+  the focused image (Custom Aperture Maths no longer has a key) and Ctrl+Home is
+  **Window > Layouts > Default**, from any window.  Opening the Import window
+  hides the mask windows too.  A point ROI's **Edit** X and Y fields keep to the
+  scan.  The annular integration step finds round steps again when the shown
+  scale is rounded (α = 12 mrad on a 7.37 px beam: 2 mrad, not 12/7).
+  Opening a session with a real-space ROI from a file allows **Invert**.
+  **Home** in a line profile or FFT window shows the whole plot; **Delete** in a
+  line profile, FFT, Measure or Region Statistics window closes it and removes
+  its line or rectangle.  The arrow keys move a polygon ROI (they raised an
+  error).
+- **Dfrn is now Diffraction everywhere** (breaking): the diffraction windows
+  are ``Diffraction`` and ``DiffractionMask`` in the code, ``win.image(...)``,
+  sessions, layouts, figure panels, batch output (``<file>_Diffraction.tif``)
+  and saved file names, as in the MATLAB version.  Sessions and layouts saved
+  with the old names are not translated.
+- **Docs.**  *Launching the application* (after Installation): ``quant4d``,
+  ``python -m quant4d``, ``--debug``, ``--help``, ``--version``, batch mode and
+  its options, and the environment variables.  *Sessions, layouts and batch
+  processing* gathers sessions (with what a session file holds and where the
+  autosave is), recent files, undo, layouts and batch processing.
+- **Feedback fixes (2026-12-22).**
+  The diffraction window's toolbar has only the Pattern list and the cursor
+  readout (its navigation buttons went; the mouse wheel and keys still zoom
+  and pan).
+  **median** is gone from the Pattern list: on a 128 × 128 × 256 × 256 dataset
+  it took about 24 s.  Clicking into a number field selects its value.  Delete
+  removes the selected custom mask; Ctrl+W closes the Settings, Import, Save,
+  Keyboard Shortcuts and tool windows.  The status bar names a file as soon as
+  its import starts, and an import closes the line profiles, FFTs and
+  measurements (Hide All and the Import window hide them).  Both Grid
+  apertures show the grab cursor.  Vector-field arrows keep their size when
+  zoomed.  Mask shading follows annotations while they are dragged, and the
+  virtual aperture's controls update it.  Closing an FFT removes its
+  rectangle at once.  Save Figure Panel starts in the chosen format and
+  takes the images in the order they are clicked in the Save list (each shows
+  its panel letter).  The Save and Import windows
+  open whole on the main window's screen.  Opening a session made on another
+  import of the same file (another size or part) imports it again.  File >
+  Open Session, Open Recent and Layouts work before any import.  No dead "?"
+  button on dialogs, no debug menu entry, and Bandpass masks grey out flip
+  and transpose.  Swap Diffraction X/Y on a square detector transposes the
+  alignment and masks and asks whether the beam is still right (a non-square
+  detector goes to Alignment).  Arrow keys move the annotation last clicked
+  (one pixel, ten with Shift); Shift while rotating an ROI turns it in 45°
+  steps; a point ROI sits on whole pixels.  Show All Windows is Ctrl+U
+  (Ctrl+A was taken back for select-all).  The FFT and line-profile plots zoom
+  with the wheel, pan with a drag and show everything again on a double-click.
+  The annular integration step is fitted so a whole number of steps reaches the
+  transmitted beam's edge, preferring a round step (0.1, 0.25, 0.5 mrad, ...)
+  when one divides α.  The wheel steps the numbers in the custom mask
+  coordinate table.  The FFT window starts linear with the mean kept, is
+  calibrated for a diffraction pattern too (1/mrad, or Å with the scale in 1/Å)
+  and links to the calibration when there is none.  dCoM is the Fourier
+  divergence, the operator iCoM's integration inverts, so dCoM = ∇²(iCoM)
+  (it was central differences, which damp fine detail and treat the scan's
+  edges differently).  The API reference drops the deprecated ``allFunctions`` and
+  ``displayCallbacks`` shims and documents sessions, layouts and recent files.
+- **File > Open Session** no longer moves the windows. It still shows and hides
+  them as the session did; **Window > Layouts** puts them in place.
+- **Batch processing.**  **File > Batch Process**, ``quant4d batch`` on the
+  command line and ``quant4d.batch(...)`` run a session's analysis over many
+  datasets: each is imported with the session's settings, the beam is found
+  again, and the chosen images, a session file per dataset and a CSV log are
+  written.  A file that fails is skipped and logged.
+- **Publication export.**  Annotated images can be PNG, SVG or PDF, with a
+  scale bar, the colour wheel (CoM phase), an inset of the detector mask and a
+  label from a template (``{mode} {inner}-{outer} {unit}, {voltage} kV``).
+  **Save Figure Panel** tiles the selected images into one labelled figure
+  with a shared scale bar.  Saved PNGs and TIFFs carry the analysis that made
+  them (PNG text chunk ``Quant4D``, TIFF ImageDescription).
+- **Measure** and **Region Statistics** in the image windows' right-click
+  menu: a line's calibrated length, direction and (in mrad) lattice spacing;
+  a rectangle's pixel count, area, sum, mean, std, median, min and max.  Both
+  copy to the clipboard or save as CSV.
+- The diffraction window's **Pattern** list adds **min**.
+- **Sessions.**  **File > Save Session** / **Open Session** keep the whole
+  analysis (calibration, detectors and masks, ROI, display, windows) in a
+  ``.q4d.json`` file with the dataset's path and import settings; opening one
+  imports the dataset if needed.  The MATLAB version uses the same files.  The
+  analysis is autosaved every two minutes (**File > Restore Autosaved Session**).
+- **Edit > Undo / Redo** (Ctrl+Z, Ctrl+Shift+Z) for the calibration, detector,
+  mask and ROI settings, 50 steps.
+- **Window > Layouts**: save the window arrangement under a name and return to
+  it, or to the default arrangement.
+- **File > Open Recent** lists the last ten datasets.  Opening one, or picking
+  the same file again in the Import window, fills in the import settings it was
+  imported with (axis ordering, offset, header and footer, data type, byte
+  order, sizes, partial import, voltage and scan step), as long as the file has
+  not changed since.  A file that no longer exists is greyed out.
+- **Help > Keyboard Shortcuts** (Ctrl+/) lists every key, with a search box.
+  The list is read from the menus, so it is always complete; the docs have the
+  same table (Graphical User Interface > Main window).
+- **Calibrated cursor readout.**  Beside the pixel and its value, the image
+  windows show where the cursor is in physical units: on the diffraction
+  pattern the scattering vector from the beam centre in mrad (x, y, length,
+  direction) and the lattice spacing it corresponds to in Å; on real-space
+  images the probe position in the scan step's unit.  The full text is in the
+  readout's tooltip when a narrow window cuts it short.
+- **Analysis state** (for developers): ``callbacks.state.capture`` and
+  ``apply`` read and set the whole analysis (calibration, detector mode and
+  geometry, real-space ROI, display, window layout) as versioned JSON, the same
+  format MATLAB Quant4D reads and writes.  Sessions, undo and batch processing
+  are built on it.
+
 1.3.0 (2026-12-19)
 ------------------
 

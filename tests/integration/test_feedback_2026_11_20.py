@@ -24,8 +24,8 @@ def annular(loaded_app, qapp):
 class TestCalibrationsInWindowsTab:
     def test_layout(self, app):
         sw = app.SettingsWindow
-        for name in ("DfScale", "DfScaleUnits", "ScaleBarDfrn"):
-            assert sw.DfrnWindowTab.isAncestorOf(getattr(sw, name)), name
+        for name in ("DfScale", "DfScaleUnits", "ScaleBarDiffraction"):
+            assert sw.DiffractionWindowTab.isAncestorOf(getattr(sw, name)), name
         for name in ("RsStep", "RsUnits", "ScaleBarReal"):
             assert sw.RealWindowTab.isAncestorOf(getattr(sw, name)), name
         # detector coordinate options: not in the Windows tabs (Bryan, 2026-11-20: the two tabs look alike);
@@ -37,8 +37,8 @@ class TestCalibrationsInWindowsTab:
 
     def test_rotation_icons_gone(self, app):
         sw = app.SettingsWindow
-        assert not hasattr(sw, "RotDfrnIcon") and not hasattr(sw, "RotRealIcon")
-        assert sw.DfrnWindowTab.isAncestorOf(sw.RotDfrn) and sw.RealWindowTab.isAncestorOf(sw.RotReal)
+        assert not hasattr(sw, "RotDiffractionIcon") and not hasattr(sw, "RotRealIcon")
+        assert sw.DiffractionWindowTab.isAncestorOf(sw.RotDiffraction) and sw.RealWindowTab.isAncestorOf(sw.RotReal)
 
     def test_diffraction_scale_follows_the_main_window(self, annular, qapp):
         w = annular
@@ -57,8 +57,8 @@ class TestCalibrationsInWindowsTab:
         assert w.mradPx.value() == pytest.approx(2 * old, abs=1e-4)
         assert w.Alpha.value() == pytest.approx(2 * old * r, abs=0.01)      # angle follows the scale
         assert w.AnnRo_NF.value() == pytest.approx(2 * ring_mrad, rel=0.01)  # detector shown in mrad
-        w.Fig.Dfrn.canvas.draw()
-        assert w.Fig.Dfrn.scaleBar.label.endswith(" mrad")
+        w.Fig.Diffraction.canvas.draw()
+        assert w.Fig.Diffraction.scaleBar.label.endswith(" mrad")
 
 
 class TestImageWindowChrome:
@@ -67,22 +67,22 @@ class TestImageWindowChrome:
     width left over, so navigation buttons overflow before the dropdown does."""
 
     def test_pattern_dropdown_first_in_the_toolbar(self, loaded_app):
-        fig = loaded_app.Fig.Dfrn
-        combo = loaded_app.DfrnCombine
+        fig = loaded_app.Fig.Diffraction
+        combo = loaded_app.DiffractionCombine
         assert fig.toolbar.isAncestorOf(combo)
         assert fig.toolbar.widgetForAction(fig.toolbar.actions()[0]) is combo
         assert not fig.toolbar.coordinates                  # matplotlib's own label is not used
 
     @pytest.mark.parametrize("width", [480, 220])
     def test_pattern_dropdown_visible_on_narrow_windows(self, loaded_app, qapp, width):
-        fig = loaded_app.Fig.Dfrn
+        fig = loaded_app.Fig.Diffraction
         fig.show()
         fig.setImageSize(width, width)
         fig.toolbar.set_message("x=123, y=456\n1.234567e+03")       # a long readout must not push it out
         qapp.processEvents()
-        assert loaded_app.DfrnCombine.isVisible()
+        assert loaded_app.DiffractionCombine.isVisible()
 
-    @pytest.mark.parametrize("id", ["Dfrn", "Real"])
+    @pytest.mark.parametrize("id", ["Diffraction", "Real"])
     def test_readout_in_the_toolbar(self, loaded_app, qapp, id):
         fig = loaded_app.Fig[id]
         fig.toolbar.set_message("x=3, y=4\n1.5")
@@ -151,15 +151,15 @@ class TestMaskOpacityReset:
         w = loaded_app
         sw = w.SettingsWindow
         set_mode(w, qapp, "AnnMod")
-        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
-        w.Fig.DfrnMask.hide()
+        sw.DispImage.setCurrentIndex(sw.DispImage.findData("Diffraction"))
+        w.Fig.DiffractionMask.hide()
         sw.DispMaskOpa.setValue(40)
         qapp.processEvents()
-        assert w.Fig.Dfrn.maskOpa == 40
+        assert w.Fig.Diffraction.maskOpa == 40
         sw.DispMaskOpaReset.click()
         qapp.processEvents()
-        assert (sw.DispMaskOpa.value(), sw.DispMaskOpa_NF.value(), w.Fig.Dfrn.maskOpa) == (0, 0, 0)
-        assert not w.Fig.DfrnMask.isVisible()
+        assert (sw.DispMaskOpa.value(), sw.DispMaskOpa_NF.value(), w.Fig.Diffraction.maskOpa) == (0, 0, 0)
+        assert not w.Fig.DiffractionMask.isVisible()
         assert "0 %" in sw.DispMaskOpaReset.toolTip()
 
 

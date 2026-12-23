@@ -335,7 +335,7 @@ def test_combine_frames_edge_cases(data):
     assert np.allclose(compute.combine_frames(neg, np.ones(n), "sqrt"), 0)
     assert np.allclose(compute.combine_frames(neg, np.ones(n), "ln"), np.log(n)), "log of the magnitude, as MATLAB real(log(x))"
     with pytest.raises(ValueError):
-        compute.combine_frames(data, np.ones(n), "median")
+        compute.combine_frames(data, np.ones(n), "mode")
 
 
 # ------------------------------------------------------------------ AutoCurl
@@ -405,3 +405,25 @@ def test_fourier_bandpass():
     band = compute.fourier_bandpass(img, 2, 5) + compute.fourier_bandpass(img, 0, 1.99) \
         + compute.fourier_bandpass(img, 5.01, 100)
     np.testing.assert_allclose(band, img, atol=1e-12)                                 # bands add up
+
+
+def test_fourier_divergence_is_the_laplacian_of_icom():
+    """dCoM uses iCoM's Fourier operator (feedback 2026-12-22): dCoM = ∇²(iCoM), exactly for a
+    periodic potential, on a non-square scan too."""
+    ny, nx = 24, 40
+    y, x = np.mgrid[0:ny, 0:nx].astype(float)
+    ax, ay = 2 * np.pi * 3 / nx, 2 * np.pi * 2 / ny
+    phi = np.sin(ax * x) * np.cos(ay * y)
+    gx = ax * np.cos(ax * x) * np.cos(ay * y)
+    gy = -ay * np.sin(ax * x) * np.sin(ay * y)
+    lap = -(ax ** 2 + ay ** 2) * phi
+    d = compute.fourier_divergence(gx, gy)
+    np.testing.assert_allclose(d, lap, atol=1e-10)
+    icom = compute.integrate_field(gx, gy)
+    np.testing.assert_allclose(icom, phi - phi.mean(), atol=1e-10)
+    # the spectral Laplacian of iCoM is dCoM, for any field (a curl part is invisible to both)
+    rng = np.random.default_rng(0)
+    fx, fy = rng.normal(size=(ny, nx)), rng.normal(size=(ny, nx))
+    KX, KY = np.meshgrid(np.fft.fftfreq(nx), np.fft.fftfreq(ny))
+    lap_icom = np.fft.ifft2(-(2 * np.pi) ** 2 * (KX ** 2 + KY ** 2) * np.fft.fft2(compute.integrate_field(fx, fy))).real
+    np.testing.assert_allclose(compute.fourier_divergence(fx, fy), lap_icom, atol=1e-9)

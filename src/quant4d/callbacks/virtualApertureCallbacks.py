@@ -33,7 +33,7 @@ Annotation attributes (self.A.*)
 from ..annotationsClasses.interactiveCircle import InteractiveCircle
 from ..annotationsClasses.interactivePoint import InteractivePoint
 import numpy as np
-from .layout import dfrn_shape, real_shape
+from .layout import diffraction_shape, real_shape
 from . import compute  # noqa: E402
 from .signals import signals_blocked  # noqa: E402
 from .utils import refreshCanvas  # noqa: E402
@@ -63,7 +63,7 @@ def vrApFromControls(self, a: float, b: float) -> np.ndarray:
         xy = np.asarray(self.B0, float) + a / s * np.array([np.cos(np.radians(b)), np.sin(np.radians(b))])
     else:
         xy = np.asarray(self.RB0, float) + np.array([a, b]) / s
-    ny, nx = dfrn_shape(self.D)
+    ny, nx = diffraction_shape(self.D)
     return np.clip(xy, 0, [nx - 1, ny - 1])
 
 
@@ -76,7 +76,7 @@ def syncVrApControls(self) -> None:
         return
     s = float(self.DfPxR)
     unit = " " + (self.SettingsWindow.DCUnit.currentData() or "px")
-    ny, nx = dfrn_shape(self.D)
+    ny, nx = diffraction_shape(self.D)
     if _polar(self):
         # out to the pattern's farthest corner from the beam centre (as far as the aperture can go)
         b0 = np.asarray(self.B0, float)
@@ -171,7 +171,7 @@ def virtualApertureCallbacks(self):  # noqa: C901
           self.A.VrApMirL : Line2D mirror axis (if mirror enabled)
           self.A.VrApMirP : InteractivePoint drag handle on mirror axis
         """
-        ax = self.Fig.Dfrn.ax
+        ax = self.Fig.Diffraction.ax
         b0 = self.B0
         r = float(self.VrApR.value())
         nsym = int(self.VrApSymm.currentData() or 1)
@@ -256,7 +256,7 @@ def virtualApertureCallbacks(self):  # noqa: C901
         self.A.VrAp.companions = copies
         if self.A.VrApMirP is not None:
             self.A.VrApMirP.companions = copies
-        refreshCanvas(self.Fig.Dfrn.canvas, self.A.VrAp, self.A.VrApMirP)
+        refreshCanvas(self.Fig.Diffraction.canvas, self.A.VrAp, self.A.VrApMirP)
 
     # ------------------------------------------------------------------
     # move — handle interactive changes
@@ -351,8 +351,12 @@ def virtualApertureCallbacks(self):  # noqa: C901
                              self.VrApMirrRot.value()]):
                 calcVrAp()              # shows the new image itself (now, or when the calculation ends)
             else:
+                # the mask all the same: another mode's may be there (the image is the cached one)
+                self.Fig.DiffractionMask.Image = vrApMask().astype(self.D.DataType)
                 plotImage(self, 'Real')
-            plotImage(self, 'DfrnMask')
+            plotImage(self, 'DiffractionMask')
+            from .plotting import refreshMaskOpacity  # noqa: E402
+            refreshMaskOpacity(self, "Diffraction")    # the shading on the pattern follows the apertures now
 
     # ------------------------------------------------------------------
     # calcVrAp — build the mask and compute the virtual image
@@ -371,6 +375,12 @@ def virtualApertureCallbacks(self):  # noqa: C901
           4. Dot-product the boolean mask with self.Data → one value per scan pixel
           5. Store result as self.Fig.Real.Image
         """
+        mask = vrApMask()
+        self.Fig.DiffractionMask.Image = mask.astype(self.D.DataType)      # also when empty or inverted
+        calcVrApImage(mask)
+
+    def vrApMask():
+        """The union of the aperture copies (symmetry and mirror), inverted if asked: (NPxY, NPxX) bool."""
         b0 = self.B0
         r = float(self.VrApR.value())
         nsym = int(self.VrApSymm.currentData() or 1)
@@ -378,7 +388,7 @@ def virtualApertureCallbacks(self):  # noqa: C901
         mirror = self.VrApMirror.isChecked()
         mirr_ang = float(self.VrApMirrRot.value())
         xy = np.asarray(self.P.VrApXY, dtype=float)
-        shape = dfrn_shape(self.D)
+        shape = diffraction_shape(self.D)
 
         # Collect all aperture centre positions
         centres = []
@@ -392,10 +402,10 @@ def virtualApertureCallbacks(self):  # noqa: C901
 
         # Union of all aperture copies, (NPxY, NPxX)
         mask = compute.circles_mask(shape, centres, r)
-        if invert:
-            mask = ~mask
-        self.Fig.DfrnMask.Image = mask.astype(self.D.DataType)      # also when empty or inverted
+        return ~mask if invert else mask
 
+    def calcVrApImage(mask):
+        """The virtual image of *mask*, shown when it is computed."""
         if not mask.any():
             self.Fig.Real.Image = np.zeros(real_shape(self.D),
                                            dtype=self.D.DataType)
@@ -434,7 +444,7 @@ def virtualApertureCallbacks(self):  # noqa: C901
             drawVrAp()
             syncVrApControls(self)
             calcVrAp()
-            plotImage(self, 'DfrnMask')
+            plotImage(self, 'DiffractionMask')
 
         case (self.VrApR | self.VrApSymm | self.VrApInvert
               | self.VrApMirror | self.VrApMirrRot | self.VrApMirrRot_NF
@@ -447,7 +457,7 @@ def virtualApertureCallbacks(self):  # noqa: C901
 
         case self.UpdateImages:
             calcVrAp()
-            plotImage(self, 'DfrnMask')
+            plotImage(self, 'DiffractionMask')
 
         case _:
             # Fallback: treat any unrecognised sender as a redraw trigger

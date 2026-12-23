@@ -22,21 +22,21 @@ def fresh(app, qapp, sample_raw_file):
 
 
 def _annular_reference(app):
-    mask = np.asarray(app.Fig.DfrnMask.Image, bool)
+    mask = np.asarray(app.Fig.DiffractionMask.Image, bool)
     return np.asarray(app.Data, float)[:, mask.ravel()].sum(axis=1).reshape(app.D.NFrY, app.D.NFrX)
 
 
 def test_swap_diffraction_xy(fresh, qapp, synthetic_data):
-    fresh.SettingsWindow.SwapDfrnXY.click()
+    fresh.SettingsWindow.SwapDiffractionXY.click()
     qapp.processEvents()
     assert (fresh.D.NPxX, fresh.D.NPxY) == (DET_Y, DET_X)
     assert np.array_equal(np.asarray(fresh.Data), synthetic_data), "swapping X/Y must not move data"
-    assert fresh.Fig.Dfrn.Image.shape == (DET_X, DET_Y)
-    assert np.allclose(fresh.Fig.Dfrn.Image, synthetic_data.mean(axis=0).reshape(DET_X, DET_Y), rtol=1e-5)
+    assert fresh.Fig.Diffraction.Image.shape == (DET_X, DET_Y)
+    assert np.allclose(fresh.Fig.Diffraction.Image, synthetic_data.mean(axis=0).reshape(DET_X, DET_Y), rtol=1e-5)
     assert np.allclose(fresh.Fig.Real.Image, _annular_reference(fresh), rtol=1e-5)
     for mode in ("CoMMod", "DPCMod", "VrApMod", "CustMod", "AnnMod"):     # every mode copes with the new shape
         set_mode(fresh, qapp, mode)
-    fresh.SettingsWindow.SwapDfrnXY.click()
+    fresh.SettingsWindow.SwapDiffractionXY.click()
     qapp.processEvents()
     assert (fresh.D.NPxX, fresh.D.NPxY) == (DET_X, DET_Y)
     assert "Diffraction (X⨯Y): 24⨯16" in fresh.SettingsWindow.DataInfo.toPlainText()
@@ -81,7 +81,7 @@ def test_swap_byte_order_lazy(app, qapp, sample_raw_file, synthetic_data, monkey
     assert iw.ImpMemType.isEnabled(), "lazy loading should be offered for native float data"
     iw.ImpMemType.setCurrentIndex(1)
     iw.ImportDataButton.click()
-    assert wait_until(qapp, lambda: app.Data is not None and app.Fig.Dfrn.Image is not None)
+    assert wait_until(qapp, lambda: app.Data is not None and app.Fig.Diffraction.Image is not None)
     assert isinstance(app.Data, np.memmap) and not app.Data.flags.writeable
     monkeypatch.setattr(dso, "notifDLG", lambda *a, **k: "Yes")
     app.SettingsWindow.SwapByteOrder.click()

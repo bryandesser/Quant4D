@@ -5,7 +5,7 @@ from .window_manager import enableWindows
 from ..annotationsClasses.interactiveAnnulus import InteractiveAnnulus
 from ..annotationsClasses.interactivePoint import InteractivePoint
 import numpy as np
-from .layout import dfrn_shape, real_shape
+from .layout import diffraction_shape, real_shape
 from .signals import all_signals_blocked, signals_blocked  # noqa: E402
 from . import compute  # noqa: E402
 from .compute.backend import _TORCH_AVAILABLE  # noqa: E402,F401  (monkeypatched by tests)
@@ -103,7 +103,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         Existing artists are updated in place (the handle may be the one being dragged: replacing it
         would end the drag); only a change of the number of segments/rungs makes new lines.
         """
-        ax = self.Fig.Dfrn.ax
+        ax = self.Fig.Diffraction.ax
         ri_idx, ro_idx = self.AnnRi.value()
         ri_px = ri_idx * self.D.annWidth
         ro_px = ro_idx * self.D.annWidth
@@ -148,7 +148,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         if self.A.adf is not None:
             self.A.adf.companions = lambda: segArtists(self) if self.DetrMode.currentData() == "DPCMod" else []
 
-        refreshCanvas(self.Fig.Dfrn.canvas, self.A.adf, self.A.SegDetrP0)
+        refreshCanvas(self.Fig.Diffraction.canvas, self.A.adf, self.A.SegDetrP0)
 
     # ------------------------------------------------------------------
     # drawScanDir — scan-direction arrows on the diffraction pattern
@@ -163,7 +163,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         handle while it is dragged would end the drag, and the labels were added anew on every
         change, piling up on the pattern.
         """
-        ax = self.Fig.Dfrn.ax
+        ax = self.Fig.Diffraction.ax
         sd = self.ScanDir.value()      # scan rotation in degrees
         syf = 1 - 2 * self.ScanDirYFlip.isChecked()   # Y flip: +1 or -1
         b0 = np.asarray(self.B0, float)
@@ -197,7 +197,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
             elif not handle.dragging:
                 handle.point.set_offsets([tip])
 
-        refreshCanvas(self.Fig.Dfrn.canvas, self.A.ScanDirXcirc, self.A.ScanDirYcirc)
+        refreshCanvas(self.Fig.Diffraction.canvas, self.A.ScanDirXcirc, self.A.ScanDirYcirc)
 
     # ------------------------------------------------------------------
     # moveAnnDetr — live-update detectors when parameters change
@@ -362,7 +362,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
                 # 2D distance matrix is recalculated in integrateAnnular;
                 # here just recompute the real-space image from cached adfImages
                 mask_ann = compute.annular_mask(self.A.k, ri, ro)
-                self.Fig.DfrnMask.Image = mask_ann.astype(self.D.DataType)
+                self.Fig.DiffractionMask.Image = mask_ann.astype(self.D.DataType)
                 self.Fig.Real.Image = self.adfImages[
                     :, :, ri: ro + 1
                 ].sum(axis=2)
@@ -389,7 +389,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         r2 = self.AnnRi.value()[1] * self.D.annWidth
 
         if self.A.adf is None:
-            self.A.adf = InteractiveAnnulus(self.Fig.Dfrn.ax, c, r1, r2, color='r')
+            self.A.adf = InteractiveAnnulus(self.Fig.Diffraction.ax, c, r1, r2, color='r')
             self.A.adf.connect()
             self.A.adf.updateCircle.connect(lambda: moveAnnDetr())
 
@@ -407,7 +407,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         if isDiffToPrev(self, "B0", self.B0) or width_changed:
             # ring number of every pixel, (NPxY, NPxX), and the integral of
             # every ring for every probe position
-            self.A.k = compute.radial_index(dfrn_shape(self.D), self.B0, self.D.annWidth)
+            self.A.k = compute.radial_index(diffraction_shape(self.D), self.B0, self.D.annWidth)
             k = self.A.k
             self.adfImages = compute.ring_integrals(self.Data, k, self.D.GPU).reshape(
                 self.D.NFrY, self.D.NFrX, -1
@@ -631,7 +631,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         removeScanDir(self)
         enableAnnUI()
         plotAllPatterns()
-        axisDirectionCallbacks(self, ("Dfrn",))
+        axisDirectionCallbacks(self, ("Diffraction",))
 
     # ------------------------------------------------------------------
     # plotAllPatterns — refresh visible image windows
@@ -696,7 +696,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
               | self.UpdateImages):
             moveAnnDetr()
             if self.sender() in (self.ScanDir, self.ScanDir_NF, self.ScanDirYFlip):
-                axisDirectionCallbacks(self, ("Dfrn",))     # scan-direction arrows
+                axisDirectionCallbacks(self, ("Diffraction",))     # scan-direction arrows
         case self.AutoCurl:
             autoCurl()
         case self.AnnStep:      # new ring width: integrate again, the detector keeps its size
@@ -710,7 +710,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
             removeScanDir(self)
             if self.ScanDirUnlock.isChecked():
                 drawScanDir()
-            axisDirectionCallbacks(self, ("Dfrn",))     # scan arrows hide while aligning
+            axisDirectionCallbacks(self, ("Diffraction",))     # scan arrows hide while aligning
 
 
 # ------------------------------------------------------------------
@@ -769,15 +769,54 @@ def removeScanDir(self) -> None:
             setattr(self.A, f"ScanDir{k}circ", None)
 
 
+ROUND_STEPS_MRAD = (0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5, 1.0, 2.0, 2.5, 5.0, 10.0)
+
+
+def fitRingStep(width_px: float, radius_px: float, mrad_per_px: float = 0.0) -> float:
+    """The annular ring width (pixels) for one asked for, made to divide the transmitted beam's
+    radius so a ring edge falls on the beam's edge and an annulus can be set to α exactly
+    (feedback 2026-12-22).  With a calibration, a round step in mrad (0.1, 0.25, 0.5, 1, 2, ...)
+    that divides α is used, the one nearest the step asked for, within a factor of 4 (feedback
+    2026-12-23: α = 12 mrad on 7.37 px gave 12/7 = 1.714 because the shown scale is rounded, so α
+    was 11.9998; now 2); otherwise radius / n for the whole number n nearest radius / width_px.  Unchanged while there
+    is no beam radius."""
+    width_px, radius_px, mrad_per_px = float(width_px), float(radius_px), float(mrad_per_px)
+    if radius_px <= 0 or width_px <= 0:
+        return width_px
+    if mrad_per_px > 0:
+        alpha, asked = radius_px * mrad_per_px, width_px * mrad_per_px
+        # α from the rounded scale is a little off (11.9998 for 12): α as entered, to 0.01 mrad
+        # (the scale is shown to 4 decimals: α is off by up to radius × 0.00005)
+        if abs(alpha - round(alpha, 2)) <= radius_px * 5e-5 + 1e-9:
+            alpha = round(alpha, 2)
+        fits = [s for s in ROUND_STEPS_MRAD
+                if 0.25 <= s / asked <= 4.0 and alpha / s >= 1
+                and abs(alpha / s - round(alpha / s)) < 1e-6 * alpha / s]
+        if fits:
+            best = min(fits, key=lambda s: (abs(np.log(s / asked)), -s))
+            return radius_px / round(alpha / best)      # a whole number of rings in the radius
+    return radius_px / max(1, int(round(radius_px / width_px)))
+
+
+def fitRingWidth(self, width_px: float) -> float:
+    """:func:`fitRingStep` for this window's beam radius and calibration."""
+    return fitRingStep(width_px, float(self.TBR.value()), float(self.mradPx.value()))
+
+
 def annStepChanged(self) -> None:
-    """Annular Integration Step (mrad) edited: the ring width in pixels; in Annular/CoM/DPC modes the
-    annular images are integrated again (in Alignment mode that happens on leaving it)."""
+    """Annular Integration Step (mrad) edited: the ring width in pixels, fitted to the beam
+    (:func:`fitRingWidth`); in Annular/CoM/DPC modes the annular images are integrated again (in
+    Alignment mode that happens on leaving it)."""
     if self.blockAllSignals or self.Data is None:
         return
     mrad_per_px = float(self.mradPx.value())
     if mrad_per_px <= 0:
         return
-    self.D.annWidth = float(self.AnnStep.value()) / mrad_per_px
+    self.D.annWidth = fitRingWidth(self, float(self.AnnStep.value()) / mrad_per_px)
+    shown = self.D.annWidth * mrad_per_px
+    if abs(shown - float(self.AnnStep.value())) > 0.5 * 10 ** -self.AnnStep.decimals():
+        with signals_blocked(self.AnnStep):
+            self.AnnStep.setValue(shown)            # the step that fits, as it is used
     if self.DetrMode.currentData() in ("AnnMod", "CoMMod", "DPCMod"):
         annularDetectorCallbacks(self)
 
@@ -828,7 +867,8 @@ def integratedImages(self) -> None:
         return
     lo, hi = bandpassLimits(self)
     self.Fig.iCoM.Image = compute.fourier_bandpass(compute.integrate_field(fx, fy), lo, hi)
-    self.Fig.dCoM.Image = compute.fourier_bandpass(compute.divergence(fx, fy), lo, hi)
+    # the Fourier divergence, as iCoM's integration: dCoM = ∇²(iCoM) (feedback 2026-12-22)
+    self.Fig.dCoM.Image = compute.fourier_bandpass(compute.fourier_divergence(fx, fy), lo, hi)
 
 
 def _bandpassMax(self) -> float:

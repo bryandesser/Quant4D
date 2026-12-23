@@ -34,7 +34,7 @@ def _import(win, qapp, path, binning=1):
     notes = iw.ImpFileMetaNotes.toPlainText()
     iw.ImportDataButton.click()
     assert wait_until(qapp, lambda: win.Data is not None and win.Data.shape == (SCAN_X * SCAN_Y, npx)
-                      and win.Fig.Dfrn.Image is not None), "import did not finish"
+                      and win.Fig.Diffraction.Image is not None), "import did not finish"
     qapp.processEvents()
     return notes
 
@@ -84,6 +84,6 @@ def test_diffraction_scale_bar_in_mrad(app, qapp, tmp_path, synthetic_data):
     sw = app.SettingsWindow
     sw.DCUnit.setCurrentIndex(sw.DCUnit.findData("mrad"))
     qapp.processEvents()
-    app.Fig.Dfrn.canvas.draw()
-    assert app.Fig.Dfrn.scaleBar.label.endswith(" mrad")
+    app.Fig.Diffraction.canvas.draw()
+    assert app.Fig.Diffraction.scaleBar.label.endswith(" mrad")
     assert np.isfinite(app.mradPx.value())

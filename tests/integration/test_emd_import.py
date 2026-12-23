@@ -42,7 +42,7 @@ def _open(win, qapp, path):
 def _import(win, qapp, shape):
     win.ImportWindow.ImportDataButton.click()
     assert wait_until(qapp, lambda: win.Data is not None and win.Data.shape == shape
-                      and win.Fig.Dfrn.Image is not None), "import did not finish"
+                      and win.Fig.Diffraction.Image is not None), "import did not finish"
     qapp.processEvents()
 
 

@@ -65,7 +65,7 @@ What comes back
 
 ``win.image(id)``, ``win.images()``
     A copy of an image as computed (before display brightness, contrast and
-    gamma), by id (``"Real"``, ``"Dfrn"``, ``"iCoM"``, ``"dCoM"``,
+    gamma), by id (``"Real"``, ``"Diffraction"``, ``"iCoM"``, ``"dCoM"``,
     ``"CoMX"``, ...) or window name.  ``images()`` lists those computed so far.
 
 ``win.mask(id=None)``

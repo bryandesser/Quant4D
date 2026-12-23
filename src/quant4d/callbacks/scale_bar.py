@@ -27,11 +27,11 @@ from matplotlib.text import Text
 from matplotlib.transforms import IdentityTransform
 
 __all__ = ["ScaleBar", "nice_length", "ensureScaleBar", "refreshScaleBars", "connectScaleBars",
-           "realScale", "dfrnScale", "SPACES"]
+           "realScale", "diffractionScale", "SPACES"]
 
 _METRES = {"pm": 1e-12, "A": 1e-10, "nm": 1e-9, "um": 1e-6, "mm": 1e-3}
 _DISPLAY = [("pm", 1e-12), ("nm", 1e-9), ("µm", 1e-6), ("mm", 1e-3)]      # units a bar is labelled in
-SPACES = {"Dfrn": "Dfrn", "DfrnMask": "Dfrn", "iCoM": "Real", "dCoM": "Real", "CoMY": "Real", "CoMX": "Real",
+SPACES = {"Diffraction": "Diffraction", "DiffractionMask": "Diffraction", "iCoM": "Real", "dCoM": "Real", "CoMY": "Real", "CoMX": "Real",
           "CoMMag": "Real", "CoMPh": "Real", "CoMPhMag": "Real", "RealMask": "Real", "Real": "Real"}
 
 
@@ -124,7 +124,7 @@ def realScale(self) -> Optional[tuple[float, str]]:
     return float(d.ScanStep), d.ScanUnits
 
 
-def dfrnScale(self) -> Optional[tuple[float, str]]:
+def diffractionScale(self) -> Optional[tuple[float, str]]:
     d = self.D
     if d is None:
         return None
@@ -136,7 +136,7 @@ def dfrnScale(self) -> Optional[tuple[float, str]]:
 
 def _toggle(self, space: str):
     sw = self.SettingsWindow
-    return sw.ScaleBarDfrn if space == "Dfrn" else sw.ScaleBarReal
+    return sw.ScaleBarDiffraction if space == "Diffraction" else sw.ScaleBarReal
 
 
 def ensureScaleBar(self, id: str) -> Optional[ScaleBar]:
@@ -148,7 +148,7 @@ def ensureScaleBar(self, id: str) -> Optional[ScaleBar]:
     ax = fig.ax
     bar = getattr(fig, "scaleBar", None)
     if bar is None or bar.axes is not ax or bar not in ax.artists:
-        bar = ScaleBar((lambda: dfrnScale(self)) if space == "Dfrn" else (lambda: realScale(self)))
+        bar = ScaleBar((lambda: diffractionScale(self)) if space == "Diffraction" else (lambda: realScale(self)))
         ax.add_artist(bar)
         fig.scaleBar = bar
     bar.set_visible(_toggle(self, space).isChecked())
@@ -156,7 +156,7 @@ def ensureScaleBar(self, id: str) -> Optional[ScaleBar]:
 
 
 def refreshScaleBars(self, space: Optional[str] = None) -> None:
-    """Redraw the scale bars of one space (``"Dfrn"``/``"Real"``) or both, e.g. after a calibration change."""
+    """Redraw the scale bars of one space (``"Diffraction"``/``"Real"``) or both, e.g. after a calibration change."""
     for id, sp in SPACES.items():
         if space not in (None, sp):
             continue
@@ -170,6 +170,6 @@ def refreshScaleBars(self, space: Optional[str] = None) -> None:
 def connectScaleBars(self) -> None:
     """Connect the Scale bar boxes and the calibration controls; called once from ``slotsSignals``."""
     sw = self.SettingsWindow
-    sw.ScaleBarDfrn.toggled.connect(lambda *_: refreshScaleBars(self, "Dfrn"))
+    sw.ScaleBarDiffraction.toggled.connect(lambda *_: refreshScaleBars(self, "Diffraction"))
     sw.ScaleBarReal.toggled.connect(lambda *_: refreshScaleBars(self, "Real"))
-    sw.DCUnit.currentIndexChanged.connect(lambda *_: refreshScaleBars(self, "Dfrn"))
+    sw.DCUnit.currentIndexChanged.connect(lambda *_: refreshScaleBars(self, "Diffraction"))

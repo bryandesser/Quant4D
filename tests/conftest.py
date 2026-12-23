@@ -123,7 +123,7 @@ def import_raw(win, qapp, path, nfx, nfy, npx, npy, dtype="f4"):
     qapp.processEvents()
     iw.ImportDataButton.click()
     ok = wait_until(qapp, lambda: win.Data is not None and win.Data.shape == (nfx * nfy, npx * npy)
-                    and win.Fig.Dfrn.Image is not None)
+                    and win.Fig.Diffraction.Image is not None)
     assert ok, "import did not finish"
 
 
@@ -144,6 +144,15 @@ def threaded_compute():
     ComputeThread.synchronous = False
     yield
     ComputeThread.synchronous = True
+
+
+@pytest.fixture(autouse=True)
+def _no_recent_files():
+    """Each test starts with an empty File > Open Recent: a remembered import of a shared fixture
+    file would otherwise fill in another test's import settings when the file is picked again."""
+    from quant4d.gui.theme import settings
+    settings().remove("recent/files")
+    yield
 
 
 @pytest.fixture(scope="session", autouse=True)
