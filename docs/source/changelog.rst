@@ -31,7 +31,8 @@ Unreleased
   (Ctrl+A was taken back for select-all).  The FFT and line-profile plots zoom
   with the wheel, pan with a drag and show everything again on a double-click.
   The annular integration step is fitted so a whole number of steps reaches the
-  transmitted beam's edge.  The wheel steps the numbers in the custom mask
+  transmitted beam's edge, preferring a round step (0.1, 0.25, 0.5 mrad, ...)
+  when one divides α.  The wheel steps the numbers in the custom mask
   coordinate table.  The FFT window starts linear with the mean kept, is
   calibrated for a diffraction pattern too (1/mrad, or Å with the scale in 1/Å)
   and links to the calibration when there is none.  dCoM is the Fourier
