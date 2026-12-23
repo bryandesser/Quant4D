@@ -1,7 +1,7 @@
 Changelog
 =========
 
-1.4.0 (2026-12-23)
+1.4.0 (2026-12-24)
 ------------------
 
 - **PyQt5 5.15.12 is excluded.**  That release (2026-12-22) crashes as soon as an
