@@ -912,3 +912,22 @@ def test_ctrl_m_measures_and_ctrl_home_is_the_default_layout(loaded_app, qapp):
     assert default.shortcut().toString() == "Ctrl+Home"
     from quant4d.callbacks.shortcuts import OTHER_KEYS
     assert any(k == "Ctrl+M" for k, *_ in OTHER_KEYS)
+
+
+def test_file_roi_from_a_session_can_be_inverted(loaded_app, qapp):
+    """Feedback 2026-12-23: Invert stayed greyed after opening a session with an ROI from a file."""
+    import numpy as np
+    from quant4d.callbacks import state as st
+    w = loaded_app
+    mask = np.zeros((w.D.NFrY, w.D.NFrX))
+    mask[1:3, 1:4] = 1
+    s = st.capture(w, ["roi"])
+    s["roi"] = dict(shape="file", invert=False, geometry=None, pattern=s["roi"].get("pattern"), file_mask=mask)
+    st.apply(w, s, ["roi"])
+    qapp.processEvents()
+    try:
+        assert w.RealROIShape.currentData() == "file"
+        assert w.RealROIInvert.isEnabled()
+    finally:
+        w.RealROIShape.setCurrentIndex(w.RealROIShape.findData("full"))
+        qapp.processEvents()

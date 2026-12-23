@@ -446,6 +446,11 @@ def apply_roi(self, r: dict) -> None:
         # the dispatcher would ask for a file: draw from the mask kept above instead
         with signals_blocked(self.RealROIShape):
             self.RealROIShape.setCurrentIndex(i)
+        # as choosing From File does: Invert allowed, the point's frame fields not (feedback
+        # 2026-12-23: Invert stayed greyed after opening such a session)
+        self.RealROIInvert.setEnabled(True)
+        for w in (self.FrameX, self.FrameY, self.FrameXLabel, self.FrameYLabel, self.FrameLabel):
+            w.setEnabled(False)
         with _sender(self, self.UpdateImages):
             realSpaceROICallbacks(self)
         return

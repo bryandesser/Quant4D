@@ -10,6 +10,7 @@ Unreleased
   hides the mask windows too.  A point ROI's **Edit** X and Y fields keep to the
   scan.  The annular integration step finds round steps again when the shown
   scale is rounded (α = 12 mrad on a 7.37 px beam: 2 mrad, not 12/7).
+  Opening a session with a real-space ROI from a file allows **Invert**.
 - **Dfrn is now Diffraction everywhere** (breaking): the diffraction windows
   are ``Diffraction`` and ``DiffractionMask`` in the code, ``win.image(...)``,
   sessions, layouts, figure panels, batch output (``<file>_Diffraction.tif``)
