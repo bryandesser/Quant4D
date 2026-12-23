@@ -44,7 +44,7 @@ classifiers = [
 
 # Core dependencies (GPU/torch is optional — see below)
 dependencies = [
-    "PyQt5>=5.15",
+    "PyQt5>=5.15,!=5.15.12",       # 5.15.12 crashes when the QApplication is created
     "numpy>=1.24",
     "matplotlib>=3.7",
     "h5py>=3.8",

@@ -4,6 +4,9 @@ Changelog
 1.4.0 (unreleased)
 ------------------
 
+- **PyQt5 5.15.12 is excluded.**  That release (2026-12-22) crashes as soon as an
+  application starts.  If Quant4D stops at startup, install 5.15.11:
+  ``pip install PyQt5==5.15.11``.
 - **Units in the tool windows (2026-12-23).**  The line profile, FFT, Measure and
   Region Statistics windows write Å and µm (they showed ``A`` and ``um``), also
   in what they copy and in the column names of their CSV files.
