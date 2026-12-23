@@ -13,6 +13,8 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
+from .signals import slot
+
 __all__ = ["OTHER_KEYS", "shortcutList", "showShortcuts", "connectShortcutsMenu", "closeOnCtrlW", "toolKeys"]
 
 
@@ -21,7 +23,7 @@ def closeOnCtrlW(window: qtw.QWidget) -> qtw.QShortcut:
     the image windows."""
     sc = qtw.QShortcut(qtg.QKeySequence("Ctrl+W"), window)
     sc.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
-    sc.activated.connect(window.close)
+    sc.activated.connect(slot(window.close))
     window._closeShortcut = sc
     return sc
 
@@ -108,13 +110,16 @@ class ShortcutsWindow(qtw.QDialog):
         layout.addWidget(self.search)
         self.table = qtw.QTableWidget(0, 3, self)
         self.table.setHorizontalHeaderLabels(["Keys", "Action", "Where"])
-        self.table.verticalHeader().setVisible(False)
+        rows, columns = self.table.verticalHeader(), self.table.horizontalHeader()
+        assert rows is not None and columns is not None
+        rows.setVisible(False)
+        columns.setStretchLastSection(True)
         self.table.setEditTriggers(qtw.QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(qtw.QAbstractItemView.SelectionBehavior.SelectRows)
-        self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table)
         self.search.textChanged.connect(self.filter)
-        qtw.QShortcut(qtg.QKeySequence(qtc.Qt.Key.Key_Escape), self, activated=self.close)
+        esc = qtw.QShortcut(qtg.QKeySequence(qtc.Qt.Key.Key_Escape), self)
+        esc.activated.connect(slot(self.close))
         self.fill(shortcutList(app))
         self.resize(640, 480)
 
@@ -128,7 +133,8 @@ class ShortcutsWindow(qtw.QDialog):
     def filter(self, text: str) -> None:
         words = text.casefold().split()
         for r in range(self.table.rowCount()):
-            line = " ".join(self.table.item(r, c).text() for c in range(3)).casefold()
+            cells = (self.table.item(r, c) for c in range(3))
+            line = " ".join(cell.text() for cell in cells if cell is not None).casefold()
             self.table.setRowHidden(r, not all(w in line for w in words))
 
     def visibleRows(self) -> int:

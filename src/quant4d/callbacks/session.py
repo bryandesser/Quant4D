@@ -25,6 +25,7 @@ import os
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtWidgets as qtw
 
+from .signals import slot
 from .state import StateError, apply, capture, dumps, loads
 
 __all__ = ["SUFFIX", "saveSession", "openSession", "readSession", "writeSession", "autosave",
@@ -102,7 +103,7 @@ def saveSession(self, path: str | None = None) -> str | None:
 
 def _sameFile(a: str | None, b: str | None) -> bool:
     try:
-        return bool(a and b) and os.path.samefile(a, b)
+        return a is not None and b is not None and bool(a and b) and os.path.samefile(a, b)
     except OSError:
         return False
 
@@ -268,15 +269,15 @@ def connectSessionMenu(self) -> None:
             menu.insertAction(before, action)
         else:
             menu.addAction(action)
-    self.actionOpen_Session.triggered.connect(lambda *_: openSession(self))
-    self.actionSave_Session.triggered.connect(lambda *_: saveSession(self))
-    self.actionRestore_Autosave.triggered.connect(lambda *_: restoreAutosave(self))
+    self.actionOpen_Session.triggered.connect(slot(openSession, self))
+    self.actionSave_Session.triggered.connect(slot(saveSession, self))
+    self.actionRestore_Autosave.triggered.connect(slot(restoreAutosave, self))
     menu.aboutToShow.connect(lambda: _enableSessionActions(self))
     _enableSessionActions(self)
 
     self.autosaveTimer = qtc.QTimer(self)
     self.autosaveTimer.setInterval(AUTOSAVE_MS)
-    self.autosaveTimer.timeout.connect(lambda: autosave(self))
+    self.autosaveTimer.timeout.connect(slot(autosave, self))
     self.autosaveTimer.start()
     app = qtw.QApplication.instance()
     if app is not None:

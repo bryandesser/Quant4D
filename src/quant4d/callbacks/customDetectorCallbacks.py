@@ -648,8 +648,11 @@ def connectDeleteKey(self) -> None:
     fig.deleteSelectedROI = lambda: deleteSelectedMask(self)
     sc = qtw.QShortcut(qtg.QKeySequence(qtc.Qt.Key.Key_Delete), self.CDT)
     sc.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
-    sc.activated.connect(lambda: self.CDT.state() != qtw.QAbstractItemView.State.EditingState
-                         and deleteSelectedMask(self))
+
+    def delete() -> None:
+        if self.CDT.state() != qtw.QAbstractItemView.State.EditingState:
+            deleteSelectedMask(self)
+    sc.activated.connect(delete)
     self.CDT.deleteShortcut = sc
 
 

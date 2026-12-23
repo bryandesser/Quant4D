@@ -51,8 +51,10 @@ class MeasureWindow(qtw.QWidget):
         layout = qtw.QVBoxLayout(self)
         self.table = qtw.QTableWidget(0, 2)
         self.table.setHorizontalHeaderLabels(["Quantity", "Value"])
-        self.table.verticalHeader().setVisible(False)
-        self.table.horizontalHeader().setStretchLastSection(True)
+        rows, columns = self.table.verticalHeader(), self.table.horizontalHeader()
+        assert rows is not None and columns is not None
+        rows.setVisible(False)
+        columns.setStretchLastSection(True)
         self.table.setEditTriggers(qtw.QAbstractItemView.EditTrigger.NoEditTriggers)
         layout.addWidget(self.table, 1)
         row = qtw.QHBoxLayout()

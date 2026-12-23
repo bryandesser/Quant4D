@@ -220,8 +220,6 @@ class InteractivePolygon(qtc.QObject):
 
     def nudge(self, dx: float, dy: float) -> bool:
         """Move by (dx, dy) data units (the arrow keys), as a drag would."""
-        if self.interactions not in ('all', 'translate'):
-            return False
         self.vertices = np.asarray(self.vertices, float) + (dx, dy)
         self._update_artists()
         self.canvas.draw_idle()

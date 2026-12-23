@@ -1,8 +1,8 @@
 Changelog
 =========
 
-Unreleased
-----------
+1.4.0 (unreleased)
+------------------
 
 - **Feedback fixes (2026-12-23, second round).**  Ctrl+M arms **Measure** on
   the focused image (Custom Aperture Maths no longer has a key) and Ctrl+Home is
@@ -13,7 +13,8 @@ Unreleased
   Opening a session with a real-space ROI from a file allows **Invert**.
   **Home** in a line profile or FFT window shows the whole plot; **Delete** in a
   line profile, FFT, Measure or Region Statistics window closes it and removes
-  its line or rectangle.
+  its line or rectangle.  The arrow keys move a polygon ROI (they raised an
+  error).
 - **Dfrn is now Diffraction everywhere** (breaking): the diffraction windows
   are ``Diffraction`` and ``DiffractionMask`` in the code, ``win.image(...)``,
   sessions, layouts, figure panels, batch output (``<file>_Diffraction.tif``)

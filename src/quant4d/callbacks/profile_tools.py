@@ -383,11 +383,11 @@ def connectProfileShortcut(self) -> None:
             continue
         shortcut = qtw.QShortcut(qtg.QKeySequence("Ctrl+L"), fig)
         shortcut.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        shortcut.activated.connect(lambda _id=id: armLineProfile(self, _id))
+        shortcut.activated.connect(slot(armLineProfile, self, id))
         fig.profileShortcut = shortcut
         shortcut = qtw.QShortcut(qtg.QKeySequence("Ctrl+M"), fig)
         shortcut.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        shortcut.activated.connect(lambda _id=id: armMeasure(self, _id))
+        shortcut.activated.connect(slot(armMeasure, self, id))
         fig.measureShortcut = shortcut
 
 

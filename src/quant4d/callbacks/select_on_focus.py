@@ -45,6 +45,6 @@ def installSelectOnFocus(self) -> SelectOnFocus:
     if f is None:
         f = SelectOnFocus(app)
         app.installEventFilter(f)
-        app._quant4dSelectOnFocus = f
+        setattr(app, "_quant4dSelectOnFocus", f)
     self.selectOnFocus = f
     return f

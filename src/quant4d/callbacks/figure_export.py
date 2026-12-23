@@ -38,7 +38,7 @@ __all__ = ["labelFields", "formatLabel", "stateText", "overlays", "savePanel", "
 
 DEFAULT_TEMPLATE = "{image}: {mode}"
 PHASE_IDS = ("CoMPh", "CoMPhMag")                      # images coloured by direction: colour wheel
-PANEL_DEFAULT = dict(ids=[], columns=3, labels=True, titles=True, dpi=300)
+PANEL_DEFAULT: dict[str, Any] = dict(ids=[], columns=3, labels=True, titles=True, dpi=300)
 
 
 def _settings():
@@ -343,6 +343,7 @@ class _PanelLetterDelegate(qtw.QStyledItemDelegate):
         id = _item_id(item)
         if id not in order:
             return
+        assert painter is not None
         painter.save()
         font = painter.font()
         font.setBold(True)

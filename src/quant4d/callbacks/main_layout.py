@@ -422,7 +422,9 @@ def _customSplitter(self) -> None:
     split.setStretchFactor(0, 1)                    # a taller window gives the list more rows
     split.setStretchFactor(1, 0)
     # on the handle only: a splitter's tooltip is shown over every child without one of its own
-    split.handle(1).setToolTip("Drag to share the height between the mask list and the mask details")
+    handle = split.handle(1)
+    assert handle is not None
+    handle.setToolTip("Drag to share the height between the mask list and the mask details")
     body.insertWidget(at, split, 1)
     self.CDSplitter = split
     split.installEventFilter(_SplitInit(self))

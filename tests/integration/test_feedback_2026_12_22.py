@@ -971,3 +971,20 @@ def test_tool_window_home_and_delete(loaded_app, qapp, tool):
         assert len(fig.ax.lines) + len(fig.ax.patches) == before
     finally:
         pt.closeTools(loaded_app)
+
+
+def test_polygon_nudge(qapp):
+    """The arrow keys raised AttributeError on a polygon ROI."""
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from quant4d.annotationsClasses.interactivePolygon import InteractivePolygon
+    f = Figure()
+    FigureCanvasAgg(f)
+    ax = f.add_subplot()
+    ax.set(xlim=(0, 10), ylim=(0, 10))
+    roi = InteractivePolygon(ax, [(1, 1), (4, 1), (4, 4)])
+    moved = []
+    roi.updatePoly.connect(lambda: moved.append(1))
+    assert roi.nudge(1.0, -0.5)
+    assert np.allclose(roi.vertices, [(2, 0.5), (5, 0.5), (5, 3.5)])
+    assert moved

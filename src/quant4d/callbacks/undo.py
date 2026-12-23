@@ -19,6 +19,7 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
+from .signals import slot
 from .state import GEOMETRY_SECTIONS, apply, capture, dumps, loads
 
 __all__ = ["History", "record", "undo", "redo", "connectUndo", "LIMIT"]
@@ -74,7 +75,7 @@ def record(self) -> bool:
     """Take a snapshot if the state changed (and has settled); True when one was added."""
     if self.D is None or self.Data is None or getattr(self, "_restoring", False):
         return False
-    if qtw.QApplication.mouseButtons() != qtc.Qt.NoButton:
+    if qtw.QApplication.mouseButtons() != qtc.Qt.MouseButton.NoButton:
         return False                       # a drag in progress: wait for it to end
     try:
         text, dataset = _snapshot(self)
@@ -108,7 +109,7 @@ def _restore(self, text: str) -> None:
 def undo(self) -> bool:
     record(self)                           # a change not yet recorded is the step to undo
     h = _history(self)
-    if not h.undo:
+    if not h.undo or h.current is None:
         return False
     h.redo.append(h.current)
     target = h.undo.pop()
@@ -120,7 +121,7 @@ def undo(self) -> bool:
 def redo(self) -> bool:
     record(self)
     h = _history(self)
-    if not h.redo:
+    if not h.redo or h.current is None:
         return False
     h.undo.append(h.current)
     target = h.redo.pop()
@@ -159,20 +160,21 @@ def connectUndo(self) -> None:
     menu.setObjectName("menuEdit")
     self.menuEdit = menu
     self.menubar.insertMenu(self.menuSettings.menuAction(), menu)
-    self.actionUndo = menu.addAction("Undo")
-    self.actionUndo.setObjectName("actionUndo")
-    self.actionUndo.setShortcut(qtg.QKeySequence("Ctrl+Z"))
-    self.actionRedo = menu.addAction("Redo")
-    self.actionRedo.setObjectName("actionRedo")
-    self.actionRedo.setShortcuts([qtg.QKeySequence("Ctrl+Shift+Z"), qtg.QKeySequence("Ctrl+Y")])
-    for action in (self.actionUndo, self.actionRedo):
+    undoAction, redoAction = menu.addAction("Undo"), menu.addAction("Redo")
+    assert undoAction is not None and redoAction is not None
+    self.actionUndo, self.actionRedo = undoAction, redoAction
+    undoAction.setObjectName("actionUndo")
+    undoAction.setShortcut(qtg.QKeySequence("Ctrl+Z"))
+    redoAction.setObjectName("actionRedo")
+    redoAction.setShortcuts([qtg.QKeySequence("Ctrl+Shift+Z"), qtg.QKeySequence("Ctrl+Y")])
+    for action in (undoAction, redoAction):
         # every Quant4D window; a text box with the focus still gets its own Ctrl+Z first
         action.setShortcutContext(qtc.Qt.ShortcutContext.ApplicationShortcut)
         action.setToolTip("Detector, calibration and ROI settings (not display settings or windows)")
-    self.actionUndo.triggered.connect(lambda *_: undo(self))
-    self.actionRedo.triggered.connect(lambda *_: redo(self))
+    undoAction.triggered.connect(slot(undo, self))
+    redoAction.triggered.connect(slot(redo, self))
     _updateActions(self)
     self.undoTimer = qtc.QTimer(self)
     self.undoTimer.setInterval(POLL_MS)
-    self.undoTimer.timeout.connect(lambda: record(self))
+    self.undoTimer.timeout.connect(slot(record, self))
     self.undoTimer.start()

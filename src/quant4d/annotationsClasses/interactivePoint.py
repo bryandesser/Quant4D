@@ -40,7 +40,7 @@ class InteractivePoint(qtc.QObject):
         self.companions: Any = None
         self.isAxis = False     # a custom mask's centre axis (customDetectorCallbacks)
         self.snapToPixels = False   # moves land on whole pixels (the real-space point ROI: one frame)
-        self.bounds = None          # ((xmin, xmax), (ymin, ymax)): moves stay inside (the scan's frames)
+        self.bounds: Any = None     # ((xmin, xmax), (ymin, ymax)): moves stay inside (the scan's frames)
 
     def _placed(self, new) -> np.ndarray:
         """*new* (x, y) as the point may take it: on whole pixels if it snaps, inside its bounds."""

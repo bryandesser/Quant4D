@@ -29,6 +29,7 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtWidgets as qtw
 
 from .session import SUFFIX, readSession, writeSession
+from .signals import slot
 from .state import StateError
 
 __all__ = ["runBatch", "LOG_NAME", "LOG_COLUMNS", "outputName", "BatchDialog", "connectBatchMenu", "cli"]
@@ -71,12 +72,12 @@ def _quietDialogs(messages: list):
         own = vars(mod).get("notifDLG") if mod is not None else None   # not a module __getattr__ alias
         if name.startswith("quant4d") and callable(own):
             patched.append((mod, mod.notifDLG))
-            mod.notifDLG = record
+            setattr(mod, "notifDLG", record)
     try:
         yield
     finally:
         for mod, own in patched:
-            mod.notifDLG = own
+            setattr(mod, "notifDLG", own)
 
 
 # ---------------------------------------------------------------------------
@@ -88,7 +89,8 @@ def _process_events_until(condition: Callable[[], bool], timeout: float) -> bool
     while not condition():
         if time.time() > deadline:
             return False
-        app.processEvents(qtc.QEventLoop.AllEvents, 50)
+        if app is not None:
+            app.processEvents(qtc.QEventLoop.ProcessEventsFlag.AllEvents, 50)
         time.sleep(0.005)
     return True
 
@@ -179,7 +181,7 @@ def _processOne(self, state: dict, dataset: str, out: str, *, images, formats, r
         apply(self, use)
     except StateError as exc:
         raise BatchError(str(exc)) from exc
-    qtw.QApplication.instance().processEvents()
+    qtw.QApplication.processEvents()
     ids = _images(self, images)
     if not ids:
         raise BatchError("no images were computed")
@@ -213,7 +215,7 @@ def runBatch(self, session, files: Iterable[str], out: str, *, images: Optional[
     formats = tuple(f.lower().lstrip(".").replace("tiff", "tif") for f in formats)
     if not formats or any(f not in FORMATS for f in formats):
         raise ValueError(f"formats must be some of {FORMATS}")
-    state = readSession(session) if isinstance(session, (str, os.PathLike)) else dict(session)
+    state = readSession(os.fspath(session)) if isinstance(session, (str, os.PathLike)) else dict(session)
     files = [os.fspath(f) for f in files]
     os.makedirs(out, exist_ok=True)
 
@@ -357,7 +359,7 @@ class BatchDialog(qtw.QDialog):
         add = qtw.QPushButton("Add Files…")
         add.clicked.connect(self._addFiles)
         remove = qtw.QPushButton("Remove")
-        remove.clicked.connect(lambda: [self.Files.takeItem(self.Files.row(i)) for i in self.Files.selectedItems()])
+        remove.clicked.connect(slot(self._removeFiles))
         col = qtw.QVBoxLayout()
         col.addWidget(add)
         col.addWidget(remove)
@@ -380,7 +382,7 @@ class BatchDialog(qtw.QDialog):
         lst = main.SaveWindow.SaveImgList
         for i in range(lst.count()):
             item = qtw.QListWidgetItem(lst.item(i).text())
-            item.setData(qtc.Qt.UserRole, _item_id(lst.item(i)))
+            item.setData(qtc.Qt.ItemDataRole.UserRole, _item_id(lst.item(i)))
             self.Images.addItem(item)
             item.setSelected(lst.item(i).isSelected())
         self.Images.setToolTip("None selected: every image of the analysis's mode")
@@ -419,12 +421,20 @@ class BatchDialog(qtw.QDialog):
             self.SessionPath.setText(path)
             self.Analysis.setCurrentIndex(self.Analysis.findData("file"))
 
+    def _removeFiles(self):
+        for item in self.Files.selectedItems():
+            self.Files.takeItem(self.Files.row(item))
+
+    def _fileList(self) -> list[str]:
+        items = (self.Files.item(i) for i in range(self.Files.count()))
+        return [item.text() for item in items if item is not None]
+
     def _addFiles(self):
         paths, _ = qtw.QFileDialog.getOpenFileNames(self, "Datasets")
         self.addFiles(paths)
 
     def addFiles(self, paths):
-        have = {self.Files.item(i).text() for i in range(self.Files.count())}
+        have = set(self._fileList())
         for p in paths:
             if p not in have:
                 self.Files.addItem(p)
@@ -439,9 +449,9 @@ class BatchDialog(qtw.QDialog):
         """What :func:`runBatch` is called with."""
         from .state import capture
         session = self.SessionPath.text() if self.Analysis.currentData() == "file" else capture(self.main)
-        images = [i.data(qtc.Qt.UserRole) for i in self.Images.selectedItems()] or None
+        images = [i.data(qtc.Qt.ItemDataRole.UserRole) for i in self.Images.selectedItems()] or None
         formats = [f for f, box in (("tif", self.Tif), ("png", self.Png)) if box.isChecked()]
-        return dict(session=session, files=[self.Files.item(i).text() for i in range(self.Files.count())],
+        return dict(session=session, files=self._fileList(),
                     out=self.OutDir.text(), images=images, formats=formats,
                     refind_beam=self.RefindBeam.isChecked(),
                     on_error="stop" if self.StopOnError.isChecked() else "skip")
@@ -462,14 +472,14 @@ def runFromDialog(self, settings: dict) -> Optional[list[dict]]:
         return None
     dlg = qtw.QProgressDialog("Batch processing…", "Cancel", 0, len(s["files"]), self)
     dlg.setWindowTitle("Batch Process")
-    dlg.setWindowModality(qtc.Qt.WindowModal)
+    dlg.setWindowModality(qtc.Qt.WindowModality.WindowModal)
     dlg.setMinimumDuration(0)
 
     def progress(i, n, f):
         dlg.setValue(i)
         if f:
             dlg.setLabelText(f"{i + 1} of {n}: {os.path.basename(f)}")
-        qtw.QApplication.instance().processEvents()
+        qtw.QApplication.processEvents()
         return not dlg.wasCanceled()
 
     try:
@@ -502,7 +512,7 @@ def connectBatchMenu(self) -> None:
     act = qtw.QAction("Batch Process", self)
     act.setObjectName("BatchProcess")
     act.setStatusTip("Run an analysis over many datasets")
-    act.triggered.connect(lambda *_: batchDialog(self))
+    act.triggered.connect(slot(batchDialog, self))
     actions = menu.actions()
     anchor = getattr(self, "actionRestore_Autosave", None)
     if anchor in actions and actions.index(anchor) + 1 < len(actions):
