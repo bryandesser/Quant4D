@@ -165,6 +165,8 @@ def slotsSignals(self):
     connectZoom(self)             # wheel/keys zoom, Home, one view per space
     from .fft_tools import connectFFTShortcut  # noqa: E402
     connectFFTShortcut(self)      # Ctrl+F: FFT of a region of the focused image
+    from .profile_tools import connectProfileShortcut  # noqa: E402
+    connectProfileShortcut(self)  # Ctrl+L: a line profile on the focused image
     from .plotting import connectHistogramReset  # noqa: E402
     connectHistogramReset(self)   # double-click the histogram: default brightness/contrast/gamma
     from .alignment import connectBeamPick  # noqa: E402

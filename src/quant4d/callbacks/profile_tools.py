@@ -371,6 +371,19 @@ def armLineProfile(self, id) -> bool:
     return arm(self, id, _startLine)
 
 
+def connectProfileShortcut(self) -> None:
+    """**Ctrl+L** (Cmd+L on macOS) in any image or diffraction window arms the line profile on that
+    image, as **Line Profile** in its right-click menu does; called once from ``slotsSignals``."""
+    for id in self.G.ImgID:
+        fig = self.Fig[id]
+        if fig is None:
+            continue
+        shortcut = qtw.QShortcut(qtg.QKeySequence("Ctrl+L"), fig)
+        shortcut.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        shortcut.activated.connect(lambda _id=id: armLineProfile(self, _id))
+        fig.profileShortcut = shortcut
+
+
 # ---------------------------------------------------------------------------
 # Hooks used by the rest of the app
 # ---------------------------------------------------------------------------
@@ -383,11 +396,13 @@ def addToolActions(self, id, menu) -> None:
     assert action is not None
     action.setEnabled(enabled)
     action.setToolTip("Draw a line on the image and plot the intensity along it (+/- change its width)")
+    action.setShortcut(qtg.QKeySequence("Ctrl+L"))          # shown in the menu (the window's shortcut acts)
     action.triggered.connect(lambda *_: armLineProfile(self, id))
     action = menu.addAction("FFT of Region")
     assert action is not None
     action.setEnabled(enabled)
     action.setToolTip("Draw a rectangle on the image and show the FFT of what is inside it")
+    action.setShortcut(qtg.QKeySequence("Ctrl+F"))
     action.triggered.connect(lambda *_: armFFT(self, id))
     from .measure_tools import armMeasure, armRegionStats  # noqa: E402
     action = menu.addAction("Measure")

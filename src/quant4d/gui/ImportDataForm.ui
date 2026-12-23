@@ -1075,6 +1075,9 @@ p, li { white-space: pre-wrap; }
           </item>
           <item>
            <widget class="QTextEdit" name="ImpFileMetaNotes">
+            <property name="readOnly">
+             <bool>true</bool>
+            </property>
             <property name="maximumSize">
              <size>
               <width>1000</width>

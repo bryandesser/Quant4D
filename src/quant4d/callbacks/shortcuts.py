@@ -34,6 +34,7 @@ OTHER_KEYS: tuple[tuple[str, str, str], ...] = (
     ("Home", "Reset view", "Image windows"),
     ("Ctrl+W", "Close the window", "Image, Settings, Import, Save, Keyboard Shortcuts and tool windows"),
     ("Ctrl+F", "FFT of Region on this image", "Image windows"),
+    ("Ctrl+L", "Line Profile on this image", "Image windows"),
     ("Delete", "Delete the selected real-space ROI, line profile or custom mask", "Image windows, custom mask table"),
     ("+ / =", "Line profile one pixel wider", "Image windows with a line profile"),
     ("- / _", "Line profile one pixel narrower", "Image windows with a line profile"),

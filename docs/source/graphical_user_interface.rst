@@ -231,6 +231,9 @@ box.  On macOS, Cmd takes the place of Ctrl.
    * - Ctrl+F
      - FFT of Region on this image
      - Image windows
+   * - Ctrl+L
+     - Line Profile on this image
+     - Image windows
    * - Delete
      - Delete the selected real-space ROI
      - Image windows
@@ -542,7 +545,7 @@ Line profile
 The intensity along a line on any image (diffraction pattern, real-space
 image, CoM/DPC images, masks).
 
-1. Right-click the image and choose **Line Profile**; the cursor becomes a
+1. Right-click the image and choose **Line Profile** (or press **Ctrl+L**, Cmd+L on macOS); the cursor becomes a
    cross.
 2. Drag on the image to draw the line (a plain click makes a horizontal line
    of a default length).  The **Line profile** window opens with the profile.

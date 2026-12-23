@@ -797,3 +797,20 @@ def test_histogram_does_not_show_a_hidden_image(loaded_app, qapp):
     sw.DispImage.setCurrentIndex(sw.DispImage.findData("Real"))       # choosing it still shows it
     qapp.processEvents()
     assert fig.isVisible()
+
+
+def test_ctrl_l_arms_the_line_profile(loaded_app, qapp):
+    fig = loaded_app.Fig.Dfrn
+    assert fig.profileShortcut.key().toString() == "Ctrl+L"
+    fig.profileShortcut.activated.emit()
+    qapp.processEvents()
+    _mouse(fig, "button_press_event", (3.0, 4.0))
+    _mouse(fig, "motion_notify_event", (13.0, 4.0))
+    _mouse(fig, "button_release_event", (13.0, 4.0))
+    qapp.processEvents()
+    assert fig.lineTool is not None
+    fig.lineTool.close()
+
+
+def test_metadata_notes_are_read_only(app):
+    assert app.ImportWindow.ImpFileMetaNotes.isReadOnly()
