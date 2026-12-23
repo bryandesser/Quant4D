@@ -99,10 +99,13 @@ class ProfileWindow(qtw.QWidget):
         self.ax.set_ylabel("Intensity")
         (self.curve,) = self.ax.plot([], [], color=_LINE, lw=1.2)
         self.canvas = FigureCanvas(self.fig)
-        self.canvas.setToolTip("Wheel: zoom.  Drag: pan.  Double-click: whole profile.")
+        self.canvas.setToolTip("Wheel: zoom along the line.  Drag: pan.  Ctrl+drag: scale the axes "
+                               "(right / up: in).  Double-click: whole profile.")
+        # the window opens with the plot focused, so + / - change the width (not typed into the box)
+        self.canvas.setFocusPolicy(qtc.Qt.FocusPolicy.StrongFocus)
         layout.addWidget(self.canvas, 1)
         from .plot_zoom import PlotZoom
-        self.zoom = PlotZoom(self.ax, self.canvas)
+        self.zoom = PlotZoom(self.ax, self.canvas, lock_y=True)
 
         row = qtw.QHBoxLayout()
         row.addWidget(qtw.QLabel("Width"))
@@ -137,6 +140,23 @@ class ProfileWindow(qtw.QWidget):
             sc.setContext(qtc.Qt.ShortcutContext.WindowShortcut)
             sc.activated.connect(lambda step=step: self.widthBox.stepBy(step))
             self._widthKeys.append(sc)
+        # the width box steps on + / - too (it takes a whole number: they are never typed)
+        self.widthBox.installEventFilter(self)
+        self.setFocusProxy(self.canvas)
+
+    _STEP_KEYS = {qtc.Qt.Key.Key_Plus: 1, qtc.Qt.Key.Key_Equal: 1,
+                  qtc.Qt.Key.Key_Minus: -1, qtc.Qt.Key.Key_Underscore: -1}
+
+    def eventFilter(self, obj, event):          # noqa: N802 (Qt)
+        """+ / - in the width box step it (a line edit would otherwise take them as text)."""
+        if obj is self.widthBox and event.type() in (qtc.QEvent.Type.ShortcutOverride, qtc.QEvent.Type.KeyPress):
+            step = self._STEP_KEYS.get(event.key())
+            if step is not None and not (event.modifiers() & qtc.Qt.KeyboardModifier.ControlModifier):
+                if event.type() == qtc.QEvent.Type.KeyPress:
+                    self.widthBox.stepBy(step)
+                event.accept()
+                return True
+        return super().eventFilter(obj, event)
 
     def setWidth(self, width: int) -> None:
         old = self.widthBox.blockSignals(True)
@@ -276,6 +296,7 @@ class LineProfileTool(qtc.QObject):
         self.line.finished.disconnect(self._drawn)
         self.window.show()
         self.window.raise_()
+        self.window.canvas.setFocus(qtc.Qt.FocusReason.OtherFocusReason)    # + / - step the width at once
 
     def close(self) -> None:
         """Remove the line and close the profile window."""

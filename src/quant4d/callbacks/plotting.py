@@ -93,8 +93,11 @@ def displayCallbacks(self, source=None):
 
         case other:  # e.g. self.SettingsWindow.DispImage
             # Update GUIs by values stored in `self.ImageAx.(id).UserData` for the current selected image
-            self.Fig[id].show()
-            self.Fig[id].activateWindow()  # Bring selected image to front
+            # choosing an image in the list shows it; the histogram's Log box and the pin only refresh
+            # the controls (feedback 2026-12-23: they showed a hidden image)
+            if source is self.SettingsWindow.DispImage:
+                self.Fig[id].show()
+                self.Fig[id].activateWindow()  # Bring selected image to front
             self.SettingsWindow.DispVecField.setCurrentIndex(self.SettingsWindow.DispVecField.findData(fig.vecField))
             self.SettingsWindow.DispCMap.setCurrentIndex(self.SettingsWindow.DispCMap.findText(fig.cmap))
             self.SettingsWindow.DispCMapInvert.setChecked(fig.invert)

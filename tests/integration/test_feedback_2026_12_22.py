@@ -4,6 +4,7 @@ import json
 import numpy as np
 import pytest
 from PyQt5 import QtCore as qtc
+from PyQt5 import QtTest as qtest
 
 pytestmark = pytest.mark.ui
 
@@ -58,7 +59,8 @@ def _mouse(fig, name, xy):
 def test_diffraction_window_has_only_the_pattern_list(loaded_app, qapp):
     tb = loaded_app.Fig.Dfrn.toolbar
     visible = [a for a in tb.actions() if a.isVisible()]
-    assert [tb.widgetForAction(a) for a in visible] == [loaded_app.DfrnCombine]
+    # the pattern list and the cursor readout (feedback 2026-12-23), no navigation buttons
+    assert [tb.widgetForAction(a) for a in visible] == [loaded_app.DfrnCombine, tb.readout]
     assert any(a.isVisible() for a in loaded_app.Fig.Real.toolbar.actions() if a.text() == "Zoom")
 
 
@@ -720,3 +722,78 @@ def test_plot_zoom_wheel_pan_and_double_click(qapp):
     for _ in range(30):
         ev("scroll_event", (100.0, 0.0), step=-1)              # never past the whole plot
     assert ax.get_xlim() == pytest.approx((0.0, 200.0))
+
+
+# ---------------------------------------------------------------------------
+# feedback 2026-12-23
+# ---------------------------------------------------------------------------
+def _profile(loaded_app, qapp):
+    import quant4d.callbacks.profile_tools as pt
+    fig = loaded_app.Fig.Dfrn
+    assert pt.armLineProfile(loaded_app, "Dfrn")
+    _mouse(fig, "button_press_event", (3.0, 4.0))
+    _mouse(fig, "motion_notify_event", (13.0, 4.0))
+    _mouse(fig, "button_release_event", (13.0, 4.0))
+    qapp.processEvents()
+    return fig.lineTool
+
+
+def test_profile_opens_with_the_plot_focused_and_the_box_steps_on_plus(loaded_app, qapp):
+    tool = _profile(loaded_app, qapp)
+    try:
+        w = tool.window
+        assert w.focusProxy() is w.canvas
+        assert w.widthBox.focusPolicy() != 0
+        before = w.widthBox.value()
+        w.widthBox.setFocus()
+        qtest.QTest.keyClick(w.widthBox, qtc.Qt.Key.Key_Plus)
+        assert w.widthBox.value() == before + 1
+        assert "+" not in w.widthBox.lineEdit().text()
+        qtest.QTest.keyClick(w.widthBox, qtc.Qt.Key.Key_Minus)
+        assert w.widthBox.value() == before
+    finally:
+        tool.close()
+
+
+def test_profile_zoom_keeps_the_y_limits(qapp):
+    from matplotlib.backend_bases import MouseEvent
+    from quant4d.callbacks.profile_tools import ProfileWindow
+    w = ProfileWindow("t")
+    w.show()
+    w.setProfile(np.arange(100.0), np.sin(np.arange(100.0) / 10), "px", "")
+    w.canvas.draw()
+    ylim = w.ax.get_ylim()
+    xlim = w.ax.get_xlim()
+    w.zoom.zoom(2.0, (50.0, 0.0))
+    assert w.ax.get_ylim() == ylim
+    assert w.ax.get_xlim()[1] - w.ax.get_xlim()[0] == pytest.approx((xlim[1] - xlim[0]) / 2)
+    # Ctrl+drag up scales y in
+    x, y = w.ax.transData.transform((50.0, 0.0))
+    press = MouseEvent("button_press_event", w.canvas, x, y, button=1, key="control")
+    w.canvas.callbacks.process("button_press_event", press)
+    w.canvas.callbacks.process("motion_notify_event", MouseEvent("motion_notify_event", w.canvas, x, y + 60, key="control"))
+    w.canvas.callbacks.process("button_release_event", MouseEvent("button_release_event", w.canvas, x, y + 60, button=1))
+    assert w.ax.get_ylim()[1] - w.ax.get_ylim()[0] < ylim[1] - ylim[0]
+    w.close()
+
+
+def test_histogram_does_not_show_a_hidden_image(loaded_app, qapp):
+    """Dragging the histogram box (or its Log box, a double-click reset) refreshed the controls
+    through the branch that shows the selected image."""
+    from quant4d.callbacks.plotting import resetDisplay
+    sw = loaded_app.SettingsWindow
+    sw.DispImage.setCurrentIndex(sw.DispImage.findData("Real"))
+    qapp.processEvents()
+    fig = loaded_app.Fig.Real
+    fig.hide()
+    hb = loaded_app.A.histBox
+    hb._on_change(hb._lo, hb._hi)
+    sw.HistLog.click()
+    sw.HistLog.click()
+    resetDisplay(loaded_app)
+    qapp.processEvents()
+    assert not fig.isVisible()
+    sw.DispImage.setCurrentIndex(sw.DispImage.findData("Dfrn"))
+    sw.DispImage.setCurrentIndex(sw.DispImage.findData("Real"))       # choosing it still shows it
+    qapp.processEvents()
+    assert fig.isVisible()
