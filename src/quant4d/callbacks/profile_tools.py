@@ -373,7 +373,9 @@ def armLineProfile(self, id) -> bool:
 
 def connectProfileShortcut(self) -> None:
     """**Ctrl+L** (Cmd+L on macOS) in any image or diffraction window arms the line profile on that
-    image, as **Line Profile** in its right-click menu does; called once from ``slotsSignals``."""
+    image, as **Line Profile** in its right-click menu does, and **Ctrl+M** the measuring line
+    (**Measure**); called once from ``slotsSignals``."""
+    from .measure_tools import armMeasure  # noqa: E402
     for id in self.G.ImgID:
         fig = self.Fig[id]
         if fig is None:
@@ -382,6 +384,10 @@ def connectProfileShortcut(self) -> None:
         shortcut.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
         shortcut.activated.connect(lambda _id=id: armLineProfile(self, _id))
         fig.profileShortcut = shortcut
+        shortcut = qtw.QShortcut(qtg.QKeySequence("Ctrl+M"), fig)
+        shortcut.setContext(qtc.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        shortcut.activated.connect(lambda _id=id: armMeasure(self, _id))
+        fig.measureShortcut = shortcut
 
 
 # ---------------------------------------------------------------------------
@@ -409,6 +415,7 @@ def addToolActions(self, id, menu) -> None:
     assert action is not None
     action.setEnabled(enabled)
     action.setToolTip("Draw a line on the image: its length (calibrated), direction and, in mrad, the lattice spacing")
+    action.setShortcut(qtg.QKeySequence("Ctrl+M"))
     action.triggered.connect(lambda *_: armMeasure(self, id))
     action = menu.addAction("Region Statistics")
     assert action is not None

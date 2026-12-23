@@ -158,8 +158,8 @@ box.  On macOS, Cmd takes the place of Ctrl.
    * - Ctrl+1 … Ctrl+0
      - Show an image window (see Menus above); Shift for the masks
      - Any window
-   * - Ctrl+M
-     - Custom Aperture Maths
+   * - Ctrl+Home
+     - Window > Layouts > Default
      - Any window
    * - F1
      - Quant4D Help
@@ -187,6 +187,9 @@ box.  On macOS, Cmd takes the place of Ctrl.
      - Image windows
    * - Ctrl+L
      - Line Profile on this image
+     - Image windows
+   * - Ctrl+M
+     - Measure on this image
      - Image windows
    * - Delete
      - Delete the selected real-space ROI

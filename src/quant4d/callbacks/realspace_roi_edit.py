@@ -290,6 +290,13 @@ def refresh(self) -> None:
             s.setDecimals(decimals)
             s.setSuffix(suffix)
             s.setSingleStep(step)
+        # a point is on the scan: frames 0 .. n-1 (feedback 2026-12-23: it took any number)
+        if typ == "point" and self.D is not None:
+            self.RoiCx.setRange(0.0, (int(self.D.NFrX) - 1) * step)
+            self.RoiCy.setRange(0.0, (int(self.D.NFrY) - 1) * step)
+        else:
+            self.RoiCx.setRange(-1e9, 1e9)
+            self.RoiCy.setRange(-1e9, 1e9)
         if g is None:
             return
         self.RoiCx.setValue(g["center"][0] * step)
@@ -361,7 +368,10 @@ def apply(self, which: str) -> None:
         center = np.array([self.RoiCx.value(), self.RoiCy.value()]) / step
     try:
         if typ == "point":
-            roi.position = np.round(center).astype(float)       # a point is a whole frame
+            p = np.round(center).astype(float)                  # a point is a whole frame
+            if getattr(roi, "_placed", None) is not None:
+                p = np.asarray(roi._placed(p), float)           # on the scan
+            roi.position = p
         elif typ == "rectangle":
             roi.center = np.asarray(center, float)
             roi.size = np.maximum(np.asarray(size, float), 1e-3)

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 
+from PyQt5 import QtCore as qtc
+from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
 __all__ = ["layoutNames", "captureLayout", "saveLayout", "applyLayout", "deleteLayout",
@@ -106,7 +108,9 @@ def _refreshMenu(self) -> None:
     if menu is None:
         return
     menu.clear()
-    menu.addAction(DEFAULT, lambda: applyLayout(self, DEFAULT))
+    default = menu.addAction(DEFAULT, lambda: applyLayout(self, DEFAULT))
+    default.setShortcut(qtg.QKeySequence("Ctrl+Home"))     # from any window (feedback 2026-12-23)
+    default.setShortcutContext(qtc.Qt.ShortcutContext.ApplicationShortcut)
     names = layoutNames()
     for name in names:
         menu.addAction(name, lambda n=name: applyLayout(self, n))

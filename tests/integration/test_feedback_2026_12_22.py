@@ -824,6 +824,16 @@ def test_point_roi_stays_on_the_scan(loaded_app, qapp):
         roi.nudge(100.0, 100.0)
     qapp.processEvents()
     assert tuple(roi.position) == (app.D.NFrX - 1, app.D.NFrY - 1)
+    # feedback 2026-12-23: Edit > X, Y took numbers off the scan too
+    app.RoiEdit.setChecked(True)
+    qapp.processEvents()
+    assert app.RoiCx.minimum() == 0 and app.RoiCy.minimum() == 0
+    assert app.RoiCx.value() <= app.RoiCx.maximum() == pytest.approx((app.D.NFrX - 1) * app.RoiCx.singleStep())
+    app.RoiCx.setValue(-5.0)
+    app.RoiCy.setValue(1e6)
+    qapp.processEvents()
+    assert tuple(roi.position) == (0.0, app.D.NFrY - 1)
+    app.RoiEdit.setChecked(False)
     app.RealROIShape.setCurrentIndex(app.RealROIShape.findData("full"))
     qapp.processEvents()
 
@@ -874,3 +884,31 @@ def test_ring_step_without_a_round_alpha_divides_the_radius():
     assert fitRingStep(1.7, 10.0) == pytest.approx(10.0 / 6)  # uncalibrated: radius / n
     width = fitRingStep(1.0, 40.0, 0.3093)                    # α = 12.37: only 0.01 divides it, too fine
     assert width == pytest.approx(1.0)
+
+
+def test_import_window_hides_the_mask_windows(loaded_app, qapp):
+    """Feedback 2026-12-23: the diffraction and real-space masks stayed up for a new import."""
+    w = loaded_app
+    for id in ("DiffractionMask", "RealMask"):
+        w.Fig[id].show()
+    qapp.processEvents()
+    w.ShowImportWdw.trigger()
+    qapp.processEvents()
+    try:
+        assert not any(w.Fig[id].isVisible() for id in ("Diffraction", "Real", "DiffractionMask", "RealMask"))
+    finally:
+        from quant4d.callbacks.importCallbacks import cancelImport
+        cancelImport(w)
+        qapp.processEvents()
+
+
+def test_ctrl_m_measures_and_ctrl_home_is_the_default_layout(loaded_app, qapp):
+    """Feedback 2026-12-23: Ctrl+M is the right-click Measure (Custom Aperture Maths has no key),
+    and Ctrl+Home is Window > Layouts > Default."""
+    w = loaded_app
+    assert w.actionCustom_Aperture_Maths.shortcut().isEmpty()
+    assert w.Fig.Real.measureShortcut.key().toString() == "Ctrl+M"
+    default = [a for a in w.menuLayouts.actions() if a.text() == "Default"][0]
+    assert default.shortcut().toString() == "Ctrl+Home"
+    from quant4d.callbacks.shortcuts import OTHER_KEYS
+    assert any(k == "Ctrl+M" for k, *_ in OTHER_KEYS)

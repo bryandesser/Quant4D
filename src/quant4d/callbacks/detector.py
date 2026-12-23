@@ -121,8 +121,10 @@ def detectorModeCallbacks(self):
             showModeWindow(self, "Diffraction", True, draw=False)      # unless the user closed them
             showModeWindow(self, "Real", True, draw=False)
         else:
-            self.Fig.Diffraction.hide()
-            self.Fig.Real.hide()
+            # the masks too (feedback 2026-12-23: they stayed up for the import of a new dataset)
+            for id in ("Diffraction", "Real", "DiffractionMask", "RealMask"):
+                if id in self.Fig:
+                    self.Fig[id].hide()
 
         # Special case for Import Preview Mode
         if dmod == "PrvwMod":
