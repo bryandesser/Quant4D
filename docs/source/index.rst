@@ -24,6 +24,7 @@ Contents
    :maxdepth: 2
 
    installation
+   launching
    graphical_user_interface
    functionality
    alignment
@@ -33,6 +34,7 @@ Contents
    custom_apertures
    rois
    export
+   sessions
    notebook
    api
    changelog

@@ -4,9 +4,15 @@ Changelog
 Unreleased
 ----------
 
+- **Docs.**  *Launching the application* (after Installation): ``quant4d``,
+  ``python -m quant4d``, ``--debug``, ``--help``, ``--version``, batch mode and
+  its options, and the environment variables.  *Sessions, layouts and batch
+  processing* gathers sessions (with what a session file holds and where the
+  autosave is), recent files, undo, layouts and batch processing.
 - **Feedback fixes (2026-12-22).**
-  The diffraction window's toolbar has only the Pattern list (its navigation
-  buttons and readout went; the mouse wheel and keys still zoom and pan).
+  The diffraction window's toolbar has only the Pattern list and the cursor
+  readout (its navigation buttons went; the mouse wheel and keys still zoom
+  and pan).
   **median** is gone from the Pattern list: on a 128 × 128 × 256 × 256 dataset
   it took about 24 s.  Clicking into a number field selects its value.  Delete
   removes the selected custom mask; Ctrl+W closes the Settings, Import, Save,

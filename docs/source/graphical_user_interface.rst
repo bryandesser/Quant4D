@@ -124,54 +124,8 @@ Ctrl+2 real-space image (add Shift for the mask), then Ctrl+3 CoM X, Ctrl+4 CoM 
 Ctrl+5 iCoM, Ctrl+6 dCoM, Ctrl+7 \|CoM\| φ, Ctrl+8 \|CoM\|, Ctrl+9 CoM φ and Ctrl+0
 the colour wheel.
 
-**Sessions.**  **File > Save Session** writes the whole analysis to a
-``.q4d.json`` file: the calibration (beam centre, scale, convergence angle,
-scan direction and step), the detector mode with the annular, virtual aperture
-and custom detector settings (masks included), the real-space ROI, the display
-settings of each image and which windows are shown, together with the dataset's
-path and the settings it was imported with.  The data themselves are not in the
-file.  **File > Open Session** puts it all back (the windows stay where they
-are; **Window > Layouts** moves them): on the loaded dataset at once,
-otherwise after importing the session's dataset with the session's import
-settings.  A dataset that has moved is looked for beside the session file, and
-then Quant4D asks where it is.  The MATLAB version reads and writes the same
-files.  While a dataset is loaded, the analysis is also saved every two minutes
-(and on quitting) to ``autosave.q4d.json`` beside Quant4D's settings;
-**File > Restore Autosaved Session** opens it.  From Python, ``win.save_session(path)``,
-``win.open_session(path)``, ``win.state()`` and ``win.apply_state(state)`` do the same.
-
-**Batch processing.**  **File > Batch Process** runs one analysis (the current
-one, or a session file) over many datasets.  Each file is imported with the
-session's import settings; the transmitted beam is found again in each file
-(untick it to keep the session's beam centre), and the detectors keep their
-place relative to it.  The chosen images (none chosen: every image of the
-mode) are saved to the output folder as ``<file>_<image>.tif`` (raw) and/or
-``.png`` (as displayed), with ``<file>.q4d.json`` holding the analysis of each
-file and ``batch_log.csv`` listing each file's outcome, beam centre, outputs and
-any message.  A file that fails is skipped (or stops the run, if asked) without
-a dialog.  The last file stays loaded afterwards.  The same run from a terminal,
-without windows::
-
-    quant4d batch analysis.q4d.json "scans/*.raw" --out results --format tif,png
-
-(``quant4d batch --help`` lists the options), or from Python:
-``quant4d.batch("analysis.q4d.json", files, "results", images=["Real"])``.
-MATLAB Quant4D's ``quant4d.batch`` writes the same files.
-
-**Undo and redo.**  **Edit > Undo** (Ctrl+Z) and **Redo** (Ctrl+Shift+Z or Ctrl+Y)
-step back and forth through changes of the calibration, the detector mode and
-its settings, the custom detectors and the real-space ROI, up to 50 steps.  The
-menu names what the step changes (e.g. *Undo Virtual Aperture*).  A drag is one
-step, however long.  Display settings and window positions are not undone, and
-the history starts again with each dataset.  In a text box, Ctrl+Z undoes the
-typing first.
-
-**Layouts.**  **Window > Layouts > Save Current Layout** keeps where every window
-is, which image windows are open and whether the image windows are grouped into
-tabs, under a name; choose the name in **Window > Layouts** to arrange the
-windows that way again (also on another day: layouts are kept in Quant4D's
-settings).  **Default** puts the main window at the top-left of its monitor, the Settings window beside it (tops aligned) and the image windows as at the first import.
-**Delete Layout** removes one.
+**Sessions, undo, layouts and batch processing** have their own page:
+:ref:`sessions`.
 
 **Keyboard shortcuts.**  **Help > Keyboard Shortcuts** (Ctrl+/) lists every key, with a search
 box.  On macOS, Cmd takes the place of Ctrl.
