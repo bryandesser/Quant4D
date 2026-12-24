@@ -19,6 +19,7 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from PyQt5 import QtWidgets as qtw
 
+from .beam_fit import dataVersion, following
 from .signals import slot
 from .state import GEOMETRY_SECTIONS, apply, capture, dumps, loads
 
@@ -70,6 +71,11 @@ def _snapshot(self) -> tuple[str, str]:
     dataset = json.dumps({k: ds.get(k) for k in ("path", "size_bytes", "mtime")}, default=str)
     # the limits of the bandpass filter count cycles per scan width, which Swap Real X/Y changes
     state["dataset"] = dict(import_=dict(scan=[int(self.D.NFrX), int(self.D.NFrY)]))
+    fit = state["calibration"].get("beam_fit")
+    if fit and "fit" in fit:                    # a surface fitted to the data as they are now
+        state["dataset"]["data_version"] = dataVersion(self)
+    elif fit:                                   # still being made: a step when it is there
+        del state["calibration"]["beam_fit"]
     return dumps(state), dataset
 
 
@@ -79,6 +85,8 @@ def record(self) -> bool:
         return False
     if qtw.QApplication.mouseButtons() != qtc.Qt.MouseButton.NoButton:
         return False                       # a drag in progress: wait for it to end
+    if self.P.BeamFit is not None and following(self) is None:
+        return False                       # the data are being changed (is the byte order right?)
     try:
         text, dataset = _snapshot(self)
     except Exception:                      # mid-update (e.g. an import replacing everything)

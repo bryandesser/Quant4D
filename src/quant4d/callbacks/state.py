@@ -16,7 +16,8 @@ Schema (``schema_version`` 1)::
     {"schema_version": 1, "app": "Quant4D", "app_version": "...",
      "dataset":     {"path", "size_bytes", "mtime", "import": {...}},
      "calibration": {"beam_centre_px": [x, y], "beam_radius_px", "convergence_mrad", "mrad_per_px",
-                     "kV", "scan_step", "scan_units", "ring_step_mrad", "bandpass"},
+                     "kV", "scan_step", "scan_units", "ring_step_mrad", "bandpass",
+                     "beam_fit": {...}  (only while a beam-position fit is in use: callbacks.beam_fit)},
      "mode": "AlignMod" | "AnnMod" | "VrApMod" | "CoMMod" | "DPCMod" | "CustMod" | "PrvwMod",
      "annular":     {"inner_px", "outer_px", "segments", "rungs", "rotation_deg", "scan_dir_deg",
                      "scan_y_flip", "scan_dir_unlocked", "icom_background"},
@@ -99,6 +100,8 @@ def capture_dataset(self) -> dict | None:
 def capture_calibration(self) -> dict:
     sw = self.SettingsWindow
     d = self.D
+    from .beam_fit import capture as capture_beam_fit
+    fit = capture_beam_fit(self)                # (left out while off: the state is then what it always was)
     return dict(beam_centre_px=_xy([self.TBX.value(), self.TBY.value()]),
                 beam_radius_px=float(self.TBR.value()),
                 convergence_mrad=float(self.Alpha.value()),
@@ -108,10 +111,13 @@ def capture_calibration(self) -> dict:
                 scan_step=float(d.ScanStep) if d is not None else None,
                 scan_units=d.ScanUnits if d is not None else None,
                 bandpass=None if self.P.Bandpass is None else [float(v) for v in self.P.Bandpass],
-                bandpass_units=sw.BandpassUnits.currentData())
+                bandpass_units=sw.BandpassUnits.currentData(),
+                **({} if fit is None else dict(beam_fit=fit)))
 
 
 def capture_annular(self) -> dict:
+    held = self.P.BeamFit                       # with a beam-position fit: the background chosen before it
+    background = held.background if held is not None else None
     width = float(self.D.annWidth) if self.D is not None else 1.0
     ri, ro = self.AnnRi.value()
     return dict(inner_px=float(ri) * width, outer_px=float(ro) * width, ring_width_px=width,
@@ -119,7 +125,7 @@ def capture_annular(self) -> dict:
                 rotation_deg=float(self.DetRot.value()), scan_dir_deg=float(self.ScanDir.value()),
                 scan_y_flip=bool(self.ScanDirYFlip.isChecked()),
                 scan_dir_unlocked=bool(self.ScanDirUnlock.isChecked()),
-                icom_background=self.SettingsWindow.ICoMBackground.currentData())
+                icom_background=background or self.SettingsWindow.ICoMBackground.currentData())
 
 
 def capture_virtual(self) -> dict:
@@ -245,6 +251,8 @@ def transpose_diffraction(state: dict) -> dict:
     cal = out.get("calibration")
     if cal and cal.get("beam_centre_px") is not None:
         cal["beam_centre_px"] = _xy(swap(cal["beam_centre_px"]))
+    if cal and cal.get("beam_fit"):
+        cal["beam_fit"].pop("fit", None)        # fitted again: the data say where the beam is
     ann = out.get("annular")
     if ann:
         if ann.get("rotation_deg") is not None:
@@ -377,8 +385,11 @@ def apply_annular(self, a: dict) -> None:
         self.ScanDirYFlip.setChecked(bool(a.get("scan_y_flip", False)))
         self.ScanDirUnlock.setChecked(bool(a.get("scan_dir_unlocked", self.ScanDirUnlock.isChecked())))
     combo = self.SettingsWindow.ICoMBackground
-    with signals_blocked(combo):                # (states saved before there was a choice: the default)
-        combo.setCurrentIndex(max(0, combo.findData(a.get("icom_background") or "plane")))
+    from .beam_fit import setBackgroundBefore
+    background = a.get("icom_background") or "plane"    # (states saved before there was a choice: the default)
+    if not setBackgroundBefore(self, background):       # (a beam-position fit in use has its own)
+        with signals_blocked(combo):
+            combo.setCurrentIndex(max(0, combo.findData(background)))
     self.ScanDirUnlock.setIcon(self.unlock if self.ScanDirUnlock.isChecked() else self.lock)
     self.P.CoMRadiusInit = True                 # radii come from the state: CoM must not reset the inner one
     self.P.ScanDirInit = 1                      # nor auto-align the scan direction over the state's
@@ -561,6 +572,8 @@ def apply(self, state: dict, sections: Iterable[str] | None = None, *, check_sha
         if "calibration" in wanted:
             ds = state.get("dataset") or {}
             apply_calibration(self, state["calibration"], ds.get("import_") or ds.get("import"))
+            from .beam_fit import apply_saved
+            apply_saved(self, (state["calibration"] or {}).get("beam_fit"), state)      # (its rings: before the radii)
         if "annular" in wanted:
             apply_annular(self, state["annular"])
         if "virtual" in wanted:
@@ -615,6 +628,8 @@ def rescale(state: dict, mrad_per_px: float, beam_centre_px=None) -> dict:
     cal["mrad_per_px"] = float(mrad_per_px)
     if cal.get("beam_radius_px"):
         cal["convergence_mrad"] = cal["beam_radius_px"] * mrad_per_px
+    if cal.get("beam_fit"):
+        cal["beam_fit"].pop("fit", None)        # another dataset: fitted again
     a = out.get("annular")
     if a:
         for key in ("inner_px", "outer_px"):

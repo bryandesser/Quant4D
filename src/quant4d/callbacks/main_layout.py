@@ -130,6 +130,8 @@ def finishLayout(self) -> None:
     _customSplitter(self)
     from .annularDetectorCallbacks import addScanDirControls  # noqa: E402
     addScanDirControls(self)
+    from .beam_fit import addBeamFitControls  # noqa: E402
+    addBeamFitControls(self)
     from ..gui import icons  # noqa: E402
     icons.sizeSquareButtons(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # before page heights
     _fixPageHeight(self)
@@ -740,5 +742,10 @@ def updateStatusSummary(self) -> None:
     if est > 0:
         parts.append(f"{est / 2**30:.2f} GiB")
     text = (f"{d.fileName}: " if getattr(d, "fileName", "") else "") + ", ".join(parts) + f", {_device(self)}"
+    tip = f"{getattr(d, 'mem', '')}\n{getattr(d, 'filePath', '') or ''}".strip()
+    from .beam_fit import following  # noqa: E402
+    if following(self) is not None:             # first: a long text is cut off at its end
+        text = "Beam position fitted.  " + text
+        tip = "The detectors follow the transmitted beam over the scan (Alignment mode: Fit beam position)\n" + tip
     self.StatusSummary.setText(text)
-    self.StatusSummary.setToolTip(f"{getattr(d, 'mem', '')}\n{getattr(d, 'filePath', '') or ''}".strip())
+    self.StatusSummary.setToolTip(tip)

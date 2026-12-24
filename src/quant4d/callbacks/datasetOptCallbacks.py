@@ -1,4 +1,5 @@
 from .import_io import getImportInfo
+from .beam_fit import dataChanged, dataRestored, dataVersion, refresh as refreshBeamFit, swapAxes
 from .utils import checkNaN, notifDLG
 from .importCallbacks import importCallbacks
 import numpy as np
@@ -13,7 +14,7 @@ def datasetOptCallbacks(self):
             hidden = [id for id in self.G.ImgID if id != "Diffraction" and self.Fig[id].isVisible()]
             for id in hidden:
                 self.Fig[id].hide()
-            keep = False
+            keep, version = False, dataVersion(self)
             try:
                 if not swapByteOrder(self, update=False):
                     return
@@ -23,11 +24,13 @@ def datasetOptCallbacks(self):
                 keep = not str(sel or "").startswith("No")     # None when the dialog is dismissed
                 if not keep:
                     swapByteOrder(self, update=False)          # back to the data the other images show
+                    dataRestored(self, version)
                     _showPatternOnly(self)
             finally:
                 for id in hidden:
                     self.Fig[id].show()
             if keep:
+                dataChanged(self)                              # a beam-position fit is made again
                 self.UpdateImages.trigger()                    # every image from the swapped data
 
         case self.SettingsWindow.SwapDiffractionXY:
@@ -43,6 +46,8 @@ def datasetOptCallbacks(self):
                 finally:
                     self.A.ROIs[ii] = None
             self.P.TransBeamInit = 1
+
+            swapAxes(self, real=True)           # (also turns a beam-position fit off)
 
             # Swap real X/Y dimensions
             self.D.DNFrX, self.D.DNFrY = self.D.DNFrY, self.D.DNFrX
@@ -72,6 +77,7 @@ def swapDiffractionXY(self, ask: bool = True) -> bool:
     square = int(self.D.NPxX) == int(self.D.NPxY)
     before = st.capture(self, ["calibration", "annular", "virtual", "custom", "mode"]) if square else None
 
+    swapAxes(self, diffraction=True)        # (also turns a beam-position fit off)
     d = self.D
     d.DNPxX, d.DNPxY = d.DNPxY, d.DNPxX
     d.NPxX, d.NPxY = d.NPxY, d.NPxX
@@ -124,6 +130,7 @@ def checkDataNaN(self) -> None:
         self.computeThread.waitIdle()   # nothing may read the data while they change
         compute.zero_nonfinite(self.Data)   # a block at a time: no dataset-sized mask
         compute.release_device_data()   # the GPU copy is now stale
+        dataChanged(self)               # a beam-position fit is made again
         self.UpdateImages.trigger()     # and so is every image
 
 
@@ -164,7 +171,9 @@ def swapByteOrder(self, update: bool = True) -> bool:
     compute.release_device_data()   # the GPU copy is now stale
     self.D.ByteOrder = ['b', 'l'][self.D.ByteOrder == 'b']  # swap `l`<->`b`
     showDatasetInfo(self)
+    refreshBeamFit(self)            # a beam-position fit is not followed until it is made again
     if update:
+        dataChanged(self)
         self.UpdateImages.trigger()
     return True
 

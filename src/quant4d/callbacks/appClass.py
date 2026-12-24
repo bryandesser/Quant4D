@@ -110,6 +110,7 @@ class D:
     PxX1: int = 1
     PxY1: int = 1
     subImg: Any = ''
+    SwappedXY: tuple = (False, False)   # the real-space and the diffraction axes were swapped after the import (Settings)
     # Only read by the module-level GPU helpers in annularDetectorCallbacks
     # (and their tests); the app itself keeps the dataset on ``self.Data``.
     Data: Optional[np.ndarray] = None
@@ -199,6 +200,12 @@ class P:
     DetrMode: Any = None
     detWidth: float = 0
     PreviewAxLim: Any = field(default_factory=lambda: [0, 1, 0, 1])
+    BeamFit: Any = None             # the beam-position fit the detectors follow (beam_fit.Following); None: off
+    BeamFitLast: Any = None         # the last fit (compute.BeamFit), also when it was not good enough to use
+    BeamFitSettings: Any = None     # its settings (beam_fit.Settings), shown in Details
+    BeamFitGood: Any = None         # those of the last good fit, which ticking the box uses; None: the defaults
+    BeamFitRecent: Any = field(default_factory=list)    # the last good fits with their maps, for undo
+    BeamFitNote: Any = None         # shown while off; None: why the last fit was not used
 
 
 @dataclass(slots=True)

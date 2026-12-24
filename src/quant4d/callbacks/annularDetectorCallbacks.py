@@ -8,6 +8,7 @@ import numpy as np
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtWidgets as qtw
 from .layout import diffraction_shape, real_shape
+from .beam_fit import backgroundChosen, beamKey, beamPath, ringsNeeded  # noqa: E402
 from .signals import all_signals_blocked, signals_blocked  # noqa: E402
 from . import compute  # noqa: E402
 from .compute.backend import _TORCH_AVAILABLE  # noqa: E402,F401  (monkeypatched by tests)
@@ -401,18 +402,24 @@ def annularDetectorCallbacks(self, source=_SENDER):
         """
         Build self.adfImages: (NFrY, NFrX, n_rings) cube of annular integrals.
         Only rerun when something it depends on changed: the dataset (or its values), the
-        transmitted-beam centre or the ring width (Annular Integration Step).  Returns whether it was.
+        transmitted-beam centre, the beam-position fit or the ring width (Annular Integration Step).
+        Returns whether it was.
         """
         syncRings(self)
         shape_r, shape_d = real_shape(self.D), diffraction_shape(self.D)
         key = (id(self.Data), compute.data_generation(), shape_r, shape_d,
-               tuple(np.asarray(self.B0, float).ravel()), float(self.D.annWidth))
+               tuple(np.asarray(self.B0, float).ravel()), float(self.D.annWidth), beamKey(self))
         if getattr(self, "adfKey", None) == key and self.A.k is not None:
             return False
         # ring number of every pixel, (NPxY, NPxX), and the integral of
-        # every ring for every probe position
+        # every ring for every probe position (the rings about the beam's position there, with a fit)
         self.A.k = compute.radial_index(shape_d, self.B0, self.D.annWidth)
-        self.adfImages = compute.ring_integrals(self.Data, self.A.k, self.D.GPU).reshape(*shape_r, -1)
+        path = beamPath(self)
+        if path is None:
+            cube = compute.ring_integrals(self.Data, self.A.k, self.D.GPU)
+        else:
+            cube = compute.follow_ring_integrals(self.Data, shape_d, self.B0, self.D.annWidth, path, self.D.GPU)
+        self.adfImages = cube.reshape(*shape_r, -1)
         self.adfKey = key
         self.Prev.AnnR = self.Prev.CoM_P = None         # images from the old rings are stale
         limitAnnUI()
@@ -473,13 +480,26 @@ def annularDetectorCallbacks(self, source=_SENDER):
             fx, fy = compute.rotate_field(fx, fy * syf, sd)
             setDeflectionImages(fx, fy)
             return
-        submitField(("CoM", int(ri), int(ro), tuple(b0.ravel()), float(self.D.annWidth)),
-                    lambda: compute.center_of_mass(data, mask, b0, device), sd, syf, now)
+        path = beamPath(self)
+        detector = None if path is None else _annulus(ri, ro)
+
+        def field():
+            if path is None:
+                return compute.center_of_mass(data, mask, b0, device)
+            return compute.follow_center_of_mass(data, detector, b0, path, device)
+
+        submitField(("CoM", int(ri), int(ro), tuple(b0.ravel()), float(self.D.annWidth), beamKey(self)),
+                    field, sd, syf, now)
         requestRingMoments(b0)
+
+    def _annulus(ri, ro):
+        """The detector of rings ri .. ro - 1 as a function of the beam centre (for the compute thread)."""
+        return compute.follow_annulus(diffraction_shape(self.D), float(self.D.annWidth), int(ri), int(ro),
+                                      self.adfImages.shape[-1])
 
     def _momentsKey(b0):
         return (id(self.Data), compute.data_generation(), tuple(np.asarray(b0, float).ravel()),
-                float(self.D.annWidth), self.A.k.shape)
+                float(self.D.annWidth), self.A.k.shape, beamKey(self))
 
     def ringMoments(b0):
         """``(mx, my)`` for the current dataset, beam centre and ring width, if they have been computed."""
@@ -494,16 +514,23 @@ def annularDetectorCallbacks(self, source=_SENDER):
         if self.computeThread.isPending("com_moments") or self.A.k is None:
             return
         import psutil
-        need = compute.ring_moments_bytes(self.Data.shape[0], self.A.k)
+        path, n_rings = beamPath(self), self.adfImages.shape[-1]
+        need = compute.ring_moments_bytes(self.Data.shape[0], np.array(n_rings - 1))
         if need > RING_MOMENTS_RAM_FRACTION * psutil.virtual_memory().available:
             return
         key, data, k, device = _momentsKey(b0), self.Data, self.A.k.copy(), self.D.GPU
+        width = float(self.D.annWidth)
+
+        def moments():
+            if path is None:
+                return compute.ring_moments(data, k, b0, device)
+            return compute.follow_ring_moments(data, k.shape, b0, width, path, device)
 
         def keep(result):
             self.A.comMoments = (key, *result)
 
         self.A.comMoments = None                         # free the old ones first
-        self.computeThread.submit("com_moments", lambda: compute.ring_moments(data, k, b0, device), keep)
+        self.computeThread.submit("com_moments", moments, keep)
 
     def setDeflectionImages(fx, fy):
         """Store a per-frame deflection field and every image derived from it."""
@@ -548,12 +575,16 @@ def annularDetectorCallbacks(self, source=_SENDER):
         n_seg, n_rung = int(self.NSeg.value()), int(self.NRung.value())
         data, b0, device, width = self.Data, np.asarray(self.B0, float).copy(), self.D.GPU, float(self.D.annWidth)
 
+        path = beamPath(self)
+
         def field():
+            if path is not None:
+                return compute.follow_dpc(data, ann_mask, b0, ri * width, ro * width, n_seg, n_rung, dr, path, device)
             weights = compute.segment_weights(ann_mask, b0, ri * width, ro * width, n_seg, n_rung, dr)
             return compute.segmented_dpc(data, weights, device)
 
         # detector-frame field, kept while only the scan direction / Y flip change (as in calcCoM)
-        submitField(("DPC", int(ri), int(ro), tuple(b0.ravel()), width, float(dr), n_seg, n_rung),
+        submitField(("DPC", int(ri), int(ro), tuple(b0.ravel()), width, float(dr), n_seg, n_rung, beamKey(self)),
                     field, sd, syf, now)
 
     # ------------------------------------------------------------------
@@ -583,7 +614,11 @@ def annularDetectorCallbacks(self, source=_SENDER):
             # remember what the images now show (the next update need not recompute them)
             isDiffToPrev(self, 'CoM_P', [dmod, ri, ro, sd, syf, dr, self.NSeg.value(), self.NRung.value()])
 
-        self.computeThread.waitIdle()      # a field still being computed must not replace the fitted one
+        # a field still being computed must not replace the fitted one
+        if self.computeThread.isPending("beam_fit"):
+            self.computeThread.cancel("deflection")         # (waiting would stop the beam-position fit)
+        else:
+            self.computeThread.waitIdle()
         qtw.QApplication.setOverrideCursor(qtc.Qt.CursorShape.WaitCursor)
         try:
             with busyIndicator(self):
@@ -756,7 +791,10 @@ def ringPair(ri: int, ro: int, n_rings: int, inner_moved: bool = False) -> tuple
 
 
 def ringCount(self) -> int:
-    """Rings of ``D.annWidth`` pixels about the beam centre that reach every pixel of the pattern."""
+    """Rings of ``D.annWidth`` pixels about the beam centre that reach every pixel of the pattern (from
+    each of the beam's positions, with a beam-position fit)."""
+    if beamPath(self) is not None:
+        return ringsNeeded(self)
     ny, nx = diffraction_shape(self.D)
     b0 = np.asarray(self.B0, float)
     corners = np.array([(x, y) for x in (0, nx - 1) for y in (0, ny - 1)], float)
@@ -1061,7 +1099,8 @@ def addBackgroundChoice(self) -> None:
     for text, background in ICOM_BACKGROUNDS:
         combo.addItem(text, background)
     combo.setToolTip("Subtracted from CoM X and Y before they are integrated to iCoM (iDPC); the CoM images and dCoM "
-                     "are not changed.\nPlane: the ramp that descan and an offset beam centre add. Mean: the offset only")
+                     "are not changed.\nPlane: the ramp that descan and an offset beam centre add. Mean: the offset only.\n"
+                     "Switched to Mean while a beam-position fit is in use (Alignment mode), and back when it is turned off")
     grid = sw.BandpassFilterBox.layout()
     grid.addWidget(label, 2, 0)
     grid.addWidget(combo, 2, 1, 1, 2)
@@ -1071,6 +1110,7 @@ def addBackgroundChoice(self) -> None:
 
 def iCoMBackgroundChanged(self) -> None:
     from .plotting import plotImage
+    backgroundChosen(self)              # by the user: turning the beam-position fit off keeps it
     if self.D is None or self.DetrMode.currentData() not in ("CoMMod", "DPCMod") or self.Fig.CoMX.Image is None:
         return
     integratedImages(self)

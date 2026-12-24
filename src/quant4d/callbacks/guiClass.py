@@ -47,13 +47,15 @@ def closeOnEscape(window: qtw.QWidget) -> None:
 
 def _startComputeThread(self) -> None:
     """``self.computeThread``: runs the image calculations; results are kept only for the dataset
-    (and version) and the detector mode they were asked for."""
+    (and version), the detector mode and the beam-position fit they were asked for."""
     from . import compute
+    from .beam_fit import beamKey
     from .compute_thread import ComputeThread
 
     def context():
         data = getattr(self, "Data", None)
-        return (id(data) if data is not None else None, compute.data_generation(), self.DetrMode.currentData())
+        return (id(data) if data is not None else None, compute.data_generation(), self.DetrMode.currentData(),
+                beamKey(self))
 
     self.computeThread = ComputeThread(context, self)
 
@@ -170,7 +172,7 @@ class MainWindow(MW_Base, MW_Ui):
         self.computeThread.shutdown()      # no result arrives for a closed window; the thread ends
         if self.embedded:
             self._releaseFileDrop()
-            for w in [self.ImportWindow, self.SettingsWindow, self.SaveWindow, *self.Fig.values()]:
+            for w in [self.ImportWindow, self.SettingsWindow, self.SaveWindow, self.beamFitWindow, *self.Fig.values()]:
                 if isinstance(w, qtw.QWidget):
                     w.close()
             event.accept()

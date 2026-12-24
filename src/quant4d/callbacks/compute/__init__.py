@@ -17,13 +17,17 @@ Conventions (see :mod:`callbacks.layout`)
   :func:`release_device_data` after changing it in place or unloading it.
 """
 from .backend import (
-    data_generation, device_data_info, frame_sum, pixel_sum, project, project_frames, release_device_data,
-    resolve_device, zero_nonfinite,
+    bin_groups, data_generation, device_data_info, frame_sum, pixel_sum, project, project_frames, project_groups,
+    release_device_data, resolve_device, sum_frame_groups, zero_nonfinite,
 )
 from .cache import cached, clear_cache
 from .annular import (
     annular_mask, com_from_rings, masked_sum, radial_index, ring_integrals, ring_matrix, ring_moments,
     ring_moments_bytes,
+)
+from .beam import (
+    BEAM_MODELS, BeamFit, BeamPath, beam_surface, fit_beam, follow_annulus, follow_center_of_mass, follow_dpc,
+    follow_masked_sum, follow_project, follow_ring_count, follow_ring_integrals, follow_ring_moments, shift_mask, smooth_edges,
 )
 from .com import (
     BACKGROUNDS, HALF_TURN_SKEWNESS, center_of_mass, curl, divergence, fourier_bandpass, fourier_divergence, fourier_radius,
@@ -44,6 +48,10 @@ from .measure import STAT_NAMES, measure_line, rect_mask, region_stats, stats_te
 __all__ = [
     "data_generation", "device_data_info", "frame_sum", "pixel_sum", "project", "project_frames",
     "release_device_data", "resolve_device", "zero_nonfinite", "cached", "clear_cache",
+    "project_groups", "bin_groups", "sum_frame_groups",
+    "BEAM_MODELS", "BeamFit", "BeamPath", "beam_surface", "fit_beam", "follow_annulus", "follow_center_of_mass",
+    "follow_dpc", "follow_masked_sum", "follow_project", "follow_ring_count", "follow_ring_integrals",
+    "follow_ring_moments", "shift_mask", "smooth_edges",
     "annular_mask", "masked_sum", "radial_index", "ring_integrals", "ring_matrix",
     "ring_moments", "ring_moments_bytes", "com_from_rings",
     "center_of_mass", "curl", "divergence", "fourier_divergence", "integrate_field", "magnitude_phase", "rotate_field",

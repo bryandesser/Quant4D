@@ -53,10 +53,12 @@ class EmdCalibration:
     Attributes
     ----------
     beam_xy : (x, y) or None
-        Transmitted-beam centre in exported detector pixels.  A single global
-        centre: written as py4DSTEM's mean origin and as constant origin maps
-        over the scan.  #descan: per-position centres would replace the
-        constant maps once Quant4D measures them.
+        Transmitted-beam centre in exported detector pixels: written as
+        py4DSTEM's mean origin and as constant origin maps over the scan.
+    origin_xy : array (NFrY, NFrX, 2) or None
+        The centre at every exported probe position, where the beam's position
+        over the scan has been fitted: written as the origin maps, and their
+        mean as the mean origin.
     q_pixel_size, q_units : detector pixel size, e.g. (0.25, "mrad").
     r_pixel_size, r_units : scan step, e.g. (1.0, "pixels").
     probe_semiangle_mrad : convergence semi-angle in mrad (py4DSTEM's
@@ -71,6 +73,7 @@ class EmdCalibration:
     r_units: str = "pixels"
     probe_semiangle_mrad: Optional[float] = None
     probe_radius_px: Optional[float] = None
+    origin_xy: Optional[np.ndarray] = None
 
 
 @dataclass
@@ -220,13 +223,16 @@ def write_emd(path: str, data: np.ndarray, scan, detector, frames: Region, pixel
         if cal.beam_xy is not None:
             bx, by = (float(v) for v in cal.beam_xy)
             rshape = shape[:2]
+            x0, y0 = np.full(rshape, bx), np.full(rshape, by)
+            if cal.origin_xy is not None:               # the beam followed over the scan
+                x0, y0 = np.moveaxis(np.asarray(cal.origin_xy, float).reshape(*rshape, 2), -1, 0)
+                bx, by = float(x0.mean()), float(y0.mean())
             _put(cg, "qx0_mean", by, "number")          # py4DSTEM Qx = rows = Quant4D y
             _put(cg, "qy0_mean", bx, "number")
-            # #descan: constant maps until per-position centres are measured
-            _put(cg, "qx0", np.full(rshape, by), "array")
-            _put(cg, "qy0", np.full(rshape, bx), "array")
-            _put(cg, "qx0_shift", np.zeros(rshape), "array")
-            _put(cg, "qy0_shift", np.zeros(rshape), "array")
+            _put(cg, "qx0", y0, "array")
+            _put(cg, "qy0", x0, "array")
+            _put(cg, "qx0_shift", y0 - by, "array")
+            _put(cg, "qy0_shift", x0 - bx, "array")
         # py4DSTEM: probe_semiangle is the disk radius in pixels, the angle is convergence_semiangle_mrad
         if cal.probe_semiangle_mrad is not None:
             _put(cg, "convergence_semiangle_mrad", float(cal.probe_semiangle_mrad), "number")

@@ -1064,6 +1064,8 @@ def unloadData(self, keep_p=False):
 
         # the axes were cleared above, so the annotation artists are already gone;
         # fresh namespaces drop every remaining reference to them
+        from .beam_fit import reset as resetBeamFit  # noqa: E402
+        resetBeamFit(self)          # puts the iCoM background back, which is not part of P
         setattr(self, 'P', P())
         setattr(self, 'A', A())
         setattr(self, 'Mask', Mask())

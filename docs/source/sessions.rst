@@ -42,7 +42,12 @@ another camera length.
        imported with (format, scan and pattern size, byte order, binning, …).
    * - ``calibration``
      - Beam centre and radius, convergence semi-angle, mrad per pixel, voltage,
-       scan step and units, annular ring step, band-pass.
+       scan step and units, annular ring step, band-pass.  While a beam-position
+       fit is in use (:ref:`beam-position`), also ``beam_fit``: its settings and the fitted
+       surface, not the maps.  On the session's own dataset the surface is used as saved; on
+       another file the fit is made again.  An area is kept as probe positions, so it
+       needs a scan of the same size.  The MATLAB version and earlier versions of Quant4D
+       ignore the fit, and do not keep it when they save the session.
    * - ``mode``
      - The detector mode (Alignment, Annular, Virtual Aperture, CoM, DPC, Custom).
    * - ``annular``
@@ -140,7 +145,9 @@ session's import settings (a file with a header keeps its own layout, voltage an
 scan step, :ref:`above <other-files>`; what differs from the session is in the
 log); the transmitted beam is found again in each file
 (untick it to keep the session's beam centre), and the detectors keep their
-place relative to it.  The chosen images (none chosen: every image of the
+place relative to it.  If the session uses a beam-position fit
+(:ref:`beam-position`), the fit is made again in each file, and the log
+gives the result; a file where it is not good enough is analysed without it.  The chosen images (none chosen: every image of the
 mode) are saved to the output folder as ``<file>_<image>.tif`` (raw) and/or
 ``.png`` (as displayed), with ``<file>.q4d.json`` holding the analysis of each
 file and ``batch_log.csv`` listing each file's outcome, beam centre, outputs and

@@ -32,6 +32,7 @@ from PyQt5 import QtWidgets as qtw
 
 from .. import _excepthook
 from .session import SUFFIX, importedCalibration, readSession, writeSession
+from .beam_fit import outcome as beamFitOutcome
 from .signals import slot
 from .state import StateError
 
@@ -229,10 +230,15 @@ def _processOne(self, state: dict, dataset: str, out: str, stem: str, *, images,
             use["calibration"]["beam_centre_px"] = found
         else:
             messages.append("beam not found: the session's beam centre was used")
+    saved = (use.get("calibration") or {}).get("beam_fit")
+    if saved:                                   # the beam's position over the scan is fitted in every file
+        use = {**use, "calibration": {**use["calibration"], "beam_fit": {k: v for k, v in saved.items() if k != "fit"}}}
     try:
         apply(self, use)
     except StateError as exc:
         raise BatchError(str(exc)) from exc
+    if saved:
+        messages.append(beamFitOutcome(self))
     qtw.QApplication.processEvents()
     ids = _images(self, images)
     if not ids:

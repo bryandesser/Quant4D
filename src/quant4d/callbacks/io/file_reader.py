@@ -157,6 +157,8 @@ def prepareData(self, keep_beam=False, keep_mode=False):
         self.DetrMode.setCurrentIndex(self.DetrMode.findData(mode))
 
         if not keep:  # swapping a dataset of the same size keeps these (File > Swap Dataset)
+            from ..beam_fit import reset as resetBeamFit  # noqa: E402
+            resetBeamFit(self)                  # another dataset or other axes: one beam centre again
             # Detector controls
             self.P.ScanDirInit = 0              # Reset alignments
             self.P.CoMRadiusInit = False
@@ -287,7 +289,9 @@ def finishImport(self):
     self.Fig.Real.Image = np.zeros(real_shape(self.D))
     self.Fig.RealMask.Image = np.zeros(real_shape(self.D))
 
+    from ..beam_fit import dataChanged  # noqa: E402
     try:
+        dataChanged(self)        # a swapped dataset: fit the beam's position in it before its images are made
         prepareData(self)
         reinitializeUI(self)
     except Exception as exc:                 # half set up: nothing could be done with the dataset, nor imported

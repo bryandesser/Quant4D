@@ -54,14 +54,18 @@ What comes back
     ``convergence_semiangle_mrad``, ``Q_pixel_size`` and ``Q_pixel_units``
     (mrad per detector pixel), ``R_pixel_size`` and ``R_pixel_units`` (the
     scan step; 1 pixel if not set), ``accelerating_voltage_kV``, ``aligned``
-    (False until the beam has been set) and ``shape``.
+    (False until the beam has been set) and ``shape``.  With a beam-position fit in
+    use (:ref:`beam-position`), also ``qx0`` and ``qy0``: the beam centre at
+    every probe position.
 
 ``win.apply_calibration(dc, scan_step=True)``
     Writes that calibration into ``dc.calibration`` and returns it.  Origin
     maps the DataCube already has (for example a fitted descan) keep their
     shape and are shifted so that their mean is the new centre; without maps,
-    constant ones are written.  The DataCube must have the shape of the data
-    in Quant4D.  Warns if the beam has not been aligned yet.
+    constant ones are written.  A beam-position fit in use replaces them with its
+    own maps; called again after the fit is turned off, the earlier maps are put
+    back.  The DataCube must have the shape of the data in Quant4D.  Warns if the
+    beam has not been aligned yet.
 
 ``win.image(id)``, ``win.images()``
     A copy of an image as computed (before display brightness, contrast and

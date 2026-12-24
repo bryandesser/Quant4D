@@ -462,6 +462,12 @@ def _metadata(self, frames: ex.Region, pixels: ex.Region) -> dict:
         meta["beam_radius_px"] = float(self.TBR.value()) / b
         meta["convergence_semiangle_mrad"] = float(self.Alpha.value())
         meta["mrad_per_px"] = float(self.mradPx.value()) * b
+        from .beam_fit import following
+        held = following(self)
+        if held is not None:                                     # of the source scan and its detector pixels
+            meta["beam_fit_model"] = held.fit.model
+            meta["beam_fit_coefficients_xy"] = np.array(held.fit.coef)       # see compute.beam_surface
+            meta["beam_fit_uncertainty_px"] = float(held.fit.uncertainty)
     return meta
 
 
@@ -478,6 +484,12 @@ def emdCalibration(self, frames: ex.Region, pixels: ex.Region) -> emd.EmdCalibra
     if "beam_center_xy" in meta:
         bx, by = (float(v) for v in meta["beam_center_xy"])
         cal.beam_xy = (bx, by)
+        from .beam_fit import beamPath
+        path = beamPath(self)
+        if path is not None:
+            (x0, y0), (cx, cy), s = frames.start, frames.count, frames.step
+            offsets = path.offsets.reshape(int(self.D.NFrY), int(self.D.NFrX), 2)
+            cal.origin_xy = offsets[y0:y0 + cy * s:s, x0:x0 + cx * s:s][:cy, :cx] / pixels.step + (bx, by)
         cal.q_pixel_size, cal.q_units = float(meta["mrad_per_px"]), "mrad"
         cal.probe_semiangle_mrad = float(meta["convergence_semiangle_mrad"])
         cal.probe_radius_px = float(meta["beam_radius_px"])

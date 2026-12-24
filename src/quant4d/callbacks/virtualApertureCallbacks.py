@@ -35,6 +35,7 @@ from ..annotationsClasses.interactivePoint import InteractivePoint
 import numpy as np
 from .layout import diffraction_shape, real_shape
 from . import compute  # noqa: E402
+from .beam_fit import beamKey, beamPath  # noqa: E402
 from .signals import signals_blocked  # noqa: E402
 from .utils import refreshCanvas  # noqa: E402
 
@@ -348,7 +349,8 @@ def virtualApertureCallbacks(self):  # noqa: C901
                              self.VrApSymm.currentData(),
                              self.VrApInvert.isChecked(),
                              self.VrApMirror.isChecked(),
-                             self.VrApMirrRot.value()]):
+                             self.VrApMirrRot.value(),
+                             beamKey(self)]):
                 calcVrAp()              # shows the new image itself (now, or when the calculation ends)
             else:
                 # the mask all the same: another mode's may be there (the image is the cached one)
@@ -381,6 +383,10 @@ def virtualApertureCallbacks(self):  # noqa: C901
 
     def vrApMask():
         """The union of the aperture copies (symmetry and mirror), inverted if asked: (NPxY, NPxX) bool."""
+        return vrApDetector()(self.B0)
+
+    def vrApDetector():
+        """:func:`vrApMask` as a function of the beam centre, which the apertures move with (for the compute thread)."""
         b0 = self.B0
         r = float(self.VrApR.value())
         nsym = int(self.VrApSymm.currentData() or 1)
@@ -400,13 +406,19 @@ def virtualApertureCallbacks(self):  # noqa: C901
             mirrored = [_mirror_pt(c, mirr_ang, b0) for c in centres]
             centres.extend(mirrored)
 
+        origin = np.array(b0, dtype=float)
+
         # Union of all aperture copies, (NPxY, NPxX)
-        mask = compute.circles_mask(shape, centres, r)
-        return ~mask if invert else mask
+        def at(center):
+            move = np.asarray(center, dtype=float) - origin
+            mask = compute.circles_mask(shape, [c + move for c in centres] if move.any() else centres, r)
+            return ~mask if invert else mask
+        return at
 
     def calcVrApImage(mask):
         """The virtual image of *mask*, shown when it is computed."""
-        if not mask.any():
+        path = beamPath(self)
+        if path is None and not mask.any():         # (with a fit, the aperture may reach the pattern elsewhere)
             self.Fig.Real.Image = np.zeros(real_shape(self.D),
                                            dtype=self.D.DataType)
             plotImage(self, 'Real')
@@ -423,8 +435,14 @@ def virtualApertureCallbacks(self):  # noqa: C901
         def forget():                           # not shown: compute it again on the next update
             self.Prev.VrAp = None
 
-        self.computeThread.submit("real", lambda: compute.masked_sum(data, mask, device).reshape(shape_r), show,
-                                  forget)
+        detector, b0 = vrApDetector(), np.array(self.B0, dtype=float)
+
+        def run():
+            if path is None:
+                return compute.masked_sum(data, mask, device).reshape(shape_r)
+            return compute.follow_masked_sum(data, compute.smooth_edges(detector), b0, path, device).reshape(shape_r)
+
+        self.computeThread.submit("real", run, show, forget)
 
     # ------------------------------------------------------------------
     # helper: should we recompute the image now?

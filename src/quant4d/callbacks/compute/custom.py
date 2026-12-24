@@ -168,8 +168,12 @@ def combine_masks(masks: Sequence[np.ndarray], weights: Sequence[float], mode: s
 
 
 def color_mix(data: np.ndarray, masks: Sequence[np.ndarray], weights: Sequence[float],
-              colors: Iterable, device: Any = None) -> tuple[np.ndarray, np.ndarray]:
+              colors: Iterable, device: Any = None, images: Optional[np.ndarray] = None,
+              ) -> tuple[np.ndarray, np.ndarray]:
     """Colour-coded detector: each mask's image is drawn in that mask's colour.
+
+    *images*, ``(n_frames, n_masks)``: the weighted masks' images if they are known already (masks
+    that follow the beam); *data* is then not used.
 
     Returns
     -------
@@ -183,7 +187,8 @@ def color_mix(data: np.ndarray, masks: Sequence[np.ndarray], weights: Sequence[f
     color_masks = np.stack([np.asarray(m, float).ravel() * w for m, w in zip(masks, weights)])   # (k, n_pixels)
     colors = np.asarray(list(colors), float).reshape(-1, 3)                                      # (k, 3)
     rgb_mask = (colors.T @ color_masks).T.reshape(*shape, 3)
-    images = project(data, color_masks.T, device)                                                # (n_frames, k)
+    if images is None:
+        images = project(data, color_masks.T, device)                                            # (n_frames, k)
     rgb_real = np.asarray(images, float) @ colors                                                # (n_frames, 3)
     lo, hi = float(np.nanmin(rgb_real)), float(np.nanmax(rgb_real))
     rgb_real = (rgb_real - lo) / (hi - lo) if hi > lo else np.zeros_like(rgb_real)

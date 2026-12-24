@@ -15,6 +15,7 @@ transposes are needed.  Coordinates are swapped where they appear: py4DSTEM's
 """
 from __future__ import annotations
 
+import weakref
 from typing import Optional
 
 import numpy as np
@@ -39,13 +40,21 @@ def calibration(self) -> dict:
     ``R_pixel_size`` / ``R_pixel_units`` (scan step; 1 pixel if not set),
     ``accelerating_voltage_kV``, ``aligned`` (False until the beam has been set
     in Alignment mode or by the file), and ``shape`` (the dataset's
-    (Rx, Ry, Qx, Qy), which pixel coordinates refer to).
+    (Rx, Ry, Qx, Qy), which pixel coordinates refer to).  With a beam-position
+    fit in use (Alignment mode) also ``qx0`` and ``qy0``: the beam's position
+    at every probe position, (Rx, Ry), whose means are the two above.
     """
     _need_data(self)
     d = self.D
     bx, by = (float(v) for v in np.asarray(self.B0, float))
     units = str(d.ScanUnits or "pixels")
     calibrated_r = units != "pixels"
+    from .beam_fit import beamPath
+    path = beamPath(self)
+    origin = {}
+    if path is not None:
+        dx, dy = path.offsets.reshape(int(d.NFrY), int(d.NFrX), 2).transpose(2, 0, 1)
+        origin = {"qx0": by + dy, "qy0": bx + dx}
     return {
         "qx0_mean": by,                                   # py4DSTEM Qx = rows = Quant4D y
         "qy0_mean": bx,
@@ -58,6 +67,7 @@ def calibration(self) -> dict:
         "accelerating_voltage_kV": float(d.kV) if d.kV else None,
         "aligned": bool(self.P.TransBeamInit),
         "shape": (int(d.NFrY), int(d.NFrX), int(d.NPxY), int(d.NPxX)),
+        **origin,
     }
 
 
@@ -65,9 +75,12 @@ def apply_calibration(self, datacube, *, scan_step: bool = True) -> dict:
     """Write :func:`calibration` into ``datacube.calibration`` (a py4DSTEM DataCube) and return it.
 
     Sets the detector scale (mrad), the convergence semi-angle, the disk radius
-    (``probe_semiangle``, pixels) and the origin.  Origin maps the DataCube
+    (``probe_semiangle``, pixels) and the origin.  With a beam-position fit in
+    use its maps are written.  Otherwise, origin maps the DataCube
     already has (e.g. a fitted descan) keep their shape and are shifted so
     their mean is the new centre; without maps, constant ones are written.
+    The maps of an earlier fit, now turned off, are replaced by those the
+    DataCube had before.
     The scan step is written too if it is set in Quant4D (``scan_step=False``
     leaves the DataCube's).  The DataCube must have the loaded dataset's shape
     (pixel coordinates refer to it).
@@ -86,17 +99,32 @@ def apply_calibration(self, datacube, *, scan_step: bool = True) -> dict:
     c.set_probe_semiangle(cal["probe_semiangle"])
     c.set_convergence_semiangle_mrad(cal["convergence_semiangle_mrad"])
     rshape = shape[:2]
+    # the maps written from a fit, and those before it: {key: (written, before)} of the DataCubes given
+    given = self.__dict__.setdefault("_originMaps", {})
+    ref, maps = given.get(id(datacube), (None, {}))
+    if ref is None or ref() is not datacube:            # (not another object at the same address)
+        maps = {}
     for key, centre in (("qx0", cal["qx0_mean"]), ("qy0", cal["qy0_mean"])):
         try:
             old = getattr(c, f"get_{key}")()
         except Exception:                   # py4DSTEM raises for parameters never set
             old = None
         old = None if old is None else np.asarray(old, float)
-        if old is not None and old.shape == rshape and np.isfinite(old).all():
+        if key in maps and old is not None and np.array_equal(old, maps[key][0]):
+            old = maps[key][1]                          # from a fit: what was there before it
+        maps.pop(key, None)
+        if key in cal:
+            new = cal[key]                              # the fit in use
+            maps[key] = np.array(new, float), old
+        elif old is not None and old.shape == rshape and np.isfinite(old).all():
             new = old - old.mean() + centre             # keep the measured descan, move its mean
         else:
             new = np.full(rshape, centre)
         getattr(c, f"set_{key}")(new)                   # also sets {key}_mean and {key}_shift
+    if maps:
+        given[id(datacube)] = weakref.ref(datacube), maps
+    else:
+        given.pop(id(datacube), None)
     if scan_step and cal["R_pixel_units"] != "pixels":
         c.set_R_pixel_size(cal["R_pixel_size"])
         c.set_R_pixel_units(cal["R_pixel_units"])
@@ -134,7 +162,8 @@ def mask(self, key: Optional[str] = None) -> np.ndarray:
     """A copy of a detector or ROI mask.
 
     ``None`` (or ``"detector"``): the detector of the current mode, as on the
-    diffraction-mask window, (Qx, Qy); ``"roi"``: the real-space ROI, (Rx, Ry);
+    diffraction-mask window, (Qx, Qy) (at the beam's mean position, with a
+    beam-position fit); ``"roi"``: the real-space ROI, (Rx, Ry);
     otherwise a custom detector's ID (e.g. ``"A"``), inverted if set so but not
     weighted.
     """

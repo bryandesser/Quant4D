@@ -453,6 +453,13 @@ def showToolWindows(self, shown: bool) -> None:
             elif shown and getattr(w, "_hiddenWithAll", False):
                 w._hiddenWithAll = False
                 w.show()
+    w = self.beamFitWindow                      # the beam-position maps, not on an image window
+    if w is not None and not shown and w.isVisible():
+        w._hiddenWithAll = True
+        w.hide()
+    elif w is not None and shown and getattr(w, "_hiddenWithAll", False):
+        w._hiddenWithAll = False
+        w.show()
 
 
 def closeTools(self) -> None:
@@ -463,3 +470,5 @@ def closeTools(self) -> None:
             continue
         for tool in _tools(fig):
             tool.close()
+    if self.beamFitWindow is not None:
+        self.beamFitWindow.close()

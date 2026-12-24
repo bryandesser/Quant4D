@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+- **Fit beam position (Alignment mode).**  Measures how the transmitted beam moves over the
+  scan (descan) in blocks of probe positions, also at low signal, and lets every
+  detector follow it.  **Details** shows maps of the measured positions and the residuals,
+  and can limit the fit to a vacuum area.  A fit that is not good enough is not used.
+  Off by default, and results are then unchanged.  See :ref:`beam-position`.
 - **Results change: detectors end at the drawn outer circle.**  The annular, CoM
   and DPC detectors also included the ring that starts at the outer radius, so a
   bright field out to α held a ring of the dark field.  The radii now stay at least one

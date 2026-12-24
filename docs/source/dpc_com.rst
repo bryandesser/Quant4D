@@ -42,6 +42,13 @@ of the measured deflection.  Choose Mean or None if a real deflection changes
 linearly over the scan, such as a uniform electric field gradient.  A session
 stores the choice; a session saved before the option existed opens with Plane.
 
+While a beam-position fit is in use (:ref:`beam-position`), the detector follows the
+transmitted beam and CoM X and Y are measured from the beam's fitted position, so they
+are free of the movement that was fitted.  The background then switches to Mean: a
+plane would also take off the field that a fit to a vacuum area keeps.  It goes back to
+your choice when the fit is turned off.  A fit to the **whole scan** also removes a
+real field that changes linearly over the scan, as Plane does.
+
 **Edges.**  A Fourier integration treats the scan as repeating, which a scan of a
 real specimen does not do: the jump from one edge to the opposite one used to
 spread ripples and streaks from the edges.  iCoM is integrated (and bandpass

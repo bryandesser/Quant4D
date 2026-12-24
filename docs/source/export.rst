@@ -97,8 +97,8 @@ calibration of the *exported* pixels:
 
 - detector pixel size ``Q_pixel_size`` in mrad: ``mrad/px`` × binning;
 - the beam centre as py4DSTEM's origin (``qx0_mean``/``qy0_mean`` and
-  constant ``qx0``/``qy0`` maps over the scan), shifted and scaled for the
-  exported region;
+  ``qx0``/``qy0`` maps over the scan: constant, or those of the beam-position fit
+  if one is in use, :ref:`beam-position`), shifted and scaled for the exported region;
 - the convergence semi-angle as ``convergence_semiangle_mrad``, and the
   transmitted disk's radius in exported pixels as ``probe_semiangle`` (what
   py4DSTEM's ``get_probe_size`` stores there);

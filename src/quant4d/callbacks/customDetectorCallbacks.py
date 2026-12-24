@@ -40,6 +40,7 @@ from ..annotationsClasses.interactiveCircle import InteractiveCircle
 from ..annotationsClasses.interactivePoint import InteractivePoint
 from ..annotationsClasses.interactivePolygon import InteractivePolygon
 from . import compute
+from .beam_fit import beamPath
 from .compute import custom as cm
 from .compute.mask_math import MaskMathError, evaluate_mask_formula
 from .layout import diffraction_shape, real_shape
@@ -989,19 +990,9 @@ def _updateMathMasks(self, cmask, tell=False):
 def _evaluateMask(self, cmask, tell=True) -> bool:
     """Compute ``cmask.mask``; False (the mask unchanged) if its formula cannot be evaluated."""
     shape = diffraction_shape(self.D)
-    b0 = _axis(self, cmask)
     t = cmask.type
-    if t == "Circle":
-        mask = cm.circle_detector(shape, cmask.p1, cmask.r1, b0, cmask.mirrored, cmask.intra)
-    elif t in ("Grid", "GridNoCenter"):
-        pts = cm.grid_points(shape, b0, cmask.p1, cmask.p2, cmask.r1, no_center=(t == "GridNoCenter"))
-        mask = cm.grid_detector(shape, pts, cmask.r1, cmask.intra)
-    elif t == "Bandpass":
-        mask = cm.bandpass_detector(shape, cmask.p1, cmask.r1, cmask.r2)
-    elif t == "Wedge":
-        mask = cm.wedge_detector(shape, b0, cmask.p1, cmask.p2, cmask.mirrored)
-    elif t == "Polygon":
-        mask = cm.polygon_detector(shape, cmask.vertices)
+    if t not in ("File", "Math"):
+        mask = _shapeDetector(self, cmask)(0.0)
     elif t == "File":
         mask = cmask.file_mask
     else:                                                 # Math
@@ -1019,6 +1010,48 @@ def _evaluateMask(self, cmask, tell=True) -> bool:
     mask = np.asarray(mask, float)
     cmask.mask = cm.invert_mask(mask) if cmask.inverted else mask
     return True
+
+
+def _shapeDetector(self, cmask, reach=0.0):
+    """The mask of a shape (not inverted) as a function of how far ``(dx, dy)`` it is moved, by up to *reach*
+    pixels each way.  The settings are copied: the function also runs on the compute thread."""
+    shape, t, mirrored, intra = diffraction_shape(self.D), cmask.type, cmask.mirrored, cmask.intra
+    b0 = np.array(_axis(self, cmask), float)
+    p1, p2, vertices = (None if v is None else np.array(v, float) for v in (cmask.p1, cmask.p2, cmask.vertices))
+    r1, r2 = cmask.r1, cmask.r2
+    if t == "Circle":
+        return lambda d: cm.circle_detector(shape, p1 + d, r1, b0 + d, mirrored, intra)
+    if t in ("Grid", "GridNoCenter"):
+        # the lattice once, with the sites that come into the pattern when it is moved
+        pad = int(np.ceil(reach))
+        pts = cm.grid_points((shape[0] + 2 * pad, shape[1] + 2 * pad), b0 + pad, p1 + pad, p2 + pad, r1,
+                             no_center=(t == "GridNoCenter")) - pad
+        return lambda d: cm.grid_detector(shape, pts + d, r1, intra)
+    if t == "Bandpass":
+        return lambda d: cm.bandpass_detector(shape, p1 + d, r1, r2)
+    if t == "Wedge":
+        return lambda d: cm.wedge_detector(shape, b0 + d, p1 + d, p2 + d, mirrored)
+    return lambda d: cm.polygon_detector(shape, vertices + d)
+
+
+def _followingMask(self, cmask, reach):
+    """``cmask.mask`` as a function of how far ``(dx, dy)`` the beam is from its mean position.
+
+    A shape is drawn again at its new place.  A mask from a file or a formula is an image, which is moved:
+    evaluating a formula with moved masks would move it the wrong way where it flips or shifts them.  It moves by
+    whole pixels: :func:`callbacks.compute.smooth_edges` then gives the mean of these positions."""
+    if cmask.type in ("File", "Math"):
+        image = np.array(cmask.mask, float)
+        return lambda d: compute.shift_mask(image, *np.round(d))
+    shape = _shapeDetector(self, cmask, reach)
+    if not cmask.inverted:
+        return lambda d: np.asarray(shape(d), float)
+    top = float(np.max(shape(0.0)))
+
+    def inverted(d):
+        mask = np.asarray(shape(d), float)
+        return max(top, mask.max()) - mask          # (a shape moved off the pattern: everything, not nothing)
+    return inverted
 
 
 def _idsIn(formula):
@@ -1044,14 +1077,41 @@ def _plotCustom(self):
     mix = None
     if mode == "Color Mix" and active:
         mix = ([np.array(c.mask, copy=True) for c in active], [c.weight for c in active], [c.color for c in active])
+    path = beamPath(self)
+    if path is not None and active:
+        reach = float(np.abs(path.shifts).max()) + 1           # (and the sub-pixel positions of smooth_edges)
+        parts = [_followingMask(self, c, reach) for c in active]
+        weights, ids, b0 = [c.weight for c in active], [c.id for c in active], np.array(self.B0, float)
+        current = sel.id if sel else None
+
+    def follow():
+        """The images with every mask moved with the beam (a colour mix needs one per mask)."""
+        def together(center):
+            masks = [part(center - b0) for part in parts]
+            return cm.combine_masks(masks, weights, mode, ids=ids, current=current, shape=shape)
+
+        detectors = [together]
+        if mix is not None:
+            detectors += [lambda center, part=part, w=w: w * part(center - b0) for part, w in zip(parts, weights)]
+        detectors = [compute.smooth_edges(d) for d in detectors]       # (after they are combined: a union is of whole pixels)
+        images = np.asarray(compute.follow_project(data, detectors, shape, b0, path, device), float)
+        rgb = None if mix is None else cm.color_mix(data, *mix, device, images=images[:, 1:])
+        return images[:, 0].reshape(shape_r), rgb
 
     def run():
-        real = np.asarray(compute.project(data, combined.ravel(), device), float).reshape(shape_r)
-        if mix is None:
+        if path is not None and active:
+            real, rgb = follow()
+        else:
+            real, rgb = ordinary()
+        if rgb is None:
             return real, None, None
-        rgb_mask, rgb_real = cm.color_mix(data, *mix, device)
+        rgb_mask, rgb_real = rgb
         top = rgb_mask.max()
         return real, (rgb_mask / top if top > 0 else rgb_mask), rgb_real.reshape(*shape_r, 3)
+
+    def ordinary():
+        real = np.asarray(compute.project(data, combined.ravel(), device), float).reshape(shape_r)
+        return real, None if mix is None else cm.color_mix(data, *mix, device)
 
     from .plotting import plotAllPatterns, plotImage
 

@@ -156,6 +156,9 @@ def moveTransBeam(self, sender=_FROM_SIGNAL):
             self.A.tb.redraw()
 
     detrCoordCallbacks(self, source=None)    # mrad values follow the scale (not via self.sender(): see above)
+    if self.P.BeamFit is not None:
+        from .beam_fit import refresh as refreshBeamFit  # noqa: E402
+        refreshBeamFit(self)                 # its note compares the beam set here with the one measured
     from .scale_bar import refreshScaleBars  # noqa: E402
     refreshScaleBars(self, "Diffraction")      # the scale (mrad/px) may have changed
 

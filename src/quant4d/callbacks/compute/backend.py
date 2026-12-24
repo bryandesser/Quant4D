@@ -26,7 +26,8 @@ from __future__ import annotations
 
 import threading
 import weakref
-from typing import Any, Optional
+from collections import OrderedDict
+from typing import Any, Callable, Optional
 
 import numpy as np
 
@@ -39,7 +40,7 @@ except (ImportError, OSError):  # optional (pip install quant4d[gpu]); or instal
 torch: Any = _torch      # only used behind _TORCH_AVAILABLE / resolve_device
 
 __all__ = ["resolve_device", "project", "project_frames", "project_frames_on_device", "release_device_data",
-           "device_data_info",
+           "device_data_info", "project_groups", "bin_groups", "sum_frame_groups",
            "data_generation", "frame_sum", "pixel_sum", "zero_nonfinite"]
 
 #: Upper bound on the size of any temporary copy of the data made to upload it to a device, in bytes.
@@ -70,6 +71,10 @@ RESIDENT_NATIVE_INTEGERS: "bool | str" = "auto"
 
 #: Size of the blocks of an integer resident dataset converted to float32 on the device, in bytes.
 DEVICE_CHUNK_BYTES = 64 * 1024 ** 2
+
+#: Memory for the weights of recent groups of frames (:func:`project_groups`) kept on the CPU, in bytes:
+#: the same groups come back in every row of the scan.
+GROUP_CACHE_BYTES = 256 * 1024 ** 2
 
 #: Fraction of the device's free memory the resident dataset may occupy.  The
 #: rest is left for the weights, the products and whatever else uses the GPU.
@@ -378,6 +383,201 @@ def _project_torch_columns(resident: Any, weights: np.ndarray, dev: Any, block: 
         else:
             out[:, cols] = part.cpu().numpy()
         del part, w
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Different weights for different groups of frames  (detectors that follow the beam)
+# ---------------------------------------------------------------------------
+class _RecentGroups:
+    """``make(group)``, keeping the latest results up to :data:`GROUP_CACHE_BYTES`."""
+
+    def __init__(self, make: Callable[[int], tuple]) -> None:
+        self.make, self.held, self.bytes = make, OrderedDict(), 0
+
+    def __call__(self, group: int) -> tuple:
+        if group in self.held:
+            self.held.move_to_end(group)
+            return self.held[group]
+        value = self.held[group] = self.make(group)
+        self.bytes += _nbytes(value)
+        while self.bytes > GROUP_CACHE_BYTES and len(self.held) > 1:
+            self.bytes -= _nbytes(self.held.popitem(last=False)[1])
+        return value
+
+
+def _nbytes(arrays: tuple) -> int:
+    return sum(a.nbytes for a in arrays if a is not None)
+
+
+def _runs(groups: np.ndarray, frames_per_run: int):
+    """``(start, stop, group)`` of consecutive frames of one group, at most *frames_per_run* long."""
+    edges = np.flatnonzero(np.diff(groups)) + 1
+    for start, stop in zip(np.r_[0, edges].tolist(), np.r_[edges, groups.size].tolist()):
+        for a in range(start, stop, frames_per_run):
+            yield a, min(stop, a + frames_per_run), int(groups[start])
+
+
+def _check_groups(data: np.ndarray, groups) -> np.ndarray:
+    groups = np.asarray(groups).ravel()
+    if data.ndim != 2 or groups.shape[0] != data.shape[0] or not groups.size:
+        raise ValueError(f"{groups.shape[0]} group numbers for data of shape {data.shape}")
+    return groups
+
+
+def _group_rows(resident: Any, groups: np.ndarray, dev: Any):
+    """``(group, frames, float32 rows)`` of the resident tensor, a bounded number of frames at a time."""
+    order = np.argsort(groups, kind="stable")
+    step = _frames_per_chunk(resident.shape[1], 4, DEVICE_CHUNK_BYTES)
+    for start, stop, group in _runs(groups[order], step):
+        frames = torch.from_numpy(order[start:stop]).to(dev)
+        yield group, frames, _resident.as_float(resident.index_select(0, frames))
+
+
+def project_groups(data: np.ndarray, groups: np.ndarray, weights_for: Callable[[int], np.ndarray],
+                   device: Any = None) -> np.ndarray:
+    """:func:`project` with weights that depend on the frame's group.
+
+    Frame *f* is multiplied by ``weights_for(groups[f])``, of shape ``(n_pixels,)`` or ``(n_pixels, m)``
+    (the same for every group).  On a device the resident copy of the dataset is used.  On the CPU the
+    frames are read in file order, consecutive frames of a group at a time and without copying them
+    first, so a memory map is read once from beginning to end.  Same dtype rules as :func:`project`.
+    """
+    groups = _check_groups(data, groups)
+    dev = resolve_device(device)
+    if dev is not None:
+        result = _on_device(data, dev, lambda: _project_groups_torch(data, groups, weights_for, dev))
+        if result is not None:
+            return result
+    out_dtype = np.result_type(data.dtype, np.float32)
+    weights = _RecentGroups(lambda g: (np.ascontiguousarray(weights_for(g), dtype=out_dtype),))
+    out = np.empty((data.shape[0],) + weights(int(groups[0]))[0].shape[1:], dtype=out_dtype)
+    for start, stop, group in _runs(groups, data.shape[0]):
+        out[start:stop] = _project_numpy(data[start:stop], weights(group)[0])
+    return out
+
+
+def _project_groups_torch(data: np.ndarray, groups: np.ndarray, weights_for: Callable, dev: Any,
+                          ) -> Optional[np.ndarray]:
+    resident = _resident.get(data, dev)
+    if resident is None:
+        return None
+    out = w = held = None
+    for group, frames, rows in _group_rows(resident, groups, dev):
+        if group != held:
+            held, w = group, torch.from_numpy(np.ascontiguousarray(weights_for(group), dtype=np.float32)).to(dev)
+        if out is None:
+            out = torch.empty((resident.shape[0],) + tuple(w.shape[1:]), dtype=torch.float32, device=dev)
+        out[frames] = _matmul(rows, w)
+    return out.cpu().numpy()
+
+
+def bin_groups(data: np.ndarray, groups: np.ndarray, bins_for: Callable[[int], tuple], n_bins: int,
+               device: Any = None) -> tuple[np.ndarray, ...]:
+    """Weighted sums over sets of pixels that hardly overlap (rings), for sets that depend on the frame's group.
+
+    ``bins_for(group)`` returns ``(pixels, bins, factor, ...)``: pixel numbers, the bin (``0 .. n_bins - 1``)
+    each of them is added to, and any number of factors for each.  A pixel shared by two bins appears twice.
+    The result is one ``(n_frames, n_bins)`` array for every factor, of the sums of ``data * factor``.  Only
+    these pixels are added, where :func:`project` would multiply every pixel by one weight per bin, so many
+    small groups cost little more than one.  Reads the data and chooses the dtype as :func:`project_groups` does.
+    """
+    groups = _check_groups(data, groups)
+    dev = resolve_device(device)
+    if dev is not None:
+        result = _on_device(data, dev, lambda: _bin_groups_torch(data, groups, bins_for, n_bins, dev))
+        if result is not None:
+            return result
+    out_dtype = np.result_type(data.dtype, np.float32)
+
+    def make(group):                            # the pixels in the order of their bins
+        pixels, bins, *factors = bins_for(group)
+        order = np.argsort(bins, kind="stable")
+        present, starts = np.unique(bins[order], return_index=True)
+        return (pixels[order], present, starts) + tuple(np.asarray(f, dtype=out_dtype).ravel()[order] for f in factors)
+
+    sorted_bins, out = _RecentGroups(make), None
+    step = _frames_per_chunk(data.shape[1], out_dtype.itemsize, VECTOR_CHUNK_BYTES)
+    with np.errstate(over="ignore", invalid="ignore"):     # wrong byte order: reported by the NaN check
+        for start, stop, group in _runs(groups, step):
+            pixels, present, starts, *factors = sorted_bins(group)
+            if out is None:
+                out = tuple(np.zeros((data.shape[0], n_bins), dtype=out_dtype) for _ in factors)
+            rows = np.take(data[start:stop], pixels, axis=1).astype(out_dtype, copy=False)
+            for total, factor in zip(out, factors):
+                total[start:stop, present] = np.add.reduceat(rows * factor, starts, axis=1)
+    return out
+
+
+def _bin_groups_torch(data: np.ndarray, groups: np.ndarray, bins_for: Callable, n_bins: int, dev: Any,
+                      ) -> Optional[tuple[np.ndarray, ...]]:
+    resident = _resident.get(data, dev)
+    if resident is None:
+        return None
+    out = bins = pixels = held = None
+    factors: list = []
+    for group, frames, rows in _group_rows(resident, groups, dev):
+        if group != held:
+            p, b, *f = bins_for(group)
+            held = group
+            pixels, bins = (torch.from_numpy(np.array(a, dtype=np.int64).ravel()).to(dev) for a in (p, b))
+            factors = [torch.from_numpy(np.array(a, dtype=np.float32).ravel()).to(dev) for a in f]
+        if out is None:
+            out = [torch.zeros((resident.shape[0], n_bins), dtype=torch.float32, device=dev) for _ in factors]
+        rows = rows.index_select(1, pixels)
+        for total, factor in zip(out, factors):
+            part = torch.zeros((rows.shape[0], n_bins), dtype=torch.float32, device=dev)
+            total[frames] = part.index_add_(1, bins, rows * factor)
+    return tuple(t.cpu().numpy() for t in out)
+
+
+def sum_frame_groups(data: np.ndarray, groups: np.ndarray, n_groups: int, device: Any = None,
+                     start: int = 0, stop: Optional[int] = None, out: Optional[np.ndarray] = None) -> np.ndarray:
+    """The summed pattern of every group of frames, float64 of shape ``(n_groups, n_pixels)``.
+
+    *groups* holds the group of the frames ``start .. stop - 1`` (all by default); frames with a
+    negative number are left out.  One pass over those frames, in file order.  The sums are added to
+    *out* if it is given.
+    """
+    stop = data.shape[0] if stop is None else int(stop)
+    groups = np.asarray(groups, dtype=np.int64).ravel()
+    if data.ndim != 2 or groups.shape[0] != stop - start:
+        raise ValueError(f"{groups.shape[0]} group numbers for {stop - start} frames")
+    if out is None:
+        out = np.zeros((n_groups, data.shape[1]), dtype=np.float64)
+    dev = resolve_device(device)
+    if dev is not None:
+        result = _on_device(data, dev, lambda: _sum_frame_groups_torch(data, groups, n_groups, start, dev))
+        if result is not None:
+            out += result
+            return out
+    out_dtype = np.result_type(data.dtype, np.float32)
+    step = _frames_per_chunk(data.shape[1], out_dtype.itemsize, COMPUTE_CHUNK_BYTES // 4)
+    with np.errstate(over="ignore", invalid="ignore"):     # wrong byte order: reported by the NaN check
+        for a in range(0, groups.size, step):
+            here = groups[a:a + step]
+            present = np.unique(here[here >= 0])
+            if not present.size:
+                continue
+            block = np.asarray(data[start + a:start + a + here.size], dtype=out_dtype)
+            for group, part in zip(present, (here == present[:, None]).astype(out_dtype) @ block):
+                out[group] += part                          # (one at a time: no second full-size array)
+    return out
+
+
+def _sum_frame_groups_torch(data: np.ndarray, groups: np.ndarray, n_groups: int, start: int, dev: Any,
+                            ) -> Optional[np.ndarray]:
+    resident = _resident.get(data, dev)
+    if resident is None:
+        return None
+    out = np.zeros((n_groups, data.shape[1]), dtype=np.float64)
+    step = _frames_per_chunk(data.shape[1], 4, DEVICE_CHUNK_BYTES)
+    for a in range(0, groups.size, step):
+        here = groups[a:a + step]
+        labels = torch.from_numpy(np.where(here < 0, n_groups, here)).to(dev)     # those left out go in a last row
+        rows = _resident.as_float(resident[start + a:start + a + here.size])
+        part = torch.zeros((n_groups + 1, resident.shape[1]), dtype=torch.float32, device=dev)
+        out += part.index_add_(0, labels, rows)[:n_groups].cpu().numpy()
     return out
 
 
