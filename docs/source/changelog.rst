@@ -40,6 +40,11 @@ Unreleased
 - **Errors no longer end the program.**  An unexpected error is reported in a
   message, the analysis is saved (File > Restore Autosaved Session) and Quant4D
   keeps running.
+- **Swap Diffraction X/Y** on a square detector transposes the patterns.  Before, only
+  the beam centre and the masks moved, so they no longer matched the pattern.
+  Sessions remember the swap; sessions saved after such a swap by an earlier version
+  have transposed detectors without saying so: align the beam and place the detectors
+  again.
 - **Detector radii** no longer drift when the scale is edited or the beam is moved in
   many small steps, and Swap Dataset keeps them with a ring width set by hand.
 - **Auto-align** finds discs with a radius of up to half the detector (it was a

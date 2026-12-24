@@ -140,8 +140,13 @@ class MainWindow(MW_Base, MW_Ui):
 
     def apply_state(self, state: dict, sections=None) -> None:
         """Set the analysis from *state* (a dict from :meth:`state` or :func:`callbacks.session.readSession`)."""
-        from .state import apply
-        apply(self, state, sections)
+        from .session import orientDataset
+        from .state import GEOMETRY_SECTIONS, apply
+        from .undo import paused
+        with paused(self):
+            if set(GEOMETRY_SECTIONS) - {"roi"} & set(state if sections is None else sections):
+                orientDataset(self, state, keep=True)
+            apply(self, state, sections)
 
     def save_session(self, path) -> str | None:
         """Save the analysis to a ``.q4d.json`` session file: see :mod:`callbacks.session`."""

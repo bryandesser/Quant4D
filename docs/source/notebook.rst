@@ -82,16 +82,18 @@ Orientation
 No transposes are needed: Quant4D's real-space images are indexed (ry, rx)
 and its patterns (py, px), which are py4DSTEM's (Rx, Ry) and (Qx, Qy).  Where
 coordinates appear as numbers they are swapped: py4DSTEM's ``qx0`` (a row) is
-Quant4D's beam **y**, shown in the main window as TBY.
+Quant4D's beam **y**, shown in the main window as TBY.  Swap Diffraction X/Y on
+a square detector transposes the patterns inside Quant4D; the results above are
+still given in the axes of ``dc``.
 
 Memory: copy or share
 ---------------------
 
 By default ``show`` gives Quant4D its own copy of the data, so nothing it
 does can change ``dc``.  For a dataset too large to hold twice, pass
-``copy=False``: Quant4D then works on the DataCube's own array.  The two
-dataset options that change data in place, **Set NaNs to 0** and **Swap Byte
-Order**, make a copy first even then, so ``dc`` is never changed.
+``copy=False``: Quant4D then works on the DataCube's own array.  The
+dataset options that change data in place, **Set NaNs to 0**, **Swap Byte
+Order** and (on a square detector) **Swap Diffraction X/Y**, make a copy first even then, so ``dc`` is never changed.
 
 Without a notebook
 ------------------

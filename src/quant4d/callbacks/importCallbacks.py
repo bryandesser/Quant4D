@@ -45,8 +45,15 @@ def importCallbacks(self):
                     if not str(sel or "").startswith("Import"):
                         return
                 self.ImportWindow.hide()
-                unloadData(self, self.ImportWindow.ImpKeepP.isChecked())
+                keep = self.ImportWindow.ImpKeepP.isChecked()
+                transposed = keep and self.D is not None and self.D.Transposed
+                if transposed and not in_memory:
+                    from .datasetOptCallbacks import turnDetectorsBack
+                    turnDetectorsBack(self)
+                    transposed = False
+                unloadData(self, keep)
                 self.D = gatherImportOptions(self, False)
+                self._transposeImport = transposed      # Swap Dataset: the detectors are for swapped axes
                 self.T.prev_D = self.D  # Backup current `self.D`
                 importData(self)
 

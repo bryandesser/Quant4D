@@ -107,8 +107,8 @@ def loadDataCube(self, data, name: str = "py4DSTEM DataCube", calibration: Optio
 
     *copy*: Quant4D works on its own copy (the caller's array is never
     changed).  ``copy=False`` uses the array itself when it can (no extra
-    memory); the two options that change the dataset in place (Set NaNs to 0,
-    Swap Byte Order) then copy it first (:func:`ownData`).
+    memory); the options that change the dataset in place (Set NaNs to 0, Swap Byte
+    Order, Swap Diffraction X/Y on a square detector) then copy it first (:func:`ownData`).
     """
     from .appClass import D
     from .import_io import unloadData

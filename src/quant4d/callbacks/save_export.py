@@ -447,6 +447,7 @@ def _metadata(self, frames: ex.Region, pixels: ex.Region) -> dict:
         "detector_start_xy": np.array(pixels.start),
         "detector_count_xy": np.array(pixels.count),
         "detector_binning": pixels.step,
+        "detector_xy_swapped": self.D.Transposed,       # the patterns are the file's with x and y swapped
         "scan_step": float(self.D.ScanStep) * frames.step,       # one exported scan step
         "scan_step_units": self.D.ScanUnits,
         "accelerating_voltage_kV": float(self.D.kV),

@@ -290,7 +290,9 @@ def finishImport(self):
     self.Fig.RealMask.Image = np.zeros(real_shape(self.D))
 
     from ..beam_fit import dataChanged  # noqa: E402
+    from ..datasetOptCallbacks import transposeImported  # noqa: E402
     try:
+        transposeImported(self)  # a swapped dataset: the diffraction axes as in the one it replaces
         dataChanged(self)        # a swapped dataset: fit the beam's position in it before its images are made
         prepareData(self)
         reinitializeUI(self)

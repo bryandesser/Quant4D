@@ -41,7 +41,7 @@ torch: Any = _torch      # only used behind _TORCH_AVAILABLE / resolve_device
 
 __all__ = ["resolve_device", "project", "project_frames", "project_frames_on_device", "release_device_data",
            "device_data_info", "project_groups", "bin_groups", "sum_frame_groups",
-           "data_generation", "frame_sum", "pixel_sum", "zero_nonfinite"]
+           "data_generation", "frame_sum", "pixel_sum", "zero_nonfinite", "transpose_patterns"]
 
 #: Upper bound on the size of any temporary copy of the data made to upload it to a device, in bytes.
 CHUNK_BYTES = 256 * 1024 ** 2
@@ -690,6 +690,20 @@ def zero_nonfinite(data: np.ndarray) -> int:
             block[bad] = 0
             changed += n
     return changed
+
+
+def transpose_patterns(data: np.ndarray) -> None:
+    """Swap the x and y axes of every (square) pattern of *data* in place, a block of frames at a time.
+
+    Call :func:`release_device_data` afterwards, as for any in-place change.
+    """
+    n = int(round(data.shape[1] ** 0.5))
+    if n * n != data.shape[1]:
+        raise ValueError(f"patterns of {data.shape[1]} pixels are not square")
+    step = _frames_per_chunk(data.shape[1], data.dtype.itemsize, COMPUTE_CHUNK_BYTES)
+    for start in range(0, data.shape[0], step):
+        block = data[start:start + step].reshape(-1, n, n)      # a view: the data are C-contiguous
+        block[...] = block.transpose(0, 2, 1).copy()
 
 
 # ---------------------------------------------------------------------------

@@ -220,7 +220,12 @@ def _processOne(self, state: dict, dataset: str, out: str, stem: str, *, images,
     from .state import apply, capture, rescale
     if not os.path.isfile(dataset):
         raise BatchError("file not found")
+    from .session import orientDataset
     use = state = _import(self, state, dataset, timeout, messages, errors)
+    try:
+        orientDataset(self, state)
+    except StateError as exc:
+        raise BatchError(str(exc)) from exc
     cal = state.get("calibration") or {}
     if refind_beam and cal.get("beam_centre_px") is not None:
         if autoAlign(self):

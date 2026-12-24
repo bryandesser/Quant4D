@@ -14,6 +14,7 @@ when another dataset is loaded.
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
@@ -23,7 +24,7 @@ from .beam_fit import dataVersion, following
 from .signals import slot
 from .state import GEOMETRY_SECTIONS, apply, capture, dumps, loads
 
-__all__ = ["History", "record", "undo", "redo", "connectUndo", "LIMIT"]
+__all__ = ["History", "record", "undo", "redo", "connectUndo", "paused", "LIMIT"]
 
 LIMIT = 50
 POLL_MS = 400
@@ -68,7 +69,8 @@ def _snapshot(self) -> tuple[str, str]:
     state = capture(self, GEOMETRY_SECTIONS)
     ds = state.pop("dataset", None) or {}
     state.pop("app_version", None)
-    dataset = json.dumps({k: ds.get(k) for k in ("path", "size_bytes", "mtime")}, default=str)
+    # (positions on the pattern mean something else once its axes are swapped: the history starts again)
+    dataset = json.dumps([{k: ds.get(k) for k in ("path", "size_bytes", "mtime")}, self.D.SwappedXY[1]], default=str)
     # the limits of the bandpass filter count cycles per scan width, which Swap Real X/Y changes
     state["dataset"] = dict(import_=dict(scan=[int(self.D.NFrX), int(self.D.NFrY)]))
     fit = state["calibration"].get("beam_fit")
@@ -79,9 +81,21 @@ def _snapshot(self) -> tuple[str, str]:
     return dumps(state), dataset
 
 
+@contextmanager
+def paused(self):
+    """No step is recorded inside: the state is on its way from one that makes sense to another."""
+    before, self._undoPaused = getattr(self, "_undoPaused", False), True
+    try:
+        yield
+    finally:
+        self._undoPaused = before
+
+
 def record(self) -> bool:
     """Take a snapshot if the state changed (and has settled); True when one was added."""
     if self.D is None or self.Data is None or getattr(self, "_restoring", False):
+        return False
+    if getattr(self, "_undoPaused", False):
         return False
     if qtw.QApplication.mouseButtons() != qtc.Qt.MouseButton.NoButton:
         return False                       # a drag in progress: wait for it to end

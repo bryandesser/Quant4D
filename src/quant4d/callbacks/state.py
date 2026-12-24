@@ -83,17 +83,24 @@ def capture_dataset(self) -> dict | None:
         size, mtime = int(st.st_size), float(st.st_mtime)
     except OSError:
         size, mtime = None, None
+    # as in the file: patterns transposed since the import (Swap Diffraction X/Y) are transposed again after it
+    detector, start = [int(d.DNPxX), int(d.DNPxY)], [int(d.PxX1), int(d.PxY1)]
+    if d.Transposed:
+        detector.reverse()
+        start.reverse()
     partial_px = (d.PxX1, d.PxY1, d.NPxX, d.NPxY) != (0, 0, d.DNPxX, d.DNPxY) or d.PxD != 1
     partial_fr = (d.FrX1, d.FrY1, d.NFrX, d.NFrY) != (0, 0, d.DNFrX, d.DNFrY) or d.FrD != 1
     imp = dict(axis_order=d.AxisOrder, byte_order=d.ByteOrder, data_type=d.DataType, offset=int(d.Offset),
                frame_header=int(d.FrHead), frame_footer=int(d.FrFoot),
-               detector=[int(d.DNPxX), int(d.DNPxY)], scan=[int(d.DNFrX), int(d.DNFrY)],
+               detector=detector, scan=[int(d.DNFrX), int(d.DNFrY)],
                sub_image=str(d.subImg or ""), memory=d.mem, kV=float(d.kV),
                scan_step=float(d.ScanStepFile), scan_units=d.ScanUnits,
-               detector_part=dict(start=[int(d.PxX1), int(d.PxY1)], size=[int(d.NPxX), int(d.NPxY)],
+               detector_part=dict(start=start, size=[int(d.NPxX), int(d.NPxY)],
                                   binning=int(d.PxD)) if partial_px else None,
                scan_part=dict(start=[int(d.FrX1), int(d.FrY1)], size=[int(d.NFrX), int(d.NFrY)],
                               sampling=int(d.FrD)) if partial_fr else None)
+    if d.Transposed:
+        imp["transposed"] = True
     return dict(path=path, size_bytes=size, mtime=mtime, import_=imp)
 
 

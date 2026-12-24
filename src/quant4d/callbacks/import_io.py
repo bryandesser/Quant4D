@@ -960,6 +960,7 @@ def getImportInfo(self):
         "\nData Type: " + np.dtype(d.DataType).name +\
         "\nByte Size: " + str(d.ByteSize) + " bytes" +\
         "\n{:s} (X\u2A2FY): {:d}\u2A2F{:d}".format("Diffraction", *d.NPx) +\
+        (", X and Y swapped" if d.Transposed else "") +\
         "\n{:s} (X\u2A2FY): {:d}\u2A2F{:d}".format("Real-space", d.NFrX, d.NFrY) +\
         "\nScan Step: " + describeScanStep(d) +\
         "\n\n# Data Structure in File #" +\
