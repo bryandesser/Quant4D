@@ -53,6 +53,7 @@ _ENABLE, _SHOW, _WEIGHT, _LABEL = 3, 4, 5, 2
 
 
 AXIS_TYPES = ("Circle", "Grid", "GridNoCenter", "Bandpass", "Wedge")    # masks with a centre axis
+SNAP_TYPES = ("Circle", "Grid", "GridNoCenter")     # masks whose apertures snap to a diffraction disk
 
 
 class CustomMask:
@@ -407,6 +408,71 @@ def axisMenu(self, cmask):
 def _showAxisMenu(self, cmask, event):
     self._axisMenu = axisMenu(self, cmask)          # keep a reference while it is shown
     self._axisMenu.popup(qtg.QCursor.pos())
+
+
+def _apertureUnder(self, event):
+    """The draggable aperture (of a Circle or Grid mask) under a mouse event, ``(mask, handle index)``:
+    the selected mask's if several overlap, then the one whose centre is nearest.  None without one."""
+    if event.xdata is None or event.inaxes is not self.Fig.Diffraction.ax:
+        return None
+    selected, found = _selected(self), []
+    for cmask in self.A.Custom.values():
+        if cmask.type not in SNAP_TYPES or not (cmask.enabled and cmask.shown):
+            continue
+        for k, h in enumerate(cmask.handles):
+            if isinstance(h, InteractiveCircle):
+                d = float(np.hypot(event.xdata - h.center[0], event.ydata - h.center[1]))
+                if d <= float(h.radius[-1]):
+                    found.append((cmask is not selected, d, cmask, k))
+    return min(found, key=lambda f: f[:2])[2:] if found else None
+
+
+def apertureMenu(self, cmask, k):
+    """The right-click menu of an aperture of a custom Circle or Grid."""
+    menu = qtw.QMenu()
+    snap = menu.addAction("Snap to Disk")
+    assert snap is not None
+    snap.setToolTip("Centre the aperture on the diffraction disk under it (its radius stays)")
+
+    def run(*_) -> None:
+        snapToDisk(self, cmask, k)
+    snap.triggered.connect(run)
+    return menu
+
+
+def _showApertureMenu(self, cmask, k, event):
+    # every circle hears every right click: only the aperture under it answers, and not when the
+    # click opened the menu of a centre axis lying on it
+    if qtw.QApplication.activePopupWidget() is not None or _apertureUnder(self, event) != (cmask, k):
+        return
+    if any(getattr(h, "isAxis", False) and h.point.contains(event)[0]
+           for m in self.A.Custom.values() if m.enabled and m.shown for h in m.handles):
+        return
+    self._apertureMenu = apertureMenu(self, cmask, k)       # keep a reference while it is shown
+    self._apertureMenu.popup(qtg.QCursor.pos())
+
+
+def snapToDisk(self, cmask, k=0) -> bool:
+    """Centre aperture *k* of a Circle (0) or Grid (0, 1) on the diffraction disk under it, keeping its
+    radius.  The fit starts from the transmitted beam's radius, which every disk shares.  Nothing
+    moves when no disk is found; the status bar says which."""
+    if cmask.type not in SNAP_TYPES or self.Fig.Diffraction.Image is None:
+        return False
+    attr = "p2" if k == 1 else "p1"
+    old = np.asarray(getattr(cmask, attr), float)
+    image = np.asarray(self.Fig.Diffraction.Image, float).reshape(diffraction_shape(self.D))
+    fit = compute.fit_disk(image, old, self.TBR.value())
+    if not fit.found:
+        self.statusBar.showMessage("No disk found here", 8000)
+        return False
+    setattr(cmask, attr, fit.center)
+    if _selected(self) is not cmask:
+        _fillMainTable(self, select=cmask.id)
+        _updateDetailsUI(self)
+    _update(self, cmask)
+    moved = float(np.hypot(*(fit.center - old)))
+    self.statusBar.showMessage(f"Snapped to disk: moved {moved:.1f} px, disk radius {fit.radius:.1f} px", 8000)
+    return True
 
 
 def _setCircleRadius(h, r):
@@ -1081,6 +1147,8 @@ def _draw(self, cmask):
         h.connect()
         signal = getattr(h, "updateCircle", None) or getattr(h, "updatePoly", None) or h.positionChanged
         signal.connect(lambda *_, _c=cmask, _k=k: _onHandleMoved(self, _c, _k))
+        if cmask.type in SNAP_TYPES:
+            h.rightClick.connect(lambda ev, _c=cmask, _k=k: _showApertureMenu(self, _c, _k, ev))
     for h in hs:
         # the passive outline (mirrored copy, grid sites, wedge, contour) moves with the dragged handle,
         # and so do the mask's other handles (a grid's other basis aperture takes the new radius)

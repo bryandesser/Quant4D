@@ -8,6 +8,7 @@ from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from . import appClass
 from .appClass import *
+from .compute import fit_disk
 from .layout import diffraction_grids, diffraction_shape, real_shape
 from .._debug import debug_timed
 from ..annotationsClasses.interactiveCircle import InteractiveCircle
@@ -270,6 +271,15 @@ def applyCalibration(self, cal):
     moveTransBeam(self, sender=None)
 
 
+def _alignmentPattern(self):
+    """The stored pattern (NPxY, NPxX) the beam is found on: every probe position with the full
+    real-space ROI, else the pattern of the ROI."""
+    if self.RealROIShape.currentData() == 'full' or self.Fig.Diffraction.Image is None:
+        from .dataset_cache import fullPacbed  # noqa: E402
+        return fullPacbed(self)         # once per dataset, without nansum's full-size copy
+    return np.asarray(self.Fig.Diffraction.Image, dtype=np.float64).reshape(diffraction_shape(self.D))
+
+
 def _beamCandidates(self, broad=False):
     """Circles found on the pattern used for alignment: ``(centers (n, 2), radii (n,))``, best first.
 
@@ -280,15 +290,7 @@ def _beamCandidates(self, broad=False):
     nPx = diffraction_shape(self.D)   # (height, width) tuple
     rmax_abs = max(1, self.P.RMax)
 
-    # ── Choose the input pattern ──────────────────────────────────────────
-    roi_shape = self.RealROIShape.currentData()   # 'full', 'point', …
-    if roi_shape == 'full' or self.Fig.Diffraction.Image is None:
-        # Full PACBED: sum every probe position
-        from .dataset_cache import fullPacbed  # noqa: E402
-        pacbed = fullPacbed(self)       # once per dataset, without nansum's full-size copy
-    else:
-        # ROI-weighted average: already computed and stored in Fig.Diffraction.Image
-        pacbed = np.asarray(self.Fig.Diffraction.Image, dtype=np.float64).reshape(nPx)
+    pacbed = _alignmentPattern(self)
 
     # ── Radius search range ───────────────────────────────────────────────
     tbr = self.TBR.value()
@@ -342,9 +344,16 @@ def autoAlign(self, near=None):
 
     Without *near* the strongest circle is taken.  With *near* = (x, y) (the user double-clicked
     the diffraction pattern in Alignment mode, because auto-alignment chose the wrong disk) the
-    circle nearest that point is taken; if none is found near it, the beam centre goes to the
-    point and keeps its radius.  Returns True if a detected circle was used.
+    disk there is fitted (:func:`callbacks.compute.disk_fit.fit_disk`, which also finds weak and
+    uneven disks), starting from the current beam radius; failing that the detected circle nearest
+    the point is taken; if none is found near it either, the beam centre goes to the point and
+    keeps its radius.  Returns True if a disk was found.
     """
+    if near is not None and self.P.TransBeamInit and self.TBR.value() > 1:
+        fit = fit_disk(_alignmentPattern(self), near, self.TBR.value(), adapt=True)
+        if fit.found:
+            _setBeam(self, fit.center[0], fit.center[1], fit.radius)
+            return True
     centers, radii = _beamCandidates(self, broad=near is not None)
     if near is None:
         if len(centers) == 0:
@@ -365,7 +374,7 @@ def autoAlign(self, near=None):
 
 def connectBeamPick(self) -> None:
     """Alignment mode: double-click a disk on the diffraction pattern to make it the transmitted beam
-    (refit to the detected circle nearest the click); called once from slotsSignals."""
+    (fitted there, see :func:`autoAlign`); called once from slotsSignals."""
     def on_press(event):
         if (event.dblclick and event.button == 1 and event.inaxes is self.Fig.Diffraction.ax
                 and event.xdata is not None and self.DetrMode.currentData() == "AlignMod"

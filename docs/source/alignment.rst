@@ -22,8 +22,9 @@ with the spinboxes in the main window and can also be entered manually.
 
 **Auto** finds the transmitted beam with a circular Hough transform.  If it
 chooses the wrong disk, **double-click the right disk** on the diffraction
-pattern: the beam is refitted to the detected circle nearest the click (or, if
-no circle is detected there, centred on the click with the current radius).
+pattern: the beam is fitted to the disk there, even one much weaker than the
+others or unevenly bright (or, if no disk is found there, centred on the click
+with the current radius).
 
 **X** (cross alignment) puts the beam centre where two lines cross: two red
 lines appear, crossing at the current beam centre.  Drag each line's end points
