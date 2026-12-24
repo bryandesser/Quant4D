@@ -113,7 +113,7 @@ def test_edge_of_the_pattern():
 
 def test_bright_neighbour():
     c = (112.4, 33.7)
-    lam = 50 * disk(c, 6) + 500 * disk((112.4, 33.7 + 16), 6) + 10
+    lam = 50 * disk(c, 6) + 50000 * disk((112.4, 33.7 + 16), 6) + 10
     fit = fit_disk(np.random.default_rng(1).poisson(lam), np.add(c, [1, 2]), 6.0)
     assert fit.found and off(fit, c) < 0.8
 
@@ -131,3 +131,48 @@ def test_bad_input_is_refused():
     for near, radius in (((np.nan, 5), 5.0), ((60, 60), 0.0), ((60, 60), np.nan)):
         assert not fit_disk(image, near, radius).found
     assert not fit_disk(np.full((NY, NX), np.nan), (60, 60), 5.0).found
+
+
+@pytest.mark.parametrize("adapt", [False, True])
+def test_sparse_counts_without_a_disk_are_refused(adapt):
+    for seed in range(15):              # most pixels zero: the median noise alone would be 0
+        image = np.random.default_rng(seed).poisson(0.2, (96, 96))
+        assert not fit_disk(image, (48, 48), 6.0, adapt=adapt).found
+
+
+def test_sparse_disk_is_found():
+    c = (62.4, 58.3)
+    image = np.random.default_rng(0).poisson(0.1 + 2 * disk(c, 8.0))
+    fit = fit_disk(image, np.add(c, 2), 8.0)
+    assert fit.found and off(fit, c) < 1.0
+
+
+@pytest.mark.parametrize("value", [0, -1, 2**32 - 1])
+@pytest.mark.parametrize("width", [1, 2, 3])
+def test_detector_gaps_are_left_out(value, width):
+    c = (112.4, 33.7)
+    for spot in (900, 0):
+        for transpose in (False, True):
+            image = pattern(c, 6.0, spot=spot, beam=0, background=300, uneven=False)
+            image[:, 115:115 + width] = value
+            point = np.add(c, [1, -1])
+            fit = fit_disk(image.T if transpose else image, point[::-1] if transpose else point, 6.0)
+            assert fit.found == bool(spot)
+            if spot:
+                assert off(fit, c[::-1] if transpose else c) < 0.8
+
+
+def test_straight_edge_is_refused():
+    level = np.where(XX < 112, 1000.0, 30.0)
+    for seed in range(15):
+        image = np.random.default_rng(seed).poisson(level)
+        assert not fit_disk(image, (110.0 + seed % 5, 60.0), 6.0).found
+
+
+@pytest.mark.parametrize("r", [30.0, 60.0])
+def test_large_disk_is_centred_to_a_fraction_of_a_pixel(r):
+    yy, xx = np.mgrid[0:200, 0:200]
+    c = (101.3, 98.6)
+    image = np.random.default_rng(0).poisson(20 + 1000.0 * (np.hypot(xx - c[0], yy - c[1]) < r))
+    fit = fit_disk(image, np.add(c, [0.2 * r, -0.1 * r]), 1.1 * r)
+    assert fit.found and off(fit, c) < 0.3 and fit.radius == pytest.approx(r, abs=0.5)

@@ -397,6 +397,7 @@ def resetAxis(self, cmask):
 def axisMenu(self, cmask):
     """The right-click menu of a custom mask's centre axis (the + shown by the CDAxis button)."""
     menu = qtw.QMenu()
+    menu.setToolTipsVisible(True)
     reset = menu.addAction("Reset to Beam Centre")
     assert reset is not None
     reset.setToolTip("Put the centre axis back on the transmitted beam (the mask moves with it)")
@@ -430,6 +431,7 @@ def _apertureUnder(self, event):
 def apertureMenu(self, cmask, k):
     """The right-click menu of an aperture of a custom Circle or Grid."""
     menu = qtw.QMenu()
+    menu.setToolTipsVisible(True)
     snap = menu.addAction("Snap to Disk")
     assert snap is not None
     snap.setToolTip("Centre the aperture on the diffraction disk under it (its radius stays)")

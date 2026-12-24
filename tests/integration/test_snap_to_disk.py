@@ -61,14 +61,14 @@ def _right_click(w, xy):
 def test_circle_snaps_and_keeps_its_radius(cust, qapp, monkeypatch):
     monkeypatch.setattr(qtw.QMenu, "popup", lambda *a, **k: None)
     w, _, weak = cust
-    cmask = _new(w, qapp, "CDNewCircle", p1=weak + [1.0, -0.8], r1=2.0)
+    cmask = _new(w, qapp, "CDNewCircle", p1=weak + [1.0, -0.8], r1=1.0)       # the fit uses the beam's radius
     mask = cmask.mask.copy()
     menu = _right_click(w, cmask.p1)
     assert [a.text() for a in menu.actions()] == ["Snap to Disk"]
     menu.actions()[0].trigger()
     qapp.processEvents()
     assert np.hypot(*(cmask.p1 - weak)) < 0.5
-    assert cmask.r1 == 2.0
+    assert cmask.r1 == 1.0
     np.testing.assert_allclose(cmask.handles[0].center, cmask.p1)
     assert not np.array_equal(cmask.mask, mask)
     assert w.statusBar.currentMessage().startswith("Snapped to disk: moved 1.")
@@ -108,6 +108,18 @@ def test_menu_only_on_a_shown_aperture(cust, qapp, monkeypatch):
     assert _right_click(w, weak) is None
 
 
+def test_the_centre_axis_keeps_its_own_menu(cust, qapp, monkeypatch):
+    monkeypatch.setattr(qtw.QMenu, "popup", lambda *a, **k: None)
+    w, _, _ = cust
+    b0 = np.asarray(w.B0, float)
+    _new(w, qapp, "CDNewCircle", p1=b0 + [0.5, 0.0], r1=2.0)
+    assert _right_click(w, b0) is not None
+    w.CDAxis.click()
+    qapp.processEvents()
+    w._axisMenu = None
+    assert _right_click(w, b0) is None and w._axisMenu is not None
+
+
 def test_overlapping_apertures_the_selected_one_answers(cust, qapp, monkeypatch):
     monkeypatch.setattr(qtw.QMenu, "popup", lambda *a, **k: None)
     w, _, weak = cust
@@ -139,10 +151,31 @@ def test_double_click_fits_a_weak_disk(cust, qapp, monkeypatch):
     before = (w.TBX.value(), w.TBY.value(), w.TBR.value())
     image = w.Fig.Diffraction.Image
     monkeypatch.setattr(al, "_alignmentPattern", lambda self: image)
-    monkeypatch.setattr(al, "_beamCandidates", lambda self, broad=False: pytest.fail("not needed"))
+    monkeypatch.setattr(al, "_beamCandidates", lambda self, broad=False: (np.zeros((0, 2)), np.zeros(0)))
+    monkeypatch.setattr(w.P, "TransBeamInit", 0)        # also during the first alignment
     try:
+        w.TBR.blockSignals(True)
+        w.TBR.setValue(2 * R)                           # auto-align took another radius
+        w.TBR.blockSignals(False)
         assert al.autoAlign(w, near=weak + [1.0, 0.6])
         assert np.hypot(w.TBX.value() - weak[0], w.TBY.value() - weak[1]) < 0.5
         assert w.TBR.value() == pytest.approx(R, abs=0.5)
     finally:
         al._setBeam(w, *before)
+
+
+def test_double_click_with_a_beam_radius_far_too_small(cust, monkeypatch):
+    """The fit settles on the edge of a large disk; the detected circle leads to the disk."""
+    import quant4d.callbacks.alignment as al
+    w, _, _ = cust
+    yy, xx = np.mgrid[0:128, 0:128]
+    c = np.array([64.3, 63.6])
+    image = np.random.default_rng(0).poisson(20 + 1000.0 * (np.hypot(xx - c[0], yy - c[1]) < 22))
+    beam = []
+    monkeypatch.setattr(al, "_alignmentPattern", lambda self: image)
+    monkeypatch.setattr(al, "_beamCandidates", lambda self, broad=False: (c[None] + 0.4, np.array([21.6])))
+    monkeypatch.setattr(al, "_setBeam", lambda self, x, y, r=None: beam.append((x, y, r)))
+    for click in ([0.8, 0.0], [0.0, -0.8], [0.5, 0.5]):
+        assert al.autoAlign(w, near=c + 22 * np.array(click))
+        x, y, r = beam.pop()
+        assert np.hypot(x - c[0], y - c[1]) < 0.5 and r == pytest.approx(22, abs=0.7)

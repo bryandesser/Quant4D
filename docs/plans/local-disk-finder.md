@@ -1,6 +1,16 @@
 # Plan: centre an aperture on any diffraction disk
 
-Status: proposal. Nothing here is implemented. It covers both Quant4D (Python) and Quant4D_matlab.
+Status: phases 1 and 3 are implemented in both Quant4D (Python) and Quant4D_matlab. Phase 2 has been tried
+on one pattern at two display contrasts (8-bit); raw detector counts are still to be tried. Phase 4 (the
+lattice) is open. The text below is the plan as proposed; what changed since:
+
+- The accepted radius range is 25% either side of the beam's, as weak disks look smaller than the beam,
+  and the accept threshold is 1.2.
+- Dead pixels, gaps between detector modules and the area outside a round detector are left out.
+- A straight edge (a beam stop) is told from a disk by its weakest half circle.
+- Disks above about 12 px radius are refined a second time, with the edge compared over 1.5 px.
+- The double-click tries other radii, and checks the detected circle in case the beam radius is far off.
+- A large disk only faintly above its background (60 px radius, 4 counts on 10) is refused.
 
 ## Goal
 

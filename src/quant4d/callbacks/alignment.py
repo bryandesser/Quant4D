@@ -345,15 +345,11 @@ def autoAlign(self, near=None):
     Without *near* the strongest circle is taken.  With *near* = (x, y) (the user double-clicked
     the diffraction pattern in Alignment mode, because auto-alignment chose the wrong disk) the
     disk there is fitted (:func:`callbacks.compute.disk_fit.fit_disk`, which also finds weak and
-    uneven disks), starting from the current beam radius; failing that the detected circle nearest
-    the point is taken; if none is found near it either, the beam centre goes to the point and
-    keeps its radius.  Returns True if a disk was found.
+    uneven disks), starting from the current beam radius and, in case that is far off, from the
+    detected circle around the point; failing that the detected circle nearest the point is taken;
+    if none is found near it either, the beam centre goes to the point and keeps its radius.
+    Returns True if a disk was found.
     """
-    if near is not None and self.P.TransBeamInit and self.TBR.value() > 1:
-        fit = fit_disk(_alignmentPattern(self), near, self.TBR.value(), adapt=True)
-        if fit.found:
-            _setBeam(self, fit.center[0], fit.center[1], fit.radius)
-            return True
     centers, radii = _beamCandidates(self, broad=near is not None)
     if near is None:
         if len(centers) == 0:
@@ -362,12 +358,31 @@ def autoAlign(self, near=None):
         return True
 
     near = np.asarray(near, float)
+    pattern = _alignmentPattern(self)
+    fit = fit_disk(pattern, near, self.TBR.value(), adapt=True) if self.TBR.value() > 1 else None
+    if fit is not None and not fit.found:
+        fit = None
+    k = None
     if len(centers):
         d = np.hypot(*(centers - near).T)
         k = int(np.argmin(d))
-        if d[k] <= max(1.5 * radii[k], 3.0):           # the click is on (or just beside) that disk
-            _setBeam(self, centers[k, 0], centers[k, 1], radii[k])
-            return True
+        if d[k] > max(1.5 * radii[k], 3.0):            # the click is not on (or just beside) that disk
+            k = None
+        elif d[k] <= radii[k]:
+            # with a beam radius far too small the fit settles on a detail inside the disk: a clearly
+            # better fit that confirms the detected circle wins
+            other = fit_disk(pattern, centers[k], radii[k])
+            slack = max(1.0, 0.1 * radii[k])
+            if (other.found and other.coverage >= 0.9 and abs(other.radius - radii[k]) <= slack
+                    and np.hypot(*(other.center - centers[k])) <= slack
+                    and (fit is None or other.score > 1.5 * fit.score)):
+                fit = other
+    if fit is not None:
+        _setBeam(self, fit.center[0], fit.center[1], fit.radius)
+        return True
+    if k is not None:
+        _setBeam(self, centers[k, 0], centers[k, 1], radii[k])
+        return True
     _setBeam(self, near[0], near[1])                   # nothing detected there: centre on the click
     return False
 

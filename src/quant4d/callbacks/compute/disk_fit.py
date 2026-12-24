@@ -7,12 +7,13 @@ of magnitude weaker than the beam, and unevenly bright.
 
 How it works, on a cut-out around the point:
 
-1. Dead or hot pixels, non-finite values and the blank area outside a round detector are left out.
+1. Dead or hot pixels, gaps between detector modules, non-finite values and the blank area outside a
+   round detector are left out.
 2. A square root evens out counting noise, so faint and bright parts of an edge count alike.
 3. A circle's score is the intensity just inside it minus that just outside, averaged over angle.
    The strongest quarter is capped, so a bright neighbour or one bright arc cannot decide it.
 4. The best circle on a grid is refined to a fraction of a pixel.
-5. It is accepted if the edge stands out from the noise most of the way round.
+5. It is accepted if the edge stands out from the noise most of the way round, on every side.
 """
 from __future__ import annotations
 
@@ -28,6 +29,9 @@ RADIUS_TOL = 0.25       # the fitted radius stays within this fraction of the ex
 MIN_SCORE = 1.2         # smallest accepted edge contrast, in units of the pixel noise
 MIN_COVERAGE = 0.7      # smallest accepted share of the visible edge that is brighter inside
 MAX_BLANK = 0.5         # largest share of the pattern outside a round detector (inscribed: 0.21)
+MIN_HALF = 0.5          # smallest accepted contrast of the weakest half circle, in units of the noise ...
+MIN_BALANCE = 1 / 3     # ... and of the whole circle's (a straight edge: up to 0.25, an uneven disk: from 0.4)
+MAX_GAP = 16            # widest gap between detector modules, pixels
 MIN_VISIBLE = 0.5       # share of the edge that has to lie on the detector (0.05 more to be accepted)
 
 
@@ -63,6 +67,28 @@ def detector_area(image) -> np.ndarray:
     if outside.mean() > MAX_BLANK:              # a thresholded pattern: zero is its background
         return np.ones(blank.shape, bool)
     return ~np.asarray(ndi.binary_dilation(outside, square), bool)                    # nor the half-covered rim
+
+
+def _gaps(image) -> np.ndarray:
+    """True on whole rows or columns with one value (0, -1, the largest integer, ...) between lines with
+    data: dead lines and gaps between detector modules.  Not the empty lines of a sparse or
+    thresholded pattern, whose neighbours are mostly at that value too."""
+    gaps = np.zeros(image.shape, bool)
+    for a, g in ((image, gaps), (image.T, gaps.T)):
+        constant = np.append(a.min(axis=1) == a.max(axis=1), False)
+        k = 0
+        while k < len(a):
+            if not constant[k]:
+                k += 1
+                continue
+            start = k
+            while constant[k]:
+                k += 1
+            if start > 0 and k < len(a) and k - start <= MAX_GAP:
+                sides = np.median(a[start - 1]), np.median(a[k])
+                for line in range(start, k):
+                    g[line] = a[line, 0] != sides[0] and a[line, 0] != sides[1]
+    return gaps
 
 
 def _noise(z, good) -> float:
@@ -135,11 +161,13 @@ def _fit(image, near, radius, search) -> DiskFit:
     m = int(np.ceil(search + radius * (1 + RADIUS_TOL) + h + 4))
     x0, y0 = (int(v) for v in np.floor(near + 0.5))
     ys, xs = slice(max(0, y0 - m), y0 + m + 1), slice(max(0, x0 - m), x0 + m + 1)
-    finite = np.isfinite(img)
-    cut = img[ys, xs]
-    if cut.size == 0 or min(cut.shape) < 3:
+    if ys.stop - ys.start < 3 or xs.stop - xs.start < 3 or min(img[ys, xs].shape) < 3:
         return failed
-    good = (finite & detector_area(np.where(finite, img, 0.0)))[ys, xs]
+    finite = np.isfinite(img)
+    img = np.where(finite, img, 0.0)
+    gaps = _gaps(img)
+    cut = img[ys, xs]
+    good = (finite & ~gaps & detector_area(np.where(gaps, 1.0, img)))[ys, xs]
     if good.sum() < 9:
         return failed
     cut = np.where(good, cut, 0.0)
@@ -150,6 +178,10 @@ def _fit(image, near, radius, search) -> DiskFit:
     z = np.sqrt(cut)
     good = _good_pixels(z, good)
     noise = _noise(z, good)
+    counts = z[good & (z > 0)]
+    if noise == 0 and counts.size:              # mostly zeros (a sparse pattern): the noise of single counts
+        p = counts.size / np.count_nonzero(good)
+        noise = float(counts.min() * np.sqrt(p * (1 - p)))
     weight = ndi.gaussian_filter(good.astype(float), 0.7, mode="constant")
     zs = ndi.gaussian_filter(np.where(good, z, 0.0), 0.7, mode="constant") / np.maximum(weight, 1e-9)
     ok = weight > 0.3
@@ -164,24 +196,26 @@ def _fit(image, near, radius, search) -> DiskFit:
         v = ndi.map_coordinates(zs, [y, x], order=1, mode="constant")
         return np.where(w > 0.5, v / np.maximum(w, 1e-9), np.nan)
 
-    def edge(c, r):                             # (n, N_ANGLES): inside minus outside, NaN where unseen
+    def edge(c, r, h):                          # (n, N_ANGLES): inside minus outside, NaN where unseen
         return sample(c, r - h) - sample(c, r + h)
 
     # 3. score
-    def score(c, r):
-        d = np.sort(edge(c, r), axis=1)         # NaN last
+    def score(c, r, h):
+        d = np.sort(edge(c, r, h), axis=1)         # NaN last
         n = np.isfinite(d).sum(axis=1)
         cap = d[np.arange(len(d)), np.maximum(np.ceil(0.75 * n).astype(int) - 1, 0)]
         s = np.nansum(np.minimum(d, cap[:, None]), axis=1) / np.maximum(n, 1)
         return np.where(n >= MIN_VISIBLE * N_ANGLES, s, -np.inf)
 
-    step = np.arange(-np.floor(search), np.floor(search) + 1)
+    pitch = max(1.0, radius / 12)               # every pixel for a small disk, less often for a large one
+    reach = np.floor(search / pitch)
+    step = pitch * np.arange(-reach, reach + 1)
     gx, gy = np.meshgrid(step, step)
     inside = np.hypot(gx, gy) <= search
     grid = near + np.column_stack([gx[inside], gy[inside]])
     best, c, r = -np.inf, near, radius
     for rr in radius * np.linspace(1 - RADIUS_TOL, 1 + RADIUS_TOL, 7):
-        s = score(grid, rr)
+        s = score(grid, rr, h)
         k = int(np.argmax(s))
         if s[k] > best:
             best, c, r = float(s[k]), grid[k], rr
@@ -191,26 +225,42 @@ def _fit(image, near, radius, search) -> DiskFit:
     # 4. refine: move to the best of the 26 neighbours in (x, y, radius), then halve the step
     rmin, rmax = radius * (1 - RADIUS_TOL), radius * (1 + RADIUS_TOL)
     moves = np.array([(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)], float)
-    size = 0.5
-    while size > 0.005:
-        for _ in range(20):
-            top, c1, r1 = best, c, r
-            for rr in (r, max(r - size, rmin), min(r + size, rmax)):
-                s = score(c + size * moves, rr)
-                k = int(np.argmax(s))
-                if s[k] > top + 1e-9 * abs(top):
-                    top, c1, r1 = float(s[k]), c + size * moves[k], rr
-            if top <= best:
-                break
-            best, c, r = top, c1, r1
-        size /= 2
+
+    def refine(c, r, h, size):
+        best = float(score(c[None], r, h)[0])
+        while size > 0.005:
+            for _ in range(20):
+                top, c1, r1 = best, c, r
+                for rr in (r, max(r - size, rmin), min(r + size, rmax)):
+                    s = score(c + size * moves, rr, h)
+                    k = int(np.argmax(s))
+                    if s[k] > top + 1e-9 * abs(top):
+                        top, c1, r1 = float(s[k]), c + size * moves[k], rr
+                if top <= best:
+                    break
+                best, c, r = top, c1, r1
+            size /= 2
+        return c, r
+
+    c, r = refine(c, r, h, 0.5 * pitch)
+    if h > 1.5:     # a large disk: the wide comparison finds it, but is flat over several pixels; now a narrow one
+        c1, r1 = refine(c, r, 1.5, 0.5 * h)
+        if np.hypot(*(c1 - c)) <= h and abs(r1 - r) <= h:       # else it was lost in the noise
+            c, r = c1, r1
 
     # 5. accept or not (on empty background the refinement drifts away, out of the search area)
-    d = edge(c[None], r)[0]
-    d = d[np.isfinite(d)]
-    coverage = float(np.mean(d > 0))
-    ratio = best / max(noise, 1e-3 * float(np.ptp(z[good])), 1e-12)
+    d = edge(c[None], r, h)[0]
+    seen = np.isfinite(d)
+    coverage = float(np.mean(d[seen] > 0)) if seen.any() else 0.0
+    noise = max(noise, 1e-3 * float(np.ptp(z[good])), 1e-12)
+    ratio = float(score(c[None], r, h)[0]) / noise
+    half = np.inf                               # the weakest half circle: beside a straight edge there is one
+    for start in range(0, N_ANGLES, 6):         # without contrast
+        part = np.roll(d, -start)[:N_ANGLES // 2]
+        if np.isfinite(part).sum() >= N_ANGLES // 4:
+            half = min(half, float(np.nanmean(part)) / noise)
     # with less of the disk visible the fit is pushed against MIN_VISIBLE, off the disk
-    visible = d.size >= (MIN_VISIBLE + 0.05) * N_ANGLES
-    found = visible and ratio >= MIN_SCORE and coverage >= MIN_COVERAGE and np.hypot(*(c - near)) <= search
+    visible = seen.sum() >= (MIN_VISIBLE + 0.05) * N_ANGLES
+    found = (visible and ratio >= MIN_SCORE and coverage >= MIN_COVERAGE and half >= max(MIN_HALF, MIN_BALANCE * ratio)
+             and np.hypot(*(c - near)) <= search)
     return DiskFit(c, r, ratio, coverage, bool(found))
