@@ -404,7 +404,7 @@ def _check_annular(w):
         _check_images(w, ["Real", "DiffractionMask"])
         yy, xx = np.mgrid[0:NPY, 0:NPX]
         ring = np.int32(np.hypot(xx - w.B0[0], yy - w.B0[1]) / w.D.annWidth)
-        mask = (ring >= ri) & (ring <= ro)
+        mask = (ring >= ri) & (ring < ro)
         expected = w.Data[:, mask.ravel()].sum(axis=1).reshape(NFY, NFX)
         assert np.allclose(w.Fig.Real.Image, expected, rtol=1e-5), f"annular image wrong for rings {ri}-{ro}"
         assert np.array_equal(w.Fig.DiffractionMask.Image.astype(bool), mask), f"displayed mask wrong for rings {ri}-{ro}"

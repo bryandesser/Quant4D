@@ -95,6 +95,8 @@ def _lineFigs(self):
 
 def updateLineCursors(self) -> None:
     for fig in _lineFigs(self):
+        if np.ndim(fig.Image) < 2:          # emptied for the next dataset
+            continue
         n = np.size(fig.Image)
         i = min(max(_position(self, fig), 0), n - 1)
         fig.lineCursor.set_xdata([i, i])

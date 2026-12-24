@@ -273,7 +273,8 @@ class TestBandpassUnits:
         qapp.processEvents()
         assert bandpassLimits(w)[1] == pytest.approx(1.5, rel=1e-3)
         np.testing.assert_allclose(w.Fig.iCoM.Image, __import__("importlib").import_module("quant4d.callbacks.compute").fourier_bandpass(
-            __import__("importlib").import_module("quant4d.callbacks.compute").integrate_field(w.Fig.CoMX.Image, w.Fig.CoMY.Image), *bandpassLimits(w)))
+            __import__("importlib").import_module("quant4d.callbacks.compute").integrate_field(w.Fig.CoMX.Image, w.Fig.CoMY.Image, "plane"),
+            *bandpassLimits(w), boundary="mirror"))
 
 
 # ---------------------------------------------------------------------- diffraction scale unit

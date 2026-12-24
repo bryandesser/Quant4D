@@ -10,6 +10,12 @@ from . import appClass
 from .appClass import *
 
 
+def statusBarOf(self):
+    """The main window's status bar (the .ui names it ``statusBar``, which hides QMainWindow's method)."""
+    bar = self.statusBar
+    return bar() if callable(bar) else bar
+
+
 def notifDLG(self, parent, icon="", msg="", ttl="", opt=[]):
     """ Wrapper for notification dialogs; use `sprintf()` before calling this function to process "\n" in `msg` """
     sel = ''

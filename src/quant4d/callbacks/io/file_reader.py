@@ -122,6 +122,10 @@ def importFailed(self, msg):
     _stopImportThread(self)
     hideProgressBar(self)
     unloadData(self)
+    self._afterImport = []              # (a session waiting for this dataset is not for the next one)
+    with all_signals_blocked(self):     # no dataset: the detector controls stay off (enableWindows)
+        self.DetrMode.setCurrentIndex(self.DetrMode.findData("PrvwMod"))
+    enableWindows(self, True)
     notifDLG(self, self, "error", f"Error during import:\n{msg}", "Import Failed")
 
 
@@ -283,8 +287,14 @@ def finishImport(self):
     self.Fig.Real.Image = np.zeros(real_shape(self.D))
     self.Fig.RealMask.Image = np.zeros(real_shape(self.D))
 
-    prepareData(self)
-    reinitializeUI(self)
+    try:
+        prepareData(self)
+        reinitializeUI(self)
+    except Exception as exc:                 # half set up: nothing could be done with the dataset, nor imported
+        import traceback
+        traceback.print_exc()
+        importFailed(self, f"{type(exc).__name__}: {exc}")
+        return
     from ..recent_files import noteImported  # noqa: E402
     try:
         noteImported(self)                   # File > Open Recent, and this file's import settings

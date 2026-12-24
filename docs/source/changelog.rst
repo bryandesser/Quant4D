@@ -1,6 +1,46 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+- **Results change: detectors end at the drawn outer circle.**  The annular, CoM
+  and DPC detectors also included the ring that starts at the outer radius, so a
+  bright field out to α held a ring of the dark field.  The radii now stay at least one
+  ring apart, the outermost ring can be selected, and CoM and DPC use the same
+  pixels.  Images and values differ slightly from earlier versions for the same
+  radii.
+- **Results change: iCoM/iDPC.**  The scan is integrated together with its mirror
+  images, so an image whose opposite edges differ is no longer bent, and a
+  background is subtracted from CoM X and Y first: **Plane** (default; removes
+  descan), **Mean** or **None** (Settings, below the bandpass filter).  The CoM and
+  dCoM images are of the field as measured.  Sessions keep the choice
+  (``icom_background``).
+- **Auto scan direction** ignores descan, and of the two directions 180° apart
+  takes the one with bright atoms in iCoM.  This assumes a thin, atomically resolved
+  specimen; the panel says when the sign was assumed or is ambiguous, and **+180°**
+  changes it.  Scans with fewer than 3 positions along an axis can enter CoM and
+  DPC (they raised an error); their direction is set by hand.
+- **Sessions and batch runs on other files.**  A DM3/DM4, HDF5/EMD, MRC, MIB or
+  EMPAD file opened with another file's session keeps the data offset, type, byte
+  order, sizes, voltage and scan step of its own header.  Only the choices made in
+  the Import window come from the session, and the scan size where the header gives
+  only the number of frames.  Raw files are read as the session says.
+  The iCoM/dCoM bandpass filter keeps its spatial frequencies on a scan of another
+  size, and the batch log says when the session's image is not in a file.
+- **Batch** no longer overwrites results of datasets that share a name
+  (``<folder>_<file>``, then a number), nor the datasets or the session file.
+- **Images follow the data.**  They are computed again after a change of scale or
+  byte order and after NaNs are set to 0.  Math masks follow the masks they use.
+- **Errors no longer end the program.**  An unexpected error is reported in a
+  message, the analysis is saved (File > Restore Autosaved Session) and Quant4D
+  keeps running.
+- **Detector radii** no longer drift when the scale is edited or the beam is moved in
+  many small steps, and Swap Dataset keeps them with a ring width set by hand.
+- **Auto-align** finds discs with a radius of up to half the detector (it was a
+  quarter), and says so when no disc stands out.
+- Quant4D no longer changes the working directory when a file is opened.
+
 1.4.0 (2026-12-24)
 ------------------
 

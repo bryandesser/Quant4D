@@ -69,12 +69,14 @@ def test_typed_radius_recomputes_the_image_for_the_new_radius(loaded_app, qapp):
     w.DetrMode.setCurrentIndex(w.DetrMode.findData("AnnMod"))
     qapp.processEvents()
     ring = w.D.annWidth * w.DfPxR
+    w.AnnRi_NF.setValue(ring)               # (the outer radius stays at least a ring from the inner one)
+    qapp.processEvents()
     for ro in (6, 4, 5):
         w.AnnRo_NF.setValue(ro * ring)
         qapp.processEvents()
         ri, ro_now = w.AnnRi.value()
         assert ro_now == ro
-        expected = w.adfImages[:, :, ri: ro + 1].sum(axis=2)
+        expected = w.adfImages[:, :, ri: ro].sum(axis=2)
         assert np.allclose(w.Fig.Real.Image, expected)
 
 

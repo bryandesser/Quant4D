@@ -174,8 +174,10 @@ def detectorModeCallbacks(self):
     if not (self.P.TransBeamInit) and (dmod != "AlignMod"):
         with signals_blocked(self.AnnRi):
             # radii in rings of D.annWidth pixels: the beam's edge to a third of the way out
+            from .annularDetectorCallbacks import ringPair  # noqa: E402
             w = float(self.D.annWidth) if self.D is not None else 1.0
-            self.AnnRi.setValue((int(round(self.TBR.value() / w)), int(round((self.TBR.value() + self.P.RMax) / 3 / w))))
+            self.AnnRi.setValue(ringPair(int(round(self.TBR.value() / w)),
+                                         int(round((self.TBR.value() + self.P.RMax) / 3 / w)), self.AnnRi.maximum()))
         self.VrApR.setValue(self.TBR.value())
         self.P.VrApXY = self.B0
         self.P.TransBeamInit = 1
@@ -320,6 +322,10 @@ def detrCoordCallbacks(self, source=_SENDER):
         self.DfPxR = self.mradPx.value()
     if self.SettingsWindow.DCPos.currentText() == "Relative":
         self.RB0 = self.B0
+
+    if self.D is not None:
+        from .annularDetectorCallbacks import syncRings  # noqa: E402
+        syncRings(self)         # the radii count rings, whose width follows the scale and the beam radius
 
     # Update the current mode's coordinate displays.  Called directly: re-emitting
     # DCSys.currentIndexChanged (as before) re-entered this slot without end.

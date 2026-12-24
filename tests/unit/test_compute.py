@@ -89,11 +89,25 @@ def test_radial_index_is_centred_on_xy(k):
 def test_ring_integrals_sum_to_annular_image(data, k):
     rings = compute.ring_integrals(data, k)
     assert rings.shape == (NFY * NFX, k.max() + 1)
-    for ri, ro in ((0, k.max()), (2, 7), (5, 5)):
+    for ri, ro in ((0, k.max() + 1), (2, 7), (5, 6)):
         mask = compute.annular_mask(k, ri, ro)
         expected = _cube(data)[:, mask].sum(axis=1)
-        np.testing.assert_allclose(rings[:, ri:ro + 1].sum(axis=1), expected, rtol=1e-5)
+        np.testing.assert_allclose(rings[:, ri:ro].sum(axis=1), expected, rtol=1e-5)
         np.testing.assert_allclose(compute.masked_sum(data, mask), expected, rtol=1e-5)
+
+
+def test_annular_mask_ends_at_the_outer_radius():
+    """Rings ri .. ro - 1: the disc drawn at the outer radius (it used to hold one ring more)."""
+    shape, center, width, n = (90, 100), (47.3, 44.1), 12.6 / 13, 13
+    kk = compute.radial_index(shape, center, width)
+    yy, xx = np.mgrid[0:shape[0], 0:shape[1]]
+    r = np.hypot(xx - center[0], yy - center[1])
+    disc = compute.annular_mask(kk, 0, n)
+    np.testing.assert_array_equal(disc, r < 12.6)
+    assert disc.sum() == pytest.approx(np.pi * 12.6 ** 2, rel=0.02)
+    outside = compute.annular_mask(kk, n, kk.max() + 1)
+    np.testing.assert_array_equal(disc.astype(int) + outside, 1)            # [0, a] and [a, max] share nothing
+    np.testing.assert_array_equal(compute.annular_mask(kk, 5, 5), kk == 5)  # never less than one ring
 
 
 # ------------------------------------------------------------------------- CoM
@@ -136,7 +150,7 @@ def test_integrate_field_recovers_a_periodic_potential():
     phi = np.sin(2 * np.pi * x / nx) + 0.5 * np.cos(2 * np.pi * 2 * y / ny)
     fx = np.fft.ifft2(2j * np.pi * np.fft.fftfreq(nx)[None, :] * np.fft.fft2(phi)).real    # exact d/dx
     fy = np.fft.ifft2(2j * np.pi * np.fft.fftfreq(ny)[:, None] * np.fft.fft2(phi)).real    # exact d/dy
-    out = compute.integrate_field(fx, fy)
+    out = compute.integrate_field(fx, fy, boundary="periodic")
     np.testing.assert_allclose(out, phi - phi.mean(), atol=1e-10)
 
 
@@ -148,7 +162,7 @@ def test_divergence_of_a_linear_field():
 # ------------------------------------------------------------------------- DPC
 def _dpc_reference(data, k, center, ri, ro, ann_width, nseg, nrung, dr):
     """Segment by segment: integrate each segment, place it at its analytic centroid."""
-    ann = ((k >= ri) & (k <= ro)).ravel()
+    ann = ((k >= ri) & (k < ro)).ravel()
     yy, xx = np.mgrid[0:NPY, 0:NPX]
     x, y = (xx - center[0]).ravel(), (yy - center[1]).ravel()
     ang = np.degrees(np.arctan2(y, x)) % 360.0
@@ -185,6 +199,19 @@ def test_segmented_dpc_matches_segment_by_segment_reference(data, k, nseg, nrung
     ref_x, ref_y = _dpc_reference(data, k, CENTER, ri, ro, ann_width, nseg, nrung, dr)
     np.testing.assert_allclose(got_x, ref_x, rtol=1e-4, atol=1e-5)
     np.testing.assert_allclose(got_y, ref_y, rtol=1e-4, atol=1e-5)
+
+
+def test_dpc_integrates_the_detector_mask_exactly():
+    """Pixels on a ring edge (here at 1, 2, 3 ... px, a whole number of rings of width 1/n) were
+    dropped or not by rounding, so DPC and CoM did not integrate the same pixels."""
+    for n in range(3, 40):
+        width = 1.0 / n
+        kk = compute.radial_index((13, 13), (6, 6), width)
+        mask = compute.annular_mask(kk, n, 5 * n)
+        for rungs in (1, 3):
+            w = compute.segment_weights(mask, (6, 6), n * width, 5 * n * width, 4, rungs)
+            np.testing.assert_array_equal(w[:, 2].reshape(13, 13).astype(bool), mask)
+            assert (np.hypot(w[:, 0], w[:, 1]) > 0).sum() == mask.sum(), "a pixel in no segment"
 
 
 def test_sector_centroid_radius_known_values():
@@ -229,7 +256,7 @@ def test_finely_segmented_dpc_converges_to_center_of_mass():
     frames = np.stack([np.exp(-(((xx - c[0] - sx) ** 2 + (yy - c[1] - sy) ** 2) / (2 * 9.0 ** 2))).ravel()
                        for sx, sy in shifts]).astype(np.float32)
     kk = compute.radial_index((ny, nx), c, 0.5)
-    mask = compute.annular_mask(kk, 0, 79)                # disc of radius 40 px
+    mask = compute.annular_mask(kk, 0, 80)                # disc of radius 40 px
     com = compute.center_of_mass(frames, mask, c)
     coarse = compute.segmented_dpc(frames, compute.segment_weights(mask, c, 0.0, 40.0, 4, 1))
     fine = compute.segmented_dpc(frames, compute.segment_weights(mask, c, 0.0, 40.0, 32, 20))
@@ -408,8 +435,8 @@ def test_fourier_bandpass():
 
 
 def test_fourier_divergence_is_the_laplacian_of_icom():
-    """dCoM uses iCoM's Fourier operator (feedback 2026-12-22): dCoM = ∇²(iCoM), exactly for a
-    periodic potential, on a non-square scan too."""
+    """dCoM is the Fourier divergence (feedback 2026-12-22): the Laplacian of the field integrated as
+    periodic, exactly for a periodic potential, on a non-square scan too."""
     ny, nx = 24, 40
     y, x = np.mgrid[0:ny, 0:nx].astype(float)
     ax, ay = 2 * np.pi * 3 / nx, 2 * np.pi * 2 / ny
@@ -419,11 +446,133 @@ def test_fourier_divergence_is_the_laplacian_of_icom():
     lap = -(ax ** 2 + ay ** 2) * phi
     d = compute.fourier_divergence(gx, gy)
     np.testing.assert_allclose(d, lap, atol=1e-10)
-    icom = compute.integrate_field(gx, gy)
+    icom = compute.integrate_field(gx, gy, boundary="periodic")
     np.testing.assert_allclose(icom, phi - phi.mean(), atol=1e-10)
     # the spectral Laplacian of iCoM is dCoM, for any field (a curl part is invisible to both)
     rng = np.random.default_rng(0)
     fx, fy = rng.normal(size=(ny, nx)), rng.normal(size=(ny, nx))
     KX, KY = np.meshgrid(np.fft.fftfreq(nx), np.fft.fftfreq(ny))
-    lap_icom = np.fft.ifft2(-(2 * np.pi) ** 2 * (KX ** 2 + KY ** 2) * np.fft.fft2(compute.integrate_field(fx, fy))).real
+    icom = compute.integrate_field(fx, fy, boundary="periodic")
+    lap_icom = np.fft.ifft2(-(2 * np.pi) ** 2 * (KX ** 2 + KY ** 2) * np.fft.fft2(icom)).real
     np.testing.assert_allclose(compute.fourier_divergence(fx, fy), lap_icom, atol=1e-9)
+
+
+# ------------------------------------------------------------------ iCoM background and boundary
+def _lattice(ny, nx, deg=17.0, spacing=9.3, sigma=1.6):
+    """A potential with atoms on a turned lattice, which fits no period of the scan, and its gradient."""
+    y, x = np.mgrid[0:ny, 0:nx].astype(float)
+    c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+    phi, gx, gy = np.zeros((3, ny, nx))
+    for i in range(-15, 16):
+        for j in range(-15, 16):
+            dx, dy = x - spacing * (i * c - j * s), y - spacing * (i * s + j * c)
+            g = np.exp(-(dx ** 2 + dy ** 2) / (2 * sigma ** 2))
+            phi += g
+            gx -= dx / sigma ** 2 * g
+            gy -= dy / sigma ** 2 * g
+    return phi - phi.mean(), gx, gy
+
+
+def _error(image, truth):
+    return float(np.sqrt(np.mean((image - image.mean() - truth) ** 2) / np.mean(truth ** 2)))
+
+
+@pytest.mark.parametrize("shape", [(40, 40), (37, 44), (60, 51)])
+def test_mirror_boundary_integrates_a_scan_that_is_not_periodic(shape):
+    phi, gx, gy = _lattice(*shape)
+    mirrored = compute.integrate_field(gx, gy)                       # the default
+    assert mirrored.shape == shape and abs(mirrored.mean()) < 1e-12
+    assert _error(mirrored, phi) < 0.04
+    assert _error(compute.integrate_field(gx, gy, boundary="periodic"), phi) > 0.12
+
+
+def test_integrate_field_of_a_line_scan():
+    x = np.arange(50.0)
+    phi = np.exp(-(x - 20) ** 2 / 30)
+    for axis in (0, 1):
+        f, truth = np.expand_dims(np.gradient(phi), axis), np.expand_dims(phi - phi.mean(), axis)
+        zero = np.zeros_like(f)
+        out = compute.integrate_field(*((f, zero) if axis == 0 else (zero, f)))
+        assert _error(out, truth) < 0.05
+    assert compute.integrate_field(np.ones((1, 1)), np.ones((1, 1)), "plane") == pytest.approx(0)
+
+
+def test_subtract_background():
+    rng = np.random.default_rng(3)
+    y, x = np.mgrid[0:14, 0:20].astype(float)
+    fx, fy = rng.normal(size=(2, 14, 20))
+    ref = compute.subtract_background(fx, fy, "plane")
+    tilted = fx + 0.3 * x - 0.2 * y + 5, fy - 0.1 * x + 0.4 * y - 2
+    np.testing.assert_allclose(compute.subtract_background(*tilted), ref, atol=1e-10)      # plane is the default
+    np.testing.assert_allclose(compute.subtract_background(*tilted, "mean")[0], tilted[0] - tilted[0].mean())
+    np.testing.assert_array_equal(compute.subtract_background(*tilted, "none")[0], tilted[0])
+    holed = np.array(tilted)
+    holed[:, 3, 4] = np.nan                                             # fitted on the finite positions
+    plane = 0.3 * x - 0.2 * y
+    out = compute.subtract_background(plane + holed[0] * 0, holed[1] * 0)[0]
+    assert np.isnan(out[3, 4]) and np.nanmax(np.abs(out)) < 1e-10
+    line = compute.subtract_background(fx[:1], fy[:1])[0]              # one row: only a slope along x
+    np.testing.assert_allclose([line.sum(), (line * x[:1]).sum()], 0, atol=1e-10)
+    two = compute.subtract_background(fx[:2], fy[:2])[0]               # two rows: no slope along y
+    assert abs(two[0].mean()) > 1e-3 and two.mean() == pytest.approx(0, abs=1e-12)
+    with pytest.raises(ValueError):
+        compute.subtract_background(fx, fy, "line")
+
+
+def test_plane_background_removes_descan_from_icom():
+    phi, gx, gy = _lattice(48, 44)
+    y, x = np.mgrid[0:48, 0:44].astype(float)
+    ramp = 0.5 * x / 44, 0.3 * x / 44 - 0.4 * y / 48
+    assert _error(compute.integrate_field(gx + ramp[0], gy + ramp[1], "plane"), phi) < 0.1
+    assert _error(compute.integrate_field(gx + ramp[0], gy + ramp[1]), phi) > 1
+
+
+def test_bandpass_of_the_mirrored_image():
+    phi, gx, gy = _lattice(37, 44)
+    img = compute.integrate_field(gx, gy)
+    np.testing.assert_array_equal(compute.fourier_bandpass(img, 0, 100, boundary="mirror"), img)
+    parts = sum(compute.fourier_bandpass(img, lo, hi, boundary="mirror") for lo, hi in ((0, 3), (3.0001, 100)))
+    np.testing.assert_allclose(parts, img, atol=1e-12)
+    # the same spatial frequency as without mirroring: cos(2 pi 5.5 x / nx) has 5.5 cycles per width
+    y, x = np.mgrid[0:24, 0:40].astype(float)
+    wave = np.cos(np.pi * 11 * (x + 0.5) / 40)
+    np.testing.assert_allclose(compute.fourier_bandpass(wave, 5.4, 5.6, boundary="mirror"), wave, atol=1e-12)
+    np.testing.assert_allclose(compute.fourier_bandpass(wave, 0, 5.4, boundary="mirror"), 0, atol=1e-12)
+
+
+def _angle_error(a, b):
+    return abs((a - b + 180) % 360 - 180)
+
+
+def test_descan_does_not_turn_the_fitted_direction():
+    _, gx, gy = _lattice(50, 46)
+    gx, gy = 0.1 * gx / gx.std(), 0.1 * gy / gx.std()
+    y, x = np.mgrid[0:50, 0:46].astype(float)
+    u, v = compute.rotate_field(gx, gy, -30)
+    u, v = u + 0.5 * x / 46, v + 0.5 * y / 50                           # 0.5 px over the scan
+    assert _angle_error(compute.scan_rotation_by_curl(u, v, 30, background="plane")[0], 30) < 0.5
+    assert _angle_error(compute.scan_rotation_by_curl(u, v, 30)[0], 30) > 1
+    ramp = compute.scan_rotation_by_curl(0.01 * x, 0.02 * y, prefer_deg=77, prefer_flip=True, background="plane")
+    assert ramp[:2] == (77.0, True)                                     # nothing left to fit: as set now
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_half_turn_makes_icom_bright_at_atoms(seed):
+    rng = np.random.default_rng(seed)
+    angle, flip = float(rng.uniform(0, 360)), bool(rng.integers(2))
+    phi, gx, gy = _lattice(48, 56, deg=float(rng.uniform(0, 90)))
+    u, v = compute.rotate_field(gx, gy, -angle)
+    v = -v if flip else v
+    for prefer in (angle, angle + 180):                                 # whatever it is set to now
+        fit, got_flip, _ = compute.scan_rotation_by_curl(u, v, prefer, prefer_flip=flip, background="plane")
+        got, s = compute.resolve_half_turn(u, v, fit, got_flip, prefer, background="plane")
+        assert got_flip == flip and _angle_error(got, angle) < 0.5
+        assert abs(s) > compute.HALF_TURN_SKEWNESS and (s < 0) == (_angle_error(fit, angle) < 90)
+
+
+def test_half_turn_ambiguous_keeps_the_nearer_direction():
+    y, x = np.mgrid[0:40, 0:40]
+    gx, gy = np.sin(2 * np.pi * x / 8), np.sin(2 * np.pi * y / 8)        # as many bright as dark spots
+    for prefer, expected in ((10, 0), (200, 180)):
+        got, s = compute.resolve_half_turn(gx, gy, 0.0, False, prefer)
+        assert abs(s) <= compute.HALF_TURN_SKEWNESS and got == expected

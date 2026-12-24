@@ -13,6 +13,7 @@ Three ways in, all running :func:`runBatch`:
 
 Outputs, in the output folder, for ``scan_01.raw``: ``scan_01_<image>.tif`` / ``.png`` (the
 image ids, e.g. ``scan_01_Real.tif``), ``scan_01.q4d.json``, and ``batch_log.csv`` for the run.
+Datasets of the same name get their folder's name in front (:func:`outputStems`).
 MATLAB Quant4D's ``quant4d.batch`` writes the same files.
 """
 from __future__ import annotations
@@ -22,17 +23,19 @@ import glob
 import os
 import sys
 import time
+from collections import Counter
 from contextlib import contextmanager
 from typing import Callable, Iterable, Optional
 
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtWidgets as qtw
 
-from .session import SUFFIX, readSession, writeSession
+from .. import _excepthook
+from .session import SUFFIX, importedCalibration, readSession, writeSession
 from .signals import slot
 from .state import StateError
 
-__all__ = ["runBatch", "LOG_NAME", "LOG_COLUMNS", "outputName", "BatchDialog", "connectBatchMenu", "cli"]
+__all__ = ["runBatch", "LOG_NAME", "LOG_COLUMNS", "outputName", "outputStems", "BatchDialog", "connectBatchMenu", "cli"]
 
 LOG_NAME = "batch_log.csv"
 LOG_COLUMNS = ("file", "status", "seconds", "beam_x", "beam_y", "outputs", "message")
@@ -43,9 +46,46 @@ class BatchError(RuntimeError):
     """A file of the batch that could not be processed."""
 
 
-def outputName(dataset: str, id: str, ext: str) -> str:
-    """``<dataset stem>_<image id>.<ext>`` (the stem without the dataset's extension)."""
-    return f"{_stem(dataset)}_{id}.{ext}"
+def outputName(stem: str, id: str, ext: str) -> str:
+    """``<stem>_<image id>.<ext>`` (*stem* from :func:`outputStems`)."""
+    return f"{stem}_{id}.{ext}"
+
+
+def _key(path: str) -> str:
+    """*path* for comparison: links resolved, and case ignored (as Windows and macOS do)."""
+    return os.path.realpath(path).casefold()
+
+
+def outputStems(files: list[str], out: str, ids: Iterable[str], keep: Iterable[str]) -> list[str]:
+    """What the outputs of each of *files* are named after: the dataset's name without extension.
+
+    Datasets that share a name get their folder's name in front (``day1_scan``, ``day2_scan``), and a
+    number if that is still taken.  The same is done when an output in *out* (an image of *ids* or the
+    session) would be one of the files to *keep*: the datasets and the session file of the run."""
+    kept = {_key(f) for f in keep}
+    ids = list(ids)
+    plain = [_stem(f) for f in files]
+    count = Counter(s.casefold() for s in plain)
+
+    def free(stem: str) -> bool:
+        names = [outputName(stem, id, ext) for id in ids for ext in FORMATS] + [stem + SUFFIX]
+        return stem.casefold() not in taken and not any(_key(os.path.join(out, n)) in kept for n in names)
+
+    taken: set[str] = set()
+    stems = {i: s for i, s in enumerate(plain) if count[s.casefold()] == 1 and free(s)}
+    taken.update(s.casefold() for s in stems.values())
+    for i, f in enumerate(files):
+        if i in stems:
+            continue
+        folder = os.path.basename(os.path.dirname(os.path.abspath(f)))
+        base = stem = f"{folder}_{plain[i]}" if folder else plain[i]
+        n = 1
+        while not free(stem):
+            n += 1
+            stem = f"{base}_{n}"
+        stems[i] = stem
+        taken.add(stem.casefold())
+    return [stems[i] for i in range(len(files))]
 
 
 def _stem(path: str) -> str:
@@ -95,16 +135,21 @@ def _process_events_until(condition: Callable[[], bool], timeout: float) -> bool
     return True
 
 
-def _import(self, state: dict, dataset: str, timeout: float, messages: list) -> None:
-    """Import *dataset* with the session's import settings and wait for it."""
+def _import(self, state: dict, dataset: str, timeout: float, messages: list, errors: list) -> dict:
+    """Import *dataset* with the session's import settings and wait for it.  A file with a header
+    keeps its own layout, voltage and scan step: returns *state* with those."""
     from .import_io import importSelectFile
-    from .recent_files import applyImportSettings
+    from .recent_files import applyImportSettings, importDifferences, sameDataset
     iw = self.ImportWindow
     if not iw.isVisible():
         self.ShowImportWdw.trigger()
     importSelectFile(self, path=dataset)
     ds = state.get("dataset") or {}
-    applyImportSettings(self, ds.get("import_") or ds.get("import") or {})   # a dict read as plain JSON
+    imp = ds.get("import_") or ds.get("import") or {}                        # a dict read as plain JSON
+    from_header = applyImportSettings(self, imp, own=sameDataset(ds, dataset))
+    differences = importDifferences(self, imp)
+    if differences:
+        messages.append(differences)
     done = [False]
 
     def finished():
@@ -112,11 +157,15 @@ def _import(self, state: dict, dataset: str, timeout: float, messages: list) -> 
 
     self._afterImport = list(getattr(self, "_afterImport", [])) + [finished]
     before = len(messages)
+    idle = [0.0]
 
     def failed():
         # a message, and no import running any more (e.g. the reader failed: Import Failed)
         thread = getattr(self, "workerThread", None)
         running = thread is not None and thread.isRunning()
+        if errors and not running:          # an error nobody caught: what still runs is given a moment
+            idle[0] = idle[0] or time.time()
+            return time.time() - idle[0] > 2.0
         return len(messages) > before and not running and self.Data is None
 
     iw.ImportDataButton.click()
@@ -126,8 +175,12 @@ def _import(self, state: dict, dataset: str, timeout: float, messages: list) -> 
     ok = started and _process_events_until(lambda: done[0] or failed(), timeout) and done[0]
     self._afterImport = [h for h in getattr(self, "_afterImport", []) if h is not finished]
     if not ok:
-        raise BatchError(messages[-1] if messages else "the import did not finish (check the session's import "
+        if errors:                          # the windows were left as the error found them
+            from .io.file_reader import importFailed
+            importFailed(self, errors[-1])
+        raise BatchError(messages[-1] if len(messages) > before else "the import did not finish (check the session's import "
                                                        "settings against this file)")
+    return importedCalibration(self, state) if from_header else state
 
 
 def _images(self, wanted: Optional[Iterable[str]]) -> list[str]:
@@ -141,7 +194,7 @@ def _images(self, wanted: Optional[Iterable[str]]) -> list[str]:
     return [i for i in ids if i in self.Fig and self.Fig[i] is not None and self.Fig[i].Image is not None]
 
 
-def _save(self, dataset: str, out: str, ids: list[str], formats: Iterable[str]) -> list[str]:
+def _save(self, stem: str, out: str, ids: list[str], formats: Iterable[str]) -> list[str]:
     from .figure_export import pngMetadata, stateText
     from .io import export as ex
     from .plotting import plotImage
@@ -149,25 +202,24 @@ def _save(self, dataset: str, out: str, ids: list[str], formats: Iterable[str]) 
     written = []
     for id in ids:
         if "tif" in formats:
-            path = os.path.join(out, outputName(dataset, id, "tif"))
+            path = os.path.join(out, outputName(stem, id, "tif"))
             ex.save_tiff(path, self.Fig[id].Image, description=state)
             written.append(path)
         if "png" in formats:
             plotImage(self, id)
-            path = os.path.join(out, outputName(dataset, id, "png"))
+            path = os.path.join(out, outputName(stem, id, "png"))
             ex.save_png(path, ex.rgb_as_displayed(self.ImageAx[id]), metadata=pngMetadata(self, id))
             written.append(path)
     return written
 
 
-def _processOne(self, state: dict, dataset: str, out: str, *, images, formats, refind_beam: bool,
-                timeout: float, messages: list) -> dict:
+def _processOne(self, state: dict, dataset: str, out: str, stem: str, *, images, formats, refind_beam: bool,
+                timeout: float, messages: list, errors: list) -> dict:
     from .alignment import autoAlign
     from .state import apply, capture, rescale
     if not os.path.isfile(dataset):
         raise BatchError("file not found")
-    _import(self, state, dataset, timeout, messages)
-    use = state
+    use = state = _import(self, state, dataset, timeout, messages, errors)
     cal = state.get("calibration") or {}
     if refind_beam and cal.get("beam_centre_px") is not None:
         if autoAlign(self):
@@ -185,8 +237,8 @@ def _processOne(self, state: dict, dataset: str, out: str, *, images, formats, r
     ids = _images(self, images)
     if not ids:
         raise BatchError("no images were computed")
-    written = _save(self, dataset, out, ids, formats)
-    session = os.path.join(out, _stem(dataset) + SUFFIX)
+    written = _save(self, stem, out, ids, formats)
+    session = os.path.join(out, stem + SUFFIX)
     writeSession(session, capture(self))
     written.append(session)
     return dict(beam_x=f"{self.TBX.value():.3f}", beam_y=f"{self.TBY.value():.3f}",
@@ -206,7 +258,8 @@ def runBatch(self, session, files: Iterable[str], out: str, *, images: Optional[
     *formats*: ``"tif"`` (raw 32-bit float) and/or ``"png"`` (as displayed); *refind_beam*: find
     the transmitted beam in each file and keep the detectors where they are relative to it;
     *on_error*: ``"skip"`` the file (default) or ``"stop"`` the run; *progress(i, n, file)* is
-    called before each file and may return False to cancel.
+    called before each file and may return False to cancel.  The outputs of an earlier run are
+    replaced, but never one of *files* or the session file (:func:`outputStems`).
 
     Returns the log rows (also written to ``batch_log.csv`` in *out*), one per file processed."""
     from .compute_thread import ComputeThread
@@ -216,7 +269,12 @@ def runBatch(self, session, files: Iterable[str], out: str, *, images: Optional[
     if not formats or any(f not in FORMATS for f in formats):
         raise ValueError(f"formats must be some of {FORMATS}")
     state = readSession(os.fspath(session)) if isinstance(session, (str, os.PathLike)) else dict(session)
-    files = [os.fspath(f) for f in files]
+    files = [os.path.abspath(f) for f in files]
+    out = os.path.abspath(out)
+    keep = files + ([os.path.abspath(session)] if isinstance(session, (str, os.PathLike)) else [])
+    if _key(os.path.join(out, LOG_NAME)) in {_key(f) for f in keep}:
+        raise ValueError(f"the log would replace {os.path.join(out, LOG_NAME)}: choose another output folder")
+    stems = outputStems(files, out, self.Fig, keep)
     os.makedirs(out, exist_ok=True)
 
     rows: list[dict] = []
@@ -227,17 +285,24 @@ def runBatch(self, session, files: Iterable[str], out: str, *, images: Optional[
             if progress is not None and progress(i, len(files), dataset) is False:
                 break
             messages: list[str] = []
+            errors: list[str] = []               # those nobody caught (raised in a slot)
+            _excepthook.listeners.append(errors.append)
             row = dict.fromkeys(LOG_COLUMNS, "")
             row["file"] = dataset
             start = time.perf_counter()
             with _quietDialogs(messages):
                 try:
-                    row.update(_processOne(self, state, dataset, out, images=images, formats=formats,
-                                           refind_beam=refind_beam, timeout=timeout, messages=messages))
+                    row.update(_processOne(self, state, dataset, out, stems[i], images=images, formats=formats,
+                                           refind_beam=refind_beam, timeout=timeout, messages=messages, errors=errors))
+                    if errors:
+                        raise BatchError("an error occurred, the results may be incomplete: "
+                                         + errors[0].replace("\n", " "))
                     row["status"] = "ok"
                 except Exception as exc:          # any failure: logged, and the next file goes on
                     row["status"] = "error"
                     messages.insert(0, str(exc) or type(exc).__name__)
+                finally:
+                    _excepthook.listeners.remove(errors.append)
             row["seconds"] = f"{time.perf_counter() - start:.2f}"
             row["message"] = " | ".join(dict.fromkeys(m for m in messages if m))
             rows.append(row)
@@ -298,6 +363,7 @@ def cli(argv: list[str]) -> int:
     app = qtw.QApplication.instance() or qtw.QApplication(["quant4d"])  # noqa: F841
     from .guiClass import MainWindow
     win = MainWindow()
+    restore = _excepthook.install(replace=True, dialog=False)  # an error in a slot fails its file, not the run
 
     def report(i, n, f):
         if f:
@@ -314,6 +380,7 @@ def cli(argv: list[str]) -> int:
         print(f"quant4d batch: {exc}", file=sys.stderr)
         return 2
     finally:
+        restore()
         win.close()
     failed = [r for r in rows if r["status"] != "ok"]
     for r in failed:

@@ -18,9 +18,39 @@ CoM mode produces the following real-space images:
 - **CoM Phase** — angle of the deflection vector
 - **iCoM** — integrated CoM (Fourier reconstruction), proportional to the
   projected electrostatic potential
-- **dCoM** — divergence of CoM, proportional to the projected charge density;
-  taken with the same Fourier derivative that integrates iCoM, so dCoM is the
-  Laplacian of iCoM
+- **dCoM** — divergence of CoM, proportional to the projected charge density
+  (a Fourier derivative)
+
+The detector is the one drawn: CoM and DPC both use the pixels between the two
+circles, the same as the annular image (see :ref:`annular_round`).
+
+How iCoM and dCoM are computed
+------------------------------
+
+**Background.**  As the probe is scanned, the pattern usually drifts slowly over
+the detector (descan), which adds a ramp to CoM X and Y; a beam centre that is
+slightly off adds a constant.  Integrated, a ramp becomes a large curved
+background that hides the specimen.  **Settings → Windows → iCoM background**
+sets what is subtracted from CoM X and Y before they are integrated:
+
+- **Plane (descan)** — the least-squares plane through each (the default);
+- **Mean** — the average only;
+- **None** — nothing.
+
+Only iCoM is affected: the CoM images, the vector field and dCoM are always those
+of the measured deflection.  Choose Mean or None if a real deflection changes
+linearly over the scan, such as a uniform electric field gradient.  A session
+stores the choice; a session saved before the option existed opens with Plane.
+
+**Edges.**  A Fourier integration treats the scan as repeating, which a scan of a
+real specimen does not do: the jump from one edge to the opposite one used to
+spread ripples and streaks from the edges.  iCoM is integrated (and bandpass
+filtered) on the scan extended by its mirror image, which has no such jump, and
+then cropped.  Its mean is zero.
+
+dCoM keeps the derivative of the scan taken as repeating, because mirroring makes
+it less accurate at the edges.  dCoM is therefore **not** exactly the Laplacian of the
+iCoM image shown, and the pixels along the edges of dCoM are the least reliable.
 
 Show Image Windows
 ------------------
@@ -128,10 +158,28 @@ is flipped) relates the two.
   with a dataset) estimates both, as MATLAB Quant4D's AutoCurl does: a
   deflection field is the gradient of a potential, so it has no curl in the
   scan's frame.  Every angle (refined to 0.01°) is tried with and without the Y
-  flip, and the one with the least curl is chosen.  The curl cannot tell an angle
-  from the same angle plus 180°; of the two, the one nearer the current
-  direction is kept.  A field that fits equally well with and without the flip
+  flip, and the one with the least curl is chosen.  A plane is subtracted from the
+  field for this fit, whatever the iCoM background is, because descan would turn
+  the angle found.  The scan needs at least 3 × 3 positions; for a line scan, set
+  the direction by hand.  A field that fits equally well with and without the flip
   (a symmetric one) keeps the current flip.  Auto also locks the scan direction.
+- **+180°** (beside Auto) adds 180° to the scan direction, which inverts the
+  contrast of iCoM and dCoM.
+
+The curl cannot tell an angle from the same angle plus 180°: the deflection only
+changes sign, and so does the contrast of iCoM and dCoM.  Auto takes the one of the
+two that makes the atoms bright in iCoM, from the shape of the divergence: sharp
+negative dips at the atoms on a flat background (a skewness below −0.3).
+
+.. warning::
+   This is an **assumption**: it holds for a thin, atomically resolved specimen.  With a
+   thick or strongly scattering specimen, contrast reversals, or no atomic resolution it can
+   pick the wrong one.  The line below the button says what was done: *180° chosen
+   for bright atoms in iCoM*, or *180° ambiguous: nearest direction kept* when
+   the contrast does not decide (the skewness is within ±0.3); then the
+   one nearer the current direction is kept.  If the contrast is inverted, press
+   **+180°**.  To be certain, compare with a known specimen, or calibrate the rotation
+   once for each camera length.
 
 Entering CoM or DPC mode always brings up the phase/magnitude, iCoM and dCoM
 windows, and Settings → Windows, where the other CoM images can be shown.  The

@@ -68,6 +68,8 @@ def _snapshot(self) -> tuple[str, str]:
     ds = state.pop("dataset", None) or {}
     state.pop("app_version", None)
     dataset = json.dumps({k: ds.get(k) for k in ("path", "size_bytes", "mtime")}, default=str)
+    # the limits of the bandpass filter count cycles per scan width, which Swap Real X/Y changes
+    state["dataset"] = dict(import_=dict(scan=[int(self.D.NFrX), int(self.D.NFrY)]))
     return dumps(state), dataset
 
 

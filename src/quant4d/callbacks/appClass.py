@@ -195,6 +195,7 @@ class P:
     TransBeamInit: int = 0
     RMax: float = 0                 # pixels from the beam centre to the farthest pattern corner
     NRings: int = 0                 # annular rings (of D.annWidth pixels) out to RMax
+    AnnRings: Any = None            # what AnnRi counts: (its value, ring width, rings, radii asked for in px); see syncRings
     DetrMode: Any = None
     detWidth: float = 0
     PreviewAxLim: Any = field(default_factory=lambda: [0, 1, 0, 1])

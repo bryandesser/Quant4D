@@ -452,8 +452,8 @@ def customDetectorCallbacks(self, source=None):
 
     if sender is self.DetrMode or sender is self.UpdateImages:
         _setDiffractionMaskCmap(self)
-        for cmask in self.A.Custom.values():         # beam centre may have moved since
-            _computeMask(self, cmask)
+        _computeAll(self)                            # beam centre may have moved since
+        for cmask in self.A.Custom.values():
             _draw(self, cmask)
         _updateDetailsUI(self)
         _plotCustom(self)
@@ -664,6 +664,7 @@ def _deleteMask(self, cmask):
     remaining = list(self.A.Custom)
     _fillMainTable(self, select=remaining[min(row, len(remaining) - 1)] if remaining else None)
     _updateDetailsUI(self)
+    _updateMathMasks(self, cmask, tell=True)     # a formula that used it can no longer be evaluated: say so
     _plotCustom(self)
 
 
@@ -933,6 +934,60 @@ def _onHandleMoved(self, cmask, handle_index):
 # Masks
 # ---------------------------------------------------------------------------
 def _computeMask(self, cmask):
+    """The mask of *cmask* from its settings, then the Math masks whose formulas use it."""
+    if _evaluateMask(self, cmask):
+        _updateMathMasks(self, cmask)
+
+
+def _computeAll(self):
+    """Every mask from its settings: the Math masks last, each after the ones its formula uses."""
+    masks = list(self.A.Custom.values())
+    for cmask in masks:
+        if cmask.type != "Math":
+            _evaluateMask(self, cmask)
+    for cmask in _mathOrder([m for m in masks if m.type == "Math"]):
+        _evaluateMask(self, cmask)
+
+
+def _idsUsed(cmask):
+    """The IDs in a Math mask's formula (none for the other types)."""
+    return set(_idsIn(cmask.formula)) if cmask.type == "Math" else set()
+
+
+def _mathOrder(masks):
+    """Math *masks* ordered so each comes after those its formula uses (in a circle of formulas,
+    which has no such order, as they are listed)."""
+    left, out = list(masks), []
+    while left:
+        waiting = {m.id for m in left}
+        ready = [m for m in left if not _idsUsed(m) & (waiting - {m.id})] or left[:1]
+        out += ready
+        left = [m for m in left if m not in ready]
+    return out
+
+
+def _dependents(self, cmask):
+    """The Math masks whose formulas use *cmask*, directly or through other Math masks, in the order
+    to evaluate them (without *cmask* itself, in a circle)."""
+    found = {cmask.id}
+    maths = [m for m in self.A.Custom.values() if m.type == "Math" and m is not cmask]
+    while True:
+        new = [m for m in maths if m.id not in found and _idsUsed(m) & found]
+        if not new:
+            return _mathOrder([m for m in maths if m.id in found])
+        found |= {m.id for m in new}
+
+
+def _updateMathMasks(self, cmask, tell=False):
+    """*cmask* changed: evaluate the Math masks that depend on it again and redraw their outlines.
+    A formula that fails leaves its mask as it was, silently unless *tell* (this runs during drags)."""
+    for m in _dependents(self, cmask):
+        if _evaluateMask(self, m, tell):
+            _drawPassive(self, m, moving=cmask)
+
+
+def _evaluateMask(self, cmask, tell=True) -> bool:
+    """Compute ``cmask.mask``; False (the mask unchanged) if its formula cannot be evaluated."""
     shape = diffraction_shape(self.D)
     b0 = _axis(self, cmask)
     t = cmask.type
@@ -952,15 +1007,18 @@ def _computeMask(self, cmask):
     else:                                                 # Math
         others = {k: v.mask for k, v in self.A.Custom.items() if k != cmask.id and v.mask is not None}
         if cmask.id in _idsIn(cmask.formula):
-            _tell(self, "warn", f"The formula refers to the mask itself ({cmask.id}).", "Evaluation Failed")
-            return
+            if tell:
+                _tell(self, "warn", f"The formula refers to the mask itself ({cmask.id}).", "Evaluation Failed")
+            return False
         try:
             mask = evaluate_mask_formula(cmask.formula, others, shape)
         except MaskMathError as exc:
-            _tell(self, "warn", f"Calculation failed!\n{exc}", "Evaluation Failed")
-            return
+            if tell:
+                _tell(self, "warn", f"Calculation failed!\n{exc}", "Evaluation Failed")
+            return False
     mask = np.asarray(mask, float)
     cmask.mask = cm.invert_mask(mask) if cmask.inverted else mask
+    return True
 
 
 def _idsIn(formula):
@@ -1070,7 +1128,7 @@ def _draw(self, cmask):
         # the first click's press and release are over
         axis.doubleClick.connect(lambda ev, _c=cmask: qtc.QTimer.singleShot(0, lambda: resetAxis(self, _c)))
         others = list(hs)
-        axis.companions = lambda _c=cmask, _o=others: list(_c.artists) + [
+        axis.companions = lambda _c=cmask, _o=others: _outlines(self, _c) + [
             a for h in _o for a in ((getattr(h, "circ", None) or []) + [getattr(h, "point", None), getattr(h, "patch", None)])]
     for k, h in enumerate(hs):
         # the annotation classes start animated (blitting); they animate themselves while dragged,
@@ -1085,7 +1143,7 @@ def _draw(self, cmask):
         # the passive outline (mirrored copy, grid sites, wedge, contour) moves with the dragged handle,
         # and so do the mask's other handles (a grid's other basis aperture takes the new radius)
         others = [o for o in hs if o is not h]
-        h.companions = lambda _c=cmask, _o=others: list(_c.artists) + [
+        h.companions = lambda _c=cmask, _o=others: _outlines(self, _c) + [
             a for o in _o for a in ((getattr(o, "circ", None) or []) + [getattr(o, "point", None)])]
     if axis is not None:
         hs.append(axis)
@@ -1094,8 +1152,14 @@ def _draw(self, cmask):
     _setVisible(self, cmask)
 
 
-def _drawPassive(self, cmask):
-    """Non-interactive parts: mirrored copy, grid circles, wedge sector, mask outline."""
+def _outlines(self, cmask):
+    """The passive artists that change with *cmask*: its own, and the outlines of the Math masks using it."""
+    return [a for m in (cmask, *_dependents(self, cmask)) for a in m.artists]
+
+
+def _drawPassive(self, cmask, moving=None):
+    """Non-interactive parts: mirrored copy, grid circles, wedge sector, mask outline.  *moving* is the
+    mask being changed, if it is another one (a Math mask's outline follows the masks in its formula)."""
     for art in cmask.artists:
         try:
             art.remove()
@@ -1139,7 +1203,8 @@ def _drawPassive(self, cmask):
     # while one of its handles is dragged (blitting), the rebuilt outline is animated too: as an
     # ordinary artist a full redraw mid-drag baked it into the saved background, and that frozen copy
     # trailed behind the mask as a phantom until the release
-    dragging = any(getattr(h, "dragging", False) for h in cmask.handles)
+    handles = (moving or cmask).handles
+    dragging = any(getattr(h, "dragging", False) for h in handles)
     for art in cmask.artists:
         art.set_visible(cmask.enabled and cmask.shown)
         art.set_animated(dragging)
@@ -1147,7 +1212,7 @@ def _drawPassive(self, cmask):
     # drag; the image axes no longer autoscale, so the contour cannot change them either)
     ax.set_autoscale_on(False)
     from .utils import refreshCanvas  # noqa: E402
-    refreshCanvas(self.Fig.Diffraction.canvas, *cmask.handles)
+    refreshCanvas(self.Fig.Diffraction.canvas, *handles)
 
 
 def _tell(self, icon, msg, title):

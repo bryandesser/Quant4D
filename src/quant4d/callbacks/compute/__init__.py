@@ -26,8 +26,9 @@ from .annular import (
     ring_moments_bytes,
 )
 from .com import (
-    center_of_mass, curl, divergence, fourier_bandpass, fourier_divergence, fourier_radius, integrate_field, magnitude_phase,
-    rotate_field, scan_rotation_by_curl, weighted_mean_position,
+    BACKGROUNDS, HALF_TURN_SKEWNESS, center_of_mass, curl, divergence, fourier_bandpass, fourier_divergence, fourier_radius,
+    integrate_field, magnitude_phase, resolve_half_turn, rotate_field, scan_rotation_by_curl, subtract_background,
+    weighted_mean_position,
 )
 from .dpc import sector_centroid_radius, segment_weights, segmented_dpc
 from .fft import fft_axes, fft_display, roi_crop, roi_fft
@@ -46,7 +47,7 @@ __all__ = [
     "annular_mask", "masked_sum", "radial_index", "ring_integrals", "ring_matrix",
     "ring_moments", "ring_moments_bytes", "com_from_rings",
     "center_of_mass", "curl", "divergence", "fourier_divergence", "integrate_field", "magnitude_phase", "rotate_field",
-    "scan_rotation_by_curl", "fourier_bandpass", "fourier_radius",
+    "scan_rotation_by_curl", "resolve_half_turn", "subtract_background", "BACKGROUNDS", "HALF_TURN_SKEWNESS", "fourier_bandpass", "fourier_radius",
     "weighted_mean_position",
     "sector_centroid_radius", "segment_weights", "segmented_dpc",
     "circle_mask", "circles_mask", "ellipse_mask", "polygon_mask", "rectangle_mask",

@@ -158,8 +158,13 @@ As in MATLAB, the first index runs along x and the second along y.  Examples:
 - ``(A.^2 + B .* C)'`` — element-wise maths, then transposed
 - ``A & ~B`` — A without B
 
-A formula may not refer to its own mask.  If it can't be evaluated, the error
-says why and the mask is left unchanged.
+A Math mask follows the masks in its formula: when one of them is moved, resized,
+inverted or otherwise changed, the Math mask is evaluated again, and then any Math
+mask that uses it in turn.
+
+A formula may not refer to its own mask, and formulas should not refer to each other
+in a circle.  If a formula can't be evaluated, the error says why and the mask is left
+unchanged; this also happens when a mask it uses is deleted.
 
 GPU
 ---

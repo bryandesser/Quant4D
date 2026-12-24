@@ -128,6 +128,8 @@ def finishLayout(self) -> None:
     from .realspace_roi_edit import setup as _roiNumbers  # noqa: E402
     _roiNumbers(self)                               # the ROI's size fields, Edit button and flap
     _customSplitter(self)
+    from .annularDetectorCallbacks import addScanDirControls  # noqa: E402
+    addScanDirControls(self)
     from ..gui import icons  # noqa: E402
     icons.sizeSquareButtons(self, self.ImportWindow, self.SettingsWindow, self.SaveWindow)    # before page heights
     _fixPageHeight(self)

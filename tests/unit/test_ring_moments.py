@@ -22,7 +22,7 @@ def k():
     return compute.radial_index((NPY, NPX), CENTER, 1.5)
 
 
-@pytest.mark.parametrize("ri, ro", [(0, 0), (0, 3), (2, 5), (1, 7)])
+@pytest.mark.parametrize("ri, ro", [(0, 0), (0, 1), (0, 3), (2, 5), (1, 7)])
 def test_com_from_rings_matches_center_of_mass(data, k, ri, ro):
     rings = compute.ring_integrals(data, k)
     mx, my = compute.ring_moments(data, k, CENTER)

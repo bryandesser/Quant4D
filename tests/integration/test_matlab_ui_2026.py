@@ -123,12 +123,12 @@ class TestBandpass:
         set_mode(w, qapp, "CoMMod")
         kmax = sw.BandpassFilterHigh.maximum()
         try:
-            unfiltered = compute.integrate_field(w.Fig.CoMX.Image, w.Fig.CoMY.Image)
+            unfiltered = compute.integrate_field(w.Fig.CoMX.Image, w.Fig.CoMY.Image, "plane")
             np.testing.assert_allclose(w.Fig.iCoM.Image, unfiltered)       # all-pass: unchanged
             sw.BandpassFilterHigh.setValue(1)
             qapp.processEvents()
             assert tuple(sw.BandpassFilter.value()) == (0, 1), "slider not following the spin box"
-            np.testing.assert_allclose(w.Fig.iCoM.Image, compute.fourier_bandpass(unfiltered, 0, 1))
+            np.testing.assert_allclose(w.Fig.iCoM.Image, compute.fourier_bandpass(unfiltered, 0, 1, boundary="mirror"))
             np.testing.assert_allclose(w.Fig.dCoM.Image, compute.fourier_bandpass(
                 compute.fourier_divergence(w.Fig.CoMX.Image, w.Fig.CoMY.Image), 0, 1))
             sw.BandpassFilter.setValue((1, 2))

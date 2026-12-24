@@ -3,6 +3,7 @@ import os
 import sys
 import traceback
 import numpy as np
+from scipy import ndimage
 from PyQt5 import QtWidgets as qtw
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
@@ -52,7 +53,9 @@ def transBeamCallbacks(self, sender=None):
                 checkDataNaN(self)  # checks for nans and asks if user wants to swap byteorder
                 cal = fileCalibration(self)
                 if cal is None or not _completeCalibration(cal):
-                    autoAlign(self)
+                    # (a session about to be applied after the import sets the beam itself)
+                    if not autoAlign(self) and not getattr(self, "_afterImport", None):
+                        _beamNotFound(self, asked=False)
                 if cal is not None:
                     applyCalibration(self, cal)
 
@@ -65,7 +68,8 @@ def transBeamCallbacks(self, sender=None):
             self.Fig.Real.Image = totalIntensity(self)       # computed once per dataset
 
         case self.TBAutoAlign:  # Auto-align
-            autoAlign(self)
+            if not autoAlign(self):
+                _beamNotFound(self)
 
         case self.TBCrossAlign:  # Align transmitted beam via two crossed lines
             crossAlign(self, self.TBCrossAlign.isChecked())
@@ -126,7 +130,6 @@ def moveTransBeam(self, sender=_FROM_SIGNAL):
         # Update UI limits
         self.TBR.setRange(0, self.P.RMax)
         self.TBR_NF.setRange(0, self.P.RMax)
-        self.AnnRi.setRange(0, int(np.ceil(self.P.RMax / float(self.D.annWidth))))   # in rings
         self.VrApR.setRange(0, self.P.RMax)
 
         # Update UI values
@@ -215,6 +218,10 @@ def connectDfScale(self) -> None:
         for text, unit in DF_SCALE_UNITS:
             sw.DfScaleUnits.addItem(text, unit)
     sw.DfScale.setMaximum(1e6)
+    # a typed value counts once confirmed (Enter, focus out): each change integrates the dataset again
+    for spin in (sw.DfScale, self.mradPx, self.Alpha):
+        if hasattr(spin, "setKeyboardTracking"):
+            spin.setKeyboardTracking(False)
     sw.DfScale.valueChanged.connect(lambda *_: dfScaleEdited(self))
     sw.DfScaleUnits.currentIndexChanged.connect(lambda *_: dfScaleUnitChanged(self))
     sw.DCUnit.currentIndexChanged.connect(lambda *_: dcUnitChanged(self))
@@ -270,49 +277,214 @@ def applyCalibration(self, cal):
     moveTransBeam(self, sender=None)
 
 
-def _beamCandidates(self, broad=False):
-    """Circles found on the pattern used for alignment: ``(centers (n, 2), radii (n,))``, best first.
-
-    *broad* searches every radius up to a quarter of the pattern even after the first alignment
-    (for picking another disk than the one auto-alignment chose)."""
-    from .imfindcircles import imfindcircles
-
+def _alignmentPattern(self):
+    """The pattern the beam is found on: the PACBED of the whole scan, or that of the real-space ROI."""
     nPx = diffraction_shape(self.D)   # (height, width) tuple
-    rmax_abs = max(1, self.P.RMax)
-
-    # ── Choose the input pattern ──────────────────────────────────────────
     roi_shape = self.RealROIShape.currentData()   # 'full', 'point', …
     if roi_shape == 'full' or self.Fig.Diffraction.Image is None:
         # Full PACBED: sum every probe position
         from .dataset_cache import fullPacbed  # noqa: E402
-        pacbed = fullPacbed(self)       # once per dataset, without nansum's full-size copy
-    else:
-        # ROI-weighted average: already computed and stored in Fig.Diffraction.Image
-        pacbed = np.asarray(self.Fig.Diffraction.Image, dtype=np.float64).reshape(nPx)
+        return fullPacbed(self)         # once per dataset, without nansum's full-size copy
+    # ROI-weighted average: already computed and stored in Fig.Diffraction.Image
+    return np.asarray(self.Fig.Diffraction.Image, dtype=np.float64).reshape(nPx)
 
-    # ── Radius search range ───────────────────────────────────────────────
-    tbr = self.TBR.value()
-    if self.P.TransBeamInit and tbr > 1 and not broad:
-        # Use ±50 % of the current beam-disc radius, clamped to sensible values
-        rmin = max(1, int(np.floor(0.5 * tbr)))
-        rmax = min(rmax_abs, int(np.ceil(1.5 * tbr)))
-    else:
-        # First-time call (or picking): up to a quarter of the pattern
-        rmin = 1
-        rmax = max(2, int(np.ceil(min(nPx) / 4)))
-    if rmax <= rmin:
-        rmax = rmin + 1
 
-    # ── Run circle finder ─────────────────────────────────────────────────
-    sensitivity = 0.9 if broad else 0.85            # more candidates when the user picks one
+def _circles(pattern, rmin, rmax, sensitivity=0.85) -> list[tuple[float, float, float]]:
+    """Bright circles with radii in [*rmin*, *rmax*]: ``[(x, y, r), ...]``, best first."""
+    from .imfindcircles import imfindcircles
+    rmin = max(1, int(np.floor(rmin)))
+    rmax = max(rmin + 1, int(np.ceil(rmax)))
     for method in ('PhaseCode', 'TwoStage'):          # PhaseCode can fail on a narrow range
         try:
-            centers, radii, _ = imfindcircles(pacbed, [rmin, rmax], ObjectPolarity='bright',
+            centers, radii, _ = imfindcircles(pattern, [rmin, rmax], ObjectPolarity='bright',
                                               Method=method, Sensitivity=sensitivity)
-            return np.asarray(centers, float).reshape(-1, 2), np.asarray(radii, float).ravel()
+            return [(float(c[0]), float(c[1]), float(r)) for c, r in zip(centers, radii)]
         except Exception:
             continue
-    return np.zeros((0, 2)), np.zeros(0)
+    return []
+
+
+def _withoutHotPixels(pattern):
+    """*pattern* with single bright pixels (nothing similar beside them) replaced by the local median."""
+    median = ndimage.median_filter(pattern, 3, mode="mirror")
+    height = pattern - median
+    second = ndimage.rank_filter(pattern, -2, 3, mode="mirror") - median      # the next brightest of the 3 x 3
+    return np.where((height > 0.5 * np.ptp(median)) & (second < 0.5 * height), median, pattern)
+
+
+def _edgeContrast(pattern, disc, width=0.12) -> tuple[float, float]:
+    """How much brighter *pattern* is just inside the circle *disc* (x, y, r) than just outside: ``(mean difference,
+    fraction of the circle where it is brighter)``, on the part of the circle inside the pattern.
+    The two sides are compared *width* of the radius (at least a pixel) from the edge."""
+    x, y, r = disc
+    n = max(16, int(np.ceil(2 * np.pi * r)))
+    angle = np.arange(n) * 2 * np.pi / n
+    step = max(1.0, width * r)
+    xo, yo = x + (r + step) * np.cos(angle), y + (r + step) * np.sin(angle)
+    seen = (xo >= 0) & (xo <= pattern.shape[1] - 1) & (yo >= 0) & (yo <= pattern.shape[0] - 1)
+    if seen.mean() < 0.25:
+        return 0.0, 0.0
+    ri = max(r - step, 0.0)
+    inside = ndimage.map_coordinates(pattern, [y + ri * np.sin(angle), x + ri * np.cos(angle)], order=1,
+                                     mode="nearest")[seen]
+    outside = ndimage.map_coordinates(pattern, [yo, xo], order=1, mode="nearest")[seen]
+    return float((inside - outside).mean()), float((inside > outside).mean())
+
+
+def _significance(pattern, disc) -> float:
+    """How many standard errors *disc* (x, y, r) is brighter than the ring of equal area around it."""
+    x, y, r = disc
+    yy, xx = np.ogrid[:pattern.shape[0], :pattern.shape[1]]
+    d = np.hypot(xx - x, yy - y)
+    inside, ring = pattern[d <= r], pattern[(d > r + 0.5) & (d <= np.sqrt(2) * r + 1)]
+    if not inside.size or not ring.size:
+        return 0.0
+    # (a few pixels say little about the noise: at least that of the surroundings)
+    noise = pattern[(d > r + 0.5) & (d <= np.sqrt(2) * r + 6)].var()
+    error = np.sqrt(max(inside.var(), noise) / inside.size + max(ring.var(), noise) / ring.size)
+    return float((inside.mean() - ring.mean()) / max(error, np.finfo(float).tiny))
+
+
+def _thresholdDiscs(pattern, low) -> list[tuple[float, float, float]]:
+    """``(x, y, r)`` of the bright region around the maximum of *pattern*, above 30, 50 and 70 % of it:
+    centroid and radius of equal area (cf. py4DSTEM's ``get_probe_size``)."""
+    peak = np.unravel_index(int(np.argmax(pattern)), pattern.shape)
+    discs = []
+    for t in (0.3, 0.5, 0.7):
+        above = pattern > low + t * (pattern[peak] - low)
+        labels = np.zeros(pattern.shape, np.int32)
+        ndimage.label(above, output=labels)
+        yy, xx = np.nonzero(labels == labels[peak])
+        discs.append((float(xx.mean()), float(yy.mean()), float(np.sqrt(xx.size / np.pi))))
+    return discs
+
+
+def _findDisc(image, clean, ranges):
+    """The disc of *image* (*clean*, or smoothed) whose edge is steepest and which stands out from the
+    noise of *clean*, or None (see :func:`findBeam`)."""
+    smooth = ndimage.gaussian_filter(image, max(1.0, min(image.shape) / 64))
+    low = float(np.percentile(smooth, 10))
+    span = float(smooth.max()) - low
+    if not span > 0:
+        return None
+    discs = [disc for lo, hi in ranges for disc in _circles(image, lo, hi)[:3]]
+    discs += _thresholdDiscs(ndimage.gaussian_filter(image, 1.0), low)
+    found = []
+    for disc in discs:
+        fall, covered = _edgeContrast(image, disc)
+        if covered >= 0.85 and fall >= 0.15 * span and _significance(clean, disc) >= (6 if disc[2] > 1.5 else 20):
+            found.append((fall, disc))
+    if not found:
+        return None
+    steepest = max(fall for fall, _ in found)
+    best = next(disc for fall, disc in found if fall >= 0.9 * steepest)
+    x, y, r = best
+    if r < 8:
+        return best
+    # once more in a narrow range about it, where the circle finder is most accurate: on the image, and on
+    # a slightly smoothed one if that circle follows the edge better (noisy data)
+    refined = []
+    for sigma in (0.0, r / 25):
+        im = ndimage.gaussian_filter(image, sigma) if sigma else image
+        refined += [disc for disc in _circles(im, 0.7 * r, 1.3 * r)[:1]
+                    if np.hypot(disc[0] - x, disc[1] - y) < 0.5 * r]
+    refined.append(best)
+    falls = [_edgeContrast(image, disc, width=0.04)[0] for disc in refined]
+    return next(disc for disc, fall in zip(refined, falls) if fall >= 0.97 * max(falls))
+
+
+def findBeam(pattern, radius=None):
+    """The transmitted beam on *pattern*: ``(x, y, r)`` in pixels, or None if no disc stands out.
+
+    Circles are searched up to half the pattern, those within ±50 % of *radius* (the user's) first,
+    and the bright region's area and centroid give more candidates.  A candidate counts when the
+    pattern falls off across its edge most of the way round; of those the first whose fall is close to
+    the steepest is taken, so neither a circle inside a larger disc nor a fainter neighbour is.
+    A pattern too noisy for that (single frames with few counts) is smoothed and searched again.
+    """
+    pattern = np.nan_to_num(np.asarray(pattern, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+    f = int(np.ceil(np.sqrt(pattern.size) / SEARCH_PIXELS))
+    if f <= 1 or min(pattern.shape) < 16 * f:
+        return _searchBeam(pattern, radius)
+    clean = _withoutHotPixels(pattern)
+    coarse = _searchBeam(_binned(clean, f), None if radius is None else max(1.0, radius / f))
+    if coarse is None or coarse[2] < 1.5:               # perhaps a beam not much larger than a binned pixel
+        if coarse is None:
+            y, x = np.unravel_index(int(np.argmax(ndimage.gaussian_filter(clean, 1.0))), clean.shape)
+        else:
+            x, y = ((c + 0.5) * f - 0.5 for c in coarse[:2])
+        x0, y0 = max(0, int(x) - 32), max(0, int(y) - 32)
+        small = _searchBeam(clean[y0:int(y) + 33, x0:int(x) + 33])
+        if small is not None:
+            return small[0] + x0, small[1] + y0, small[2]
+        if coarse is None:
+            return _findDisc(clean, clean, []) or _findDisc(pattern, pattern, [])
+    x, y, r = coarse
+    return _refined(clean, ((x + 0.5) * f - 0.5, (y + 0.5) * f - 0.5, r * f), f)
+
+
+#: Patterns with more pixels than this squared are binned for the search (it takes many times longer on
+#: larger ones, most of all when there is no disc), and the disc found is fitted on the full pattern.
+SEARCH_PIXELS = 256
+
+
+def _binned(pattern, f: int):
+    """The mean of each *f* x *f* block (incomplete ones at the right and bottom are left out)."""
+    ny, nx = (s // f for s in pattern.shape)
+    return pattern[:ny * f, :nx * f].reshape(ny, f, nx, f).mean(axis=(1, 3))
+
+
+def _refined(pattern, disc, f: int):
+    """*disc* (x, y, r), found with pixels *f* times as large, fitted on *pattern* around it."""
+    x, y, r = disc
+    g = max(1, int(r // 64))                            # (a large disc needs no single pixels)
+    if g >= f:
+        return disc
+    half = 1.6 * r + 4 * f
+    x0, y0 = max(0, int(x - half)), max(0, int(y - half))
+    part = _binned(pattern[y0:int(y + half) + 1, x0:int(x + half) + 1], g)
+    own = ((x - x0 + 0.5) / g - 0.5, (y - y0 + 0.5) / g - 0.5, r / g)
+    slack = 0.25 * own[2] + f / g
+    found = []
+    for sigma in (0.0, max(0.7, own[2] / 25)):
+        im = ndimage.gaussian_filter(part, sigma) if sigma else part
+        found += _circles(im, own[2] - slack, own[2] + slack)[:1]
+    found += _thresholdDiscs(ndimage.gaussian_filter(part, 0.7), float(np.percentile(part, 10)))
+    found = [d for d in found if np.hypot(d[0] - own[0], d[1] - own[1]) < slack and abs(d[2] - own[2]) < slack]
+    found.append(own)
+    falls = [_edgeContrast(part, d, width=0.04)[0] for d in found]
+    bx, by, br = next(d for d, fall in zip(found, falls) if fall >= 0.97 * max(falls))
+    return (bx + 0.5) * g - 0.5 + x0, (by + 0.5) * g - 0.5 + y0, br * g
+
+
+def _searchBeam(pattern, radius=None):
+    """:func:`findBeam` on the pattern as it is."""
+    n = min(pattern.shape)
+    ranges = [(1, n / 4), (1, n / 12), (n / 5, n / 2)]
+    if radius is not None:
+        ranges.insert(0, (0.5 * radius, 1.5 * radius))
+    clean = _withoutHotPixels(pattern)
+    best, significance = None, 0.0
+    for sigma in (0.0, max(1.0, n / 64), max(1.0, n / 32)):
+        disc = _findDisc(ndimage.gaussian_filter(clean, sigma) if sigma else clean, clean, ranges)
+        if disc is not None and _significance(clean, disc) > 4 * significance:
+            best, significance = disc, _significance(clean, disc)
+        if significance > 15:                           # not a speck of the noise
+            break
+    if best is None and not np.array_equal(clean, pattern):
+        best = _findDisc(pattern, pattern, ranges)      # a beam of a single pixel
+    return best
+
+
+def _beamCandidates(self):
+    """The discs a user can pick by double-clicking: ``(centers (n, 2), radii (n,))``; more of them than
+    :func:`findBeam` considers, but large ones only where the pattern falls off at their edge."""
+    pattern = _alignmentPattern(self)
+    n = min(pattern.shape)
+    discs = _circles(pattern, 1, n / 4, 0.9) + [disc for disc in _circles(pattern, n / 5, n / 2, 0.9)
+                                                if _edgeContrast(pattern, disc)[1] >= 0.85]
+    found = np.array(discs, float).reshape(-1, 3)
+    return found[:, :2], found[:, 2]
 
 
 def _setBeam(self, cx, cy, r=None):
@@ -334,25 +506,27 @@ def _setBeam(self, cx, cy, r=None):
 @debug_timed
 def autoAlign(self, near=None):
     """
-    Auto-detect the transmitted beam centre (and radius) using the
-    Circular Hough Transform (imfindcircles.py).
+    Auto-detect the transmitted beam centre and radius (:func:`findBeam`).
 
     Input pattern: the sum of all probe positions (full real-space ROI), otherwise the pattern of
     the real-space ROI (``self.Fig.Diffraction.Image``), so e.g. a point ROI aligns on that frame.
 
-    Without *near* the strongest circle is taken.  With *near* = (x, y) (the user double-clicked
-    the diffraction pattern in Alignment mode, because auto-alignment chose the wrong disk) the
-    circle nearest that point is taken; if none is found near it, the beam centre goes to the
-    point and keeps its radius.  Returns True if a detected circle was used.
+    Without *near* the transmitted beam is found, first near the radius set now (once the beam has
+    been aligned); if no disc stands out, the beam is left as it is.  With *near* = (x, y) (the user
+    double-clicked the diffraction pattern in Alignment mode, because auto-alignment chose the wrong
+    disk) the circle nearest that point is taken; if none is found near it, the beam centre goes to
+    the point and keeps its radius.  Returns True if a detected circle was used.
     """
-    centers, radii = _beamCandidates(self, broad=near is not None)
     if near is None:
-        if len(centers) == 0:
-            return False    # no circle found — leave B0 unchanged
-        _setBeam(self, centers[0, 0], centers[0, 1], radii[0])   # sorted by descending metric
+        tbr = self.TBR.value()
+        beam = findBeam(_alignmentPattern(self), tbr if self.P.TransBeamInit and tbr > 1 else None)
+        if beam is None:
+            return False    # no disc found: leave B0 unchanged
+        _setBeam(self, *beam)
         return True
 
     near = np.asarray(near, float)
+    centers, radii = _beamCandidates(self)
     if len(centers):
         d = np.hypot(*(centers - near).T)
         k = int(np.argmin(d))
@@ -361,6 +535,18 @@ def autoAlign(self, near=None):
             return True
     _setBeam(self, near[0], near[1])                   # nothing detected there: centre on the click
     return False
+
+
+def _beamNotFound(self, asked: bool = True) -> None:
+    """A message; in the status bar only, when nobody *asked* for auto-alignment (after an import)."""
+    from . import utils
+    text = ("The transmitted beam was not found: no disc stands out on the diffraction pattern.\n"
+            "The beam centre and radius are unchanged: set them by hand (drag the circle, or "
+            "type them), or double-click the disc.")
+    if asked:
+        utils.notifDLG(self, self, "warn", text, "Auto-align")
+    else:
+        utils.statusBarOf(self).showMessage(text.split("\n")[0] + " Set the beam by hand.", 20000)
 
 
 def connectBeamPick(self) -> None:

@@ -14,12 +14,13 @@ from __future__ import annotations
 import json
 import os
 
+import numpy as np
 from PyQt5 import QtWidgets as qtw
 
-from .signals import signals_blocked
+from .signals import all_signals_blocked, signals_blocked
 
 __all__ = ["MAX_RECENT", "recentFiles", "noteImported", "clearRecent", "rememberedImport",
-           "applyImportSettings", "openRecent", "connectRecentMenu"]
+           "applyImportSettings", "sameDataset", "importDifferences", "openRecent", "connectRecentMenu"]
 
 MAX_RECENT = 10
 _KEY = "recent/files"
@@ -93,13 +94,124 @@ def _setData(combo, value) -> None:
         combo.setCurrentIndex(i)
 
 
-def applyImportSettings(self, imp: dict) -> None:
-    """Fill the Import window with remembered settings *imp* (the ``import`` part of a state)."""
+def sameDataset(recorded: dict, path: str) -> bool:
+    """Whether *path* is the dataset *recorded* in a session, unchanged (possibly in another folder)."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return False
+    name = str(recorded.get("path") or "").replace("\\", "/").rsplit("/", 1)[-1]
+    if name.casefold() != os.path.basename(path).casefold() or recorded.get("size_bytes") != st.st_size:
+        return False
+    # (MATLAB records whole seconds)
+    return recorded.get("mtime") is None or abs(float(recorded["mtime"]) - st.st_mtime) < 1.0
+
+
+#: The file types whose own header says how they are stored
+_SELF_DESCRIBING = ("dm", "hdf5", "mrc", "medipix", "empad")
+
+
+def _findSubImage(self, name) -> int:
+    """The index in the Import window's list of the image/dataset *name* of another file, or -1.  A DM
+    file's images are listed as ``name 256x256x64x64``: with other sizes, the largest one of that name and
+    of as many dimensions."""
+    box = self.ImportWindow.ImpSubImg
+    name = str(name or "")
+    i = box.findText(name) if name else -1
+    if i >= 0 or not name or self.T.fileKind != "dm":
+        return i
+
+    def parts(text):
+        title, _, dims = text.rpartition(" ")
+        return title, [int(n) for n in dims.split("x") if n.isdigit()]
+    title, dims = parts(name)
+    same = [(int(np.prod(d)), -k, k) for k in range(box.count()) for t, d in [parts(box.itemText(k))]
+            if t == title and len(d) == len(dims)]
+    return max(same)[-1] if same else -1
+
+
+def _readHeader(self, imp: dict) -> bool:
+    """Set the Import window from the header of the file in it, read in the axis order and with the
+    sub-image of *imp*; False for a file without a header.
+
+    The voltage and scan step of *imp* fill in for those the header does not have.  Where the file
+    gives only its number of frames, the scan size of *imp* is used if it has as many."""
+    from .import_io import importFileType
+    from .io.axis_order import DISK_AXES, canonical_dims, disk_shape
+    from .scan_step import setImportStep
+    iw = self.ImportWindow
+    if self.T.fileKind not in _SELF_DESCRIBING:
+        return False
+    i = _findSubImage(self, imp.get("sub_image"))
+    with all_signals_blocked(self):
+        _setData(iw.ImpAxisOrder, imp.get("axis_order"))
+        if i >= 0:
+            iw.ImpSubImg.setCurrentIndex(i)
+        if imp.get("kV"):
+            iw.ImpAccVolt.setValue(float(imp["kV"]))
+        setImportStep(self, float(imp.get("scan_step") or 1.0), imp.get("scan_units") or "pixels")
+    importFileType(self, iw.ImpSubImg if i >= 0 else None, new_file=True)
+    boxes = (iw.DNFrY, iw.DNFrX, iw.DNPxY, iw.DNPxX)            # as the usual axis order has them on disk
+    disk = tuple(box.value() for box in boxes)
+    if self.T.fileKind in ("mrc", "medipix") and disk[2] * disk[3] <= 1:
+        return False                                            # not such a file after all: no header
+
+    order = iw.ImpAxisOrder.currentData() or "kr"
+    if self.T.fileKind == "hdf5" and not self.importScanGuessed:
+        return True                                             # sizes already in this order
+    if self.T.fileKind == "hdf5":
+        order = "kr"                                            # a stack of frames has no other
+    if self.importScanGuessed and order in DISK_AXES and imp.get("detector") and imp.get("scan"):
+        want = disk_shape(order, tuple(imp["scan"]), tuple(imp["detector"]))
+        if want[0] * want[1] == disk[0] * disk[1]:
+            disk = want[:2] + disk[2:]
+    for box, n in zip(boxes, canonical_dims(disk, order)):
+        box.setValue(int(n))
+    if order.startswith("rk") and imp.get("scan_units"):        # the header's dimensions 3 and 4 are not the scan
+        setImportStep(self, float(imp.get("scan_step") or 1.0), imp["scan_units"])
+    return True
+
+
+def importDifferences(self, imp: dict) -> str:
+    """How the file in the Import window differs from *imp* (voltage, scan step, sizes), or ''."""
+    from .scan_step import importStep
+    iw = self.ImportWindow
+    step, units = importStep(self)
+    found = []
+
+    def compare(what, here, there):
+        if there is not None and here != there:
+            found.append(f"{what} {here} (session: {there})")
+
+    if imp.get("sub_image") and iw.ImpSubImg.count() and self.T.fileKind in ("dm", "hdf5") \
+            and iw.ImpSubImg.currentIndex() != _findSubImage(self, imp["sub_image"]):
+        found.append(f"no image '{imp['sub_image']}' as in the session: '{iw.ImpSubImg.currentText()}' was used")
+    if imp.get("kV"):
+        compare("accelerating voltage", f"{iw.ImpAccVolt.value():g} kV", f"{float(imp['kV']):g} kV")
+    if imp.get("scan_units"):
+        compare("scan step", f"{step:.4g} {units}", f"{float(imp.get('scan_step') or 1):.4g} {imp['scan_units']}")
+    for what, key, x, y in (("detector", "detector", iw.DNPxX, iw.DNPxY), ("scan", "scan", iw.DNFrX, iw.DNFrY)):
+        if imp.get(key):
+            compare(what, f"{x.value()} x {y.value()}", "{} x {}".format(*(int(n) for n in imp[key])))
+    return "this file has " + ", ".join(found) if found else ""
+
+
+def applyImportSettings(self, imp: dict, own: bool = True) -> bool:
+    """Fill the Import window with remembered settings *imp* (the ``import`` part of a state).
+
+    *own*: *imp* was recorded for this very file, and everything is restored.  Otherwise (a session
+    used on another file) a file with a header keeps what the header says (offset, data type, byte
+    order, frame header, sizes, voltage and scan step), and only the user's choices are taken: axis
+    order, sub-image, partial import, memory type.  Returns whether the file's header was used."""
     from .import_io import importBoxInput
     from .scan_step import setImportStep
     iw = self.ImportWindow
     if not imp:
-        return
+        return False
+    if not own and _readHeader(self, imp):
+        _setPart(self, imp)
+        importBoxInput(self, None)
+        return True
     _setData(iw.ImpAxisOrder, imp.get("axis_order"))
     if imp.get("sub_image"):
         i = iw.ImpSubImg.findText(str(imp["sub_image"]))
@@ -114,14 +226,22 @@ def applyImportSettings(self, imp: dict) -> None:
     for name, val in (("DNPxX", det[0]), ("DNPxY", det[1]), ("DNFrX", scan[0]), ("DNFrY", scan[1])):
         if val:
             getattr(iw, name).setValue(int(val))
-    if imp.get("memory"):
-        i = iw.ImpMemType.findText(str(imp["memory"]))
-        if i >= 0:
-            iw.ImpMemType.setCurrentIndex(i)
     if imp.get("kV"):
         iw.ImpAccVolt.setValue(float(imp["kV"]))
     if imp.get("scan_units"):
         setImportStep(self, float(imp.get("scan_step") or 1.0), imp["scan_units"])
+    _setPart(self, imp)
+    importBoxInput(self, None)
+    return False
+
+
+def _setPart(self, imp: dict) -> None:
+    """The memory type and the partial import of *imp*."""
+    iw = self.ImportWindow
+    if imp.get("memory"):
+        i = iw.ImpMemType.findText(str(imp["memory"]))
+        if i >= 0:
+            iw.ImpMemType.setCurrentIndex(i)
     for box, part, names, step_key in ((iw.ImpPxPart, imp.get("detector_part"), ("IPxX1", "IPxY1", "INPxX", "INPxY"), "binning"),
                                        (iw.ImpFrPart, imp.get("scan_part"), ("IFrX1", "IFrY1", "INFrX", "INFrY"), "sampling")):
         box.setChecked(bool(part))
@@ -129,7 +249,6 @@ def applyImportSettings(self, imp: dict) -> None:
             for name, val in zip(names, list(part["start"]) + list(part["size"])):
                 getattr(iw, name).setValue(int(val))
             (iw.IPxD if step_key == "binning" else iw.IFrD).setValue(int(part.get(step_key) or 1))
-    importBoxInput(self, None)
 
 
 def openRecent(self, path: str) -> bool:

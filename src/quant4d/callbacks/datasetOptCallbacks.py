@@ -85,6 +85,8 @@ def swapDiffractionXY(self, ask: bool = True) -> bool:
     fresh = st.capture(self, ["calibration", "annular"])     # what a fresh import found
     swapped = st.transpose_diffraction(before)
     st.apply(self, swapped, ["calibration"], check_shape=False)
+    from .utils import statusBarOf  # noqa: E402
+    statusBarOf(self).clearMessage()        # whether a beam was found after the swap no longer matters
     if ask:
         sel = notifDLG(self, self, "quest",
                        "The diffraction axes were swapped, and the transmitted beam alignment and the "
@@ -122,6 +124,7 @@ def checkDataNaN(self) -> None:
         self.computeThread.waitIdle()   # nothing may read the data while they change
         compute.zero_nonfinite(self.Data)   # a block at a time: no dataset-sized mask
         compute.release_device_data()   # the GPU copy is now stale
+        self.UpdateImages.trigger()     # and so is every image
 
 
 def _showPatternOnly(self) -> None:

@@ -27,6 +27,8 @@ Starting Quant4D
        startup, then a timing line for each operation (import, detector updates,
        exports, …) and the full traceback of any error, on the terminal (stderr).
        Also ``python -m quant4d --debug``.  Attach this output to a bug report.
+       (Without it, an unexpected error is still printed there and shown in a
+       message; the analysis is autosaved and Quant4D keeps running.)
    * - ``quant4d batch SESSION FILE… --out DIR``
      - Batch mode: runs the analysis saved in a session file over many datasets,
        without opening any window (:ref:`batch`).
@@ -54,7 +56,8 @@ Batch mode
      - The datasets.  Glob patterns (``"scans/*.raw"``) are expanded; quote them so
        the shell leaves them alone.
    * - ``--out DIR``, ``-o DIR``
-     - The output folder (required).
+     - The output folder (required).  Relative paths, here and for the session and
+       the datasets, start from the current folder.
    * - ``--images IDS``
      - The images to save, comma separated (e.g. ``Real,iCoM``); default: every image
        the analysis computes.

@@ -49,10 +49,12 @@ def segment_weights(detector_mask: np.ndarray, center, r_inner: float, r_outer: 
     Parameters
     ----------
     detector_mask : np.ndarray of bool, shape (NPxY, NPxX)
-        Pixels that may belong to the detector (the annular ring selection);
-        intersected with the radial limits above.
+        The detector's pixels (:func:`annular_mask`, whose ring edges are the
+        two radii).  Exactly these are integrated, as for the centre of mass:
+        testing the radii again could drop a pixel lying on an edge to rounding.
     center : (x, y)
     r_inner, r_outer : float
+        The annulus the segments divide: their limits and centroids.
     n_segments, n_rungs : int
     rotation_deg : float
 
@@ -67,14 +69,15 @@ def segment_weights(detector_mask: np.ndarray, center, r_inner: float, r_outer: 
     x, y = xx.ravel(), yy.ravel()
     radius = np.hypot(x, y)
     angle = np.degrees(np.arctan2(y, x)) % 360.0
-    on_detector = detector_mask.ravel() & (radius >= r_inner) & (radius < r_outer)
+    on_detector = detector_mask.ravel()
 
     width = 360.0 / n_segments
     edges = np.linspace(r_inner, r_outer, n_rungs + 1)
+    rung = np.searchsorted(edges[1:-1], radius, side="right")      # inner edge included, outer not
     wx = np.zeros(x.size, dtype=np.float32)
     wy = np.zeros(x.size, dtype=np.float32)
     for r in range(n_rungs):
-        in_rung = on_detector & (radius >= edges[r]) & (radius < edges[r + 1])
+        in_rung = on_detector & (rung == r)
         r_c = sector_centroid_radius(edges[r], edges[r + 1], n_segments)
         for i in range(n_segments):
             lo = (rotation_deg + i * width) % 360.0

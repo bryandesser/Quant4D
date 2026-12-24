@@ -8,7 +8,8 @@ The dataset itself is not in the file.
 Opening a session:
 
 * the session's dataset is already loaded: the state is applied at once;
-* otherwise the dataset is imported with the session's import settings, and the state is applied
+* otherwise the dataset is imported with the session's import settings (another file than the
+  session's keeps the layout, voltage and scan step in its own header), and the state is applied
   once the import has finished (``self._afterImport``).  If the file has moved, Quant4D looks beside
   the session file, then asks where it is.
 
@@ -25,6 +26,7 @@ import os
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtWidgets as qtw
 
+from .recent_files import sameDataset
 from .signals import slot
 from .state import StateError, apply, capture, dumps, loads
 
@@ -58,11 +60,13 @@ def writeSession(path: str, state: dict) -> str:
 
 def readSession(path: str) -> dict:
     """The state in session file *path*; raises :class:`StateError` for a file that is not one."""
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
     try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        if not text.lstrip().startswith("{"):
+            raise ValueError("it does not hold a JSON object")
         return loads(text)
-    except ValueError as exc:            # JSONDecodeError and StateError are both ValueErrors
+    except ValueError as exc:            # UnicodeDecodeError, JSONDecodeError and StateError are all ValueErrors
         if isinstance(exc, StateError):
             raise
         raise StateError(f"Not a Quant4D session: {exc}") from exc
@@ -163,7 +167,8 @@ def openSession(self, path: str | None = None, *, dataset: str | None = None, as
 
     from .state import capture_dataset
     loaded = capture_dataset(self) if self.D is not None and self.Data is not None else None
-    if loaded and _sameFile(loaded.get("path"), target) and _sameImport(loaded, ds):
+    if (loaded and _sameFile(loaded.get("path"), target) and _sameImport(loaded, ds)
+            and (dataset is None or sameDataset(ds, dataset))):
         return _applyNow(self, state, path)
 
     target = dataset if dataset and os.path.isfile(dataset) else _findDataset(self, path, target, ask)
@@ -184,6 +189,17 @@ def _applyNow(self, state: dict, path: str) -> bool:
     return True
 
 
+def importedCalibration(self, state: dict) -> dict:
+    """*state* with the voltage and scan step of the dataset just imported (from its own header)."""
+    cal = dict(state.get("calibration") or {})
+    if not cal:
+        return state
+    cal["kV"] = float(self.D.kV)
+    if self.D.ScanUnits != "pixels":
+        cal["scan_step"], cal["scan_units"] = float(self.D.ScanStep), self.D.ScanUnits
+    return {**state, "calibration": cal}
+
+
 def _importFor(self, state: dict, dataset: str, path: str) -> bool:
     """Import *dataset* with the session's import settings, then apply the session."""
     from .import_io import importSelectFile
@@ -192,10 +208,11 @@ def _importFor(self, state: dict, dataset: str, path: str) -> bool:
     if not iw.isVisible():
         self.ShowImportWdw.trigger()
     importSelectFile(self, path=dataset)
-    applyImportSettings(self, (state.get("dataset") or {}).get("import_") or {})
+    ds = state.get("dataset") or {}
+    from_header = applyImportSettings(self, ds.get("import_") or {}, own=sameDataset(ds, dataset))
 
     def finish():
-        _applyNow(self, state, path)
+        _applyNow(self, importedCalibration(self, state) if from_header else state, path)
 
     self._afterImport = list(getattr(self, "_afterImport", [])) + [finish]
     iw.ImportDataButton.click()

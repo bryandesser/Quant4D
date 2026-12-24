@@ -74,7 +74,7 @@ def gatherImportOptions(self, preview):
 
     d = D()  # initialize
 
-    d.filePath = self.ImportWindow.ImpFilePath.text()
+    d.filePath = os.path.abspath(self.ImportWindow.ImpFilePath.text())
     [d.fileDir, d.fileName] = os.path.split(d.filePath)
     d.fileDir = d.fileDir + os.sep
     d.subImg = self.ImportWindow.ImpSubImg.currentText()
@@ -186,7 +186,7 @@ def importSelectFile(self, path=None, source=None):
     if path is not None or source is self.ImportWindow.ImpFileSelect:
         new_file = True
         if path is not None:
-            fileName = str(path)
+            fileName = os.path.abspath(path)
         else:
             fileName = _chooseFile(self)
             if fileName is None:  # user selected cancel
@@ -198,9 +198,6 @@ def importSelectFile(self, path=None, source=None):
         # enable rest of wigets in window
         for widget in self.ImportWindow.children():
             widget.setEnabled(True)
-
-        # switch to directory containing dataset for future saving
-        os.chdir(qtc.QDir.currentPath())
 
         # ensure ImportWindow remains on top
         self.ImportWindow.activateWindow()
@@ -223,11 +220,10 @@ def importSelectFile(self, path=None, source=None):
 
     # get file directory, name, extension, and size. display in filesize field
     if os.path.isfile(self.ImportWindow.ImpFilePath.text()):
-        self.fileDir = os.path.dirname(self.ImportWindow.ImpFilePath.text())
+        self.fileDir = os.path.dirname(os.path.abspath(self.ImportWindow.ImpFilePath.text()))
         self.fileName = os.path.basename(self.ImportWindow.ImpFilePath.text())
         _, self.fileExt = os.path.splitext(self.ImportWindow.ImpFilePath.text())
-        os.chdir(self.fileDir)
-        self.T.FileSize = os.path.getsize(self.fileName)
+        self.T.FileSize = os.path.getsize(self.ImportWindow.ImpFilePath.text())
         if new_file:              # a new file starts uncalibrated; a calibrated file fills the step in
             from .scan_step import setImportStep  # noqa: E402
             setImportStep(self)
@@ -319,7 +315,8 @@ def _chooseFile(self):
     fDialog = qtw.QFileDialog(self)
     fDialog.setWindowTitle("Select 4DSTEM Dataset")
     fDialog.setNameFilter("(*.raw *.mib *.mrc *.dm3 *.dm4 *.npy *.h5 *.hdf5 *.emd);;(*.*)")
-    fDialog.setDirectory(qtc.QDir.currentPath())
+    # the folder of the file picked last
+    fDialog.setDirectory(getattr(self, "fileDir", None) or qtc.QDir.currentPath())
     if fDialog.exec_() == qtw.QDialog.Accepted:
         fileName, = fDialog.selectedFiles()
         return fileName
@@ -383,11 +380,30 @@ def _h5dataset(h5file, key: str) -> "h5py.Dataset":
     return obj
 
 
+def _h5problem(dataset: "h5py.Dataset") -> str:
+    """Why *dataset* cannot be imported, or ''."""
+    if dataset.shape is None or not 2 <= dataset.ndim <= 4:
+        size = "empty" if dataset.shape is None else f"{dataset.ndim}-dimensional"
+        return f"The dataset {dataset.name} is {size}: Quant4D reads datasets of 2, 3 or 4 dimensions."
+    if not dataset.size:
+        return f"The dataset {dataset.name} is empty."
+    if _h5code(dataset) not in ("i1", "u1", "i2", "u2", "f4", "i4", "u4", "f8", "i8", "u8"):
+        return f"The data type of {dataset.name} ({dataset.dtype}) is not supported."
+    return ""
+
+
+def _h5code(dataset: "h5py.Dataset") -> str:
+    """The data type as the Import window lists it, without the byte order (``"u2"``)."""
+    return dataset.dtype.kind + str(dataset.dtype.itemsize)
+
+
 def importFileType(self, source=None, new_file=False):
     """Read the file's header/geometry for the file type chosen in the Import window.
 
-    *source* is the widget that called.  *new_file* lists the HDF5 datasets
-    again and selects the largest; otherwise the dataset picked is kept.
+    *source* is the widget that called.  *new_file* takes the file's own
+    calibration, lists the HDF5 datasets again and selects the largest;
+    otherwise, or when *source* is the dataset list, the dataset picked is kept.
+    ``self.importScanGuessed`` says whether the file gives only the number of frames.
     """
     from .io.dm import prepDM  # noqa: E402
 
@@ -411,6 +427,7 @@ def importFileType(self, source=None, new_file=False):
         while z % x > 0:
             x -= 1
 
+        self.importScanGuessed = True
         self.ImportWindow.DNFrX.setValue(x)
         self.ImportWindow.DNFrY.setValue(z // x)
 
@@ -435,6 +452,7 @@ def importFileType(self, source=None, new_file=False):
         else:
             return  # no match; leave the UI values as they are
 
+        self.importScanGuessed = False
         self.ImportWindow.DNPxX.setValue(DNPxX)
         self.ImportWindow.DNPxY.setValue(DNPxY)
         self.ImportWindow.DNFrX.setValue(DNFrX)
@@ -449,7 +467,7 @@ def importFileType(self, source=None, new_file=False):
                 for key, value in obj.items():
                     if isinstance(value, h5py.Group):
                         keys = keys + allkeys(value)
-                    else:
+                    elif isinstance(value, h5py.Dataset):
                         keys = keys + (value.name,)
                         datasetKeys.append(value.name)
             return keys
@@ -461,9 +479,11 @@ def importFileType(self, source=None, new_file=False):
         # Default values/properties
         notes = None
         err = 0  # TODO
+        problem = ""          # what to tell instead of "data type not supported"
         self.T.dm = []
         self.T.h5 = []
         self.T.fileTail = 0
+        self.importScanGuessed = False
         self.ImportWindow.DataOffset.setValue(0)
         self.ImportWindow.FrHead.setValue(0)
         self.ImportWindow.FrFoot.setValue(0)
@@ -502,7 +522,7 @@ def importFileType(self, source=None, new_file=False):
         self.ImportWindow.ImpDataType.setCurrentIndex(0)
 
         # start with h5 directory combobox cleared and disabled
-        if new_file:
+        if new_file and source is not self.ImportWindow.ImpSubImg:
             self.ImportWindow.ImpSubImg.clear()
             self.ImportWindow.ImpSubImg.setEnabled(False)
 
@@ -511,7 +531,7 @@ def importFileType(self, source=None, new_file=False):
 
     if os.path.isfile(self.ImportWindow.ImpFilePath.text()):
         if self.T.fileKind == "empad":
-            from .io.empad import EMPAD_PIXELS, detect_empad  # noqa: E402
+            from .io.empad import EMPAD_PIXELS, detect_empad, scan_from_name  # noqa: E402
             iw = self.ImportWindow
             layout = detect_empad(iw.ImpFilePath.text(), self.T.FileSize)
             iw.DNPxX.setValue(EMPAD_PIXELS)
@@ -526,6 +546,7 @@ def importFileType(self, source=None, new_file=False):
                 iw.FrFoot.setValue(layout.footer)
                 iw.DNFrX.setValue(layout.scan[0])
                 iw.DNFrY.setValue(layout.scan[1])
+                self.importScanGuessed = layout.scan != scan_from_name(iw.ImpFilePath.text())
                 notes = ('EMPAD v{}: 128x128 pixels, 32-bit real, little endian\n{}\nScan {} x {} ({} frames)'.format(
                     layout.version,
                     '1024-byte footer after each frame' if layout.footer else 'no frame footer',
@@ -638,6 +659,9 @@ def importFileType(self, source=None, new_file=False):
                 return
         elif self.T.fileKind == "dm":
             notes = prepDM(self, source, adopt=new_file)
+            images = getattr(self.T.dm, "images", None)
+            if images:
+                self.importScanGuessed = len(images[max(0, self.ImportWindow.ImpSubImg.currentIndex())].dims) < 4
         elif self.T.fileKind == "hdf5":
             try:
                 self.T.h5 = h5py.File(self.ImportWindow.ImpFilePath.text())
@@ -645,6 +669,10 @@ def importFileType(self, source=None, new_file=False):
             except BaseException:
                 notes = 'Read HDF5 file error'
                 err = -1
+            else:
+                if not keys:
+                    problem = notes = "This HDF5 file holds no datasets."
+                    err = -1
 
             if err != -1:
                 # enable subimage dropdown
@@ -653,10 +681,11 @@ def importFileType(self, source=None, new_file=False):
                 # List the datasets and select the largest, for a new file (or a list that does not match
                 # it); otherwise keep the dataset picked (in the dropdown, or before a file-type change)
                 listed = [self.ImportWindow.ImpSubImg.itemText(i) for i in range(self.ImportWindow.ImpSubImg.count())]
-                if new_file or listed != keys:
+                if (new_file and source is not self.ImportWindow.ImpSubImg) or listed != keys:
                     # List all images' names in `self.ImportWindow.ImpSubImg`
                     with signals_blocked(self.ImportWindow.ImpSubImg):
-                        pdim = [_h5dataset(self.T.h5, key).size for key in keys]
+                        datasets = [_h5dataset(self.T.h5, key) for key in keys]
+                        pdim = [0 if _h5problem(ds) else ds.size for ds in datasets]
                         self.ImportWindow.ImpSubImg.clear()
                         self.ImportWindow.ImpSubImg.addItems(keys)
                     self.ImportWindow.ImpSubImg.setCurrentIndex(np.argmax(pdim))
@@ -664,45 +693,48 @@ def importFileType(self, source=None, new_file=False):
                 # Info of selected sub-image
                 h5i = _h5dataset(self.T.h5, keys[self.ImportWindow.ImpSubImg.currentIndex()])
 
-                # Read dimensions (ry, rx, py, px); a 3-D stack (n, py, px) has n frames, a 2-D dataset one
-                # (the old padding discarded its result, so anything below 4-D raised IndexError)
-                from .io.axis_order import canonical_dims
-                dims = canonical_dims(h5i.shape, self.ImportWindow.ImpAxisOrder.currentData() or "kr")
-                self.ImportWindow.DNPxX.setValue(dims[3])
-                self.ImportWindow.DNPxY.setValue(dims[2])
-                self.ImportWindow.DNFrX.setValue(dims[1])
-                self.ImportWindow.DNFrY.setValue(dims[0])
-
-                # Find offset, file tail, data type, byte-order of dataset
-                offset = h5i.id.get_offset()      # None for chunked/compressed datasets (read via h5py)
-                offset = -1 if offset is None else int(offset)
-                if offset == -1:
-                    self.ImportWindow.DataOffset.setValue(0)
-                    noteoffs = 'This dataset is not "contiguous", thus data offset is unknown.'
+                problem = _h5problem(h5i)
+                if problem:
+                    notes = problem
                 else:
-                    self.ImportWindow.DataOffset.setValue(offset)
-                    noteoffs = "Selected dataset's offset is {} bytes.".format(offset)
+                    # Read dimensions (ry, rx, py, px); a 3-D stack (n, py, px) has n frames, a 2-D dataset one
+                    # (the old padding discarded its result, so anything below 4-D raised IndexError)
+                    from .io.axis_order import canonical_dims
+                    dims = canonical_dims(h5i.shape, self.ImportWindow.ImpAxisOrder.currentData() or "kr")
+                    self.ImportWindow.DNPxX.setValue(dims[3])
+                    self.ImportWindow.DNPxY.setValue(dims[2])
+                    self.ImportWindow.DNFrX.setValue(dims[1])
+                    self.ImportWindow.DNFrY.setValue(dims[0])
 
-                self.T.fileTail = self.T.FileSize - self.ImportWindow.DataOffset.value() - h5i.nbytes  # bytes, not elements
+                    # Find offset, file tail, data type, byte-order of dataset
+                    offset = h5i.id.get_offset()      # None for chunked/compressed datasets (read via h5py)
+                    offset = -1 if offset is None else int(offset)
+                    if offset == -1:
+                        self.ImportWindow.DataOffset.setValue(0)
+                        noteoffs = 'This dataset is not "contiguous", thus data offset is unknown.'
+                    else:
+                        self.ImportWindow.DataOffset.setValue(offset)
+                        noteoffs = "Selected dataset's offset is {} bytes.".format(offset)
 
-                # set datatype; strip < or > if included as these represent big/little endian
-                self.ImportWindow.ImpDataType.setCurrentIndex(
-                    self.ImportWindow.ImpDataType.findData(re.sub('<|>', "", h5i.dtype.str)))
+                    self.T.fileTail = self.T.FileSize - self.ImportWindow.DataOffset.value() - h5i.nbytes  # bytes, not elements
 
-                if ">" in h5i.dtype.str:
-                    self.ImportWindow.ImpByteOrder.setCurrentIndex(1)
-                    bo = 'Big Endian'
-                else:
-                    self.ImportWindow.ImpByteOrder.setCurrentIndex(0)
-                    bo = 'Little Endian'
+                    # set datatype
+                    self.ImportWindow.ImpDataType.setCurrentIndex(self.ImportWindow.ImpDataType.findData(_h5code(h5i)))
 
-                notes = "Dim: X = {:d}, Y = {:d}, Z = {:d}, W = {:d}\n{:s}, {:s}\n{:s}".format(
-                    *dims, bo, str(h5i.dtype), noteoffs)
+                    if ">" in h5i.dtype.str:
+                        self.ImportWindow.ImpByteOrder.setCurrentIndex(1)
+                        bo = 'Big Endian'
+                    else:
+                        self.ImportWindow.ImpByteOrder.setCurrentIndex(0)
+                        bo = 'Little Endian'
 
-                # a py4DSTEM file: describe the DataCube's calibration when it is the dataset selected
-                notes += _emdNotes(self, str(h5i.name), adopt_kV=new_file)
-                if len(h5i.shape) == 3:       # a stack of frames: guess the scan from the frame count
-                    guessFramesFromDimZ(dims[1])
+                    notes = "Dim: X = {:d}, Y = {:d}, Z = {:d}, W = {:d}\n{:s}, {:s}\n{:s}".format(
+                        *dims, bo, str(h5i.dtype), noteoffs)
+
+                    # a py4DSTEM file: describe the DataCube's calibration when it is the dataset selected
+                    notes += _emdNotes(self, str(h5i.name), adopt_kV=new_file)
+                    if len(h5i.shape) == 3:       # a stack of frames: guess the scan from the frame count
+                        guessFramesFromDimZ(dims[1])
         else:
             getDimFromName(self.ImportWindow.ImpFilePath.text())
             self.ImportWindow.ImpDataType.setCurrentIndex(self.ImportWindow.ImpDataType.findData("f4"))  # 32-bit float
@@ -712,13 +744,13 @@ def importFileType(self, source=None, new_file=False):
         err = -1
 
     self.ImportWindow.ImpFileMetaNotes.setText(notes)
-    if self.ImportWindow.ImpDataType.currentIndex() == 0 and err != -1:
+    if problem or (self.ImportWindow.ImpDataType.currentIndex() == 0 and err != -1):
         _ = notifDLG(
             self,
             self.ImportWindow,
             "warn",
-            "The data type indicated in the file's metadata is not supported/recognized.",
-            "Invalid Data Type!")
+            problem or "The data type indicated in the file's metadata is not supported/recognized.",
+            "Dataset Not Supported" if problem else "Invalid Data Type!")
 
     # Reset import range selections
     rangeImportExport(self, self.ImportWindow.DNPxX)
@@ -1174,7 +1206,7 @@ def importMask(self, space, path=None):
         patterns = " ".join("*" + e for e in MASK_EXTENSIONS)
         path, _ = qtw.QFileDialog.getOpenFileName(
             self, f"Select a {space_name} mask image of {shape[1]} x {shape[0]} pixels",
-            qtc.QDir.currentPath(), f"Images ({patterns});;All files (*.*)")
+            self.D.fileDir or qtc.QDir.currentPath(), f"Images ({patterns});;All files (*.*)")
     if not path:
         return None
     try:

@@ -5,6 +5,8 @@ from .window_manager import enableWindows
 from ..annotationsClasses.interactiveAnnulus import InteractiveAnnulus
 from ..annotationsClasses.interactivePoint import InteractivePoint
 import numpy as np
+from PyQt5 import QtCore as qtc
+from PyQt5 import QtWidgets as qtw
 from .layout import diffraction_shape, real_shape
 from .signals import all_signals_blocked, signals_blocked  # noqa: E402
 from . import compute  # noqa: E402
@@ -80,6 +82,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         self.comControls.setEnabled(in_com)
         self.ScanDirUnlock.setEnabled(in_com)
         self.AutoCurl.setEnabled(in_com)
+        self.ScanDir180.setEnabled(in_com)
         for ctrl in (self.ScanDir, self.ScanDir_NF, self.ScanDirYFlip):
             ctrl.setEnabled(unlocked)
 
@@ -208,6 +211,8 @@ def annularDetectorCallbacks(self, source=_SENDER):
             """Update annular/round detector radii."""
             innerRadius, outerRadius = self.AnnRi.value()
             scale = self.DfPxR
+            # which radius gives way when the two meet: the one being moved
+            inner_moved = outerRadius == round(float(self.A.adf.radius[-1]) / self.D.annWidth)
 
             match self.sender():
                 case self.A.adf:
@@ -216,21 +221,19 @@ def annularDetectorCallbacks(self, source=_SENDER):
                     # move the inner one in by a ring, down to 0
                     rings = np.rint(np.nan_to_num(self.A.adf.radius / self.D.annWidth))
                     innerRadius, outerRadius = (int(r) for r in rings)
+                    inner_moved = self.A.adf.selectedPoint == 0
                 case self.AnnRi_NF:
+                    inner_moved = True
                     innerRadius = round(
                         self.AnnRi_NF.value() / self.D.annWidth / scale
                     )
                 case self.AnnRo_NF:
+                    inner_moved = False
                     outerRadius = round(
                         self.AnnRo_NF.value() / self.D.annWidth / scale
                     )
 
-            # Swap if inner > outer (user dragged past each other)
-            if innerRadius > outerRadius:
-                innerRadius, outerRadius = outerRadius, innerRadius
-
-            innerRadius = max(0, innerRadius)
-            outerRadius = min(self.P.NRings, outerRadius)
+            innerRadius, outerRadius = ringPair(innerRadius, outerRadius, self.P.NRings, inner_moved)
 
             # Block signals to avoid update loops
             with signals_blocked(self.AnnRi, self.AnnRi_NF, self.AnnRo_NF):
@@ -238,25 +241,19 @@ def annularDetectorCallbacks(self, source=_SENDER):
                 self.AnnRi_NF.setValue(innerRadius * self.D.annWidth * scale)
                 self.AnnRo_NF.setValue(outerRadius * self.D.annWidth * scale)
 
-            # Sync the InteractiveAnnulus if the sender was not the annotation
-            if self.sender() is not self.A.adf:
-                self.A.adf.radius = (
-                    np.array([innerRadius, outerRadius])
-                    .clip(np.finfo(np.single).eps, self.P.NRings)
-                    * self.D.annWidth
-                )
-                self.A.adf.redraw()
+            # The circles are drawn at the detector's edges.  While dragged they follow the mouse
+            # instead (the detector is the nearest whole rings), unless the two met: one ring stays
+            if self.sender() is not self.A.adf or not self.A.adf.dragging \
+                    or rings.min() == rings.max():
+                drawnRadii(innerRadius, outerRadius)
 
             # Refresh real-space image
-            if len(self.Fig.Real.ax.images) == 0:
+            if self.Fig.Real.Image is None:
                 from .dataset_cache import totalIntensity  # noqa: E402
                 self.Fig.Real.Image = totalIntensity(self)
                 plotImage(self, 'Real')
             # otherwise the image follows in moveAnnDetr, when the calculation policy allows
             # (this used to update it unconditionally and show it without brightness/contrast)
-
-            self.ImageAx.Real.autoscale()
-            self.Fig.Real.canvas.draw()
 
             # the DPC segments span the annulus: they follow its radii
             if self.DetrMode.currentData() == "DPCMod":
@@ -363,9 +360,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
                 # here just recompute the real-space image from cached adfImages
                 mask_ann = compute.annular_mask(self.A.k, ri, ro)
                 self.Fig.DiffractionMask.Image = mask_ann.astype(self.D.DataType)
-                self.Fig.Real.Image = self.adfImages[
-                    :, :, ri: ro + 1
-                ].sum(axis=2)
+                self.Fig.Real.Image = self.adfImages[:, :, ri:ro].sum(axis=2)
 
             # CoM or DPC computation
             if dmod in ["CoMMod", "DPCMod"]:
@@ -393,42 +388,37 @@ def annularDetectorCallbacks(self, source=_SENDER):
             self.A.adf.connect()
             self.A.adf.updateCircle.connect(lambda: moveAnnDetr())
 
+    def drawnRadii(ri, ro):
+        """Put the drawn circles at the edges of the detector of rings ri .. ro - 1."""
+        self.A.adf.center = np.array(self.B0, float)
+        self.A.adf.radius = np.array([ri, ro], float).clip(np.finfo(np.single).eps) * self.D.annWidth
+        self.A.adf.redraw()
+
     # ------------------------------------------------------------------
     # integrateAnnular — build the adfImages cube
     # ------------------------------------------------------------------
     def integrateAnnular():
         """
         Build self.adfImages: (NFrY, NFrX, n_rings) cube of annular integrals.
-        Only rerun when the transmitted-beam centre or the ring width (Annular Integration Step)
-        changes; the detector radii keep their size in pixels when the ring width changes.
+        Only rerun when something it depends on changed: the dataset (or its values), the
+        transmitted-beam centre or the ring width (Annular Integration Step).  Returns whether it was.
         """
-        old_width = self.Prev.annWidth
-        width_changed = isDiffToPrev(self, "annWidth", float(self.D.annWidth))
-        if isDiffToPrev(self, "B0", self.B0) or width_changed:
-            # ring number of every pixel, (NPxY, NPxX), and the integral of
-            # every ring for every probe position
-            self.A.k = compute.radial_index(diffraction_shape(self.D), self.B0, self.D.annWidth)
-            k = self.A.k
-            self.adfImages = compute.ring_integrals(self.Data, k, self.D.GPU).reshape(
-                self.D.NFrY, self.D.NFrX, -1
-            )
-
-            self.P.NRings = int(k.max())
-            self.Prev.AnnR = self.Prev.CoM_P = None         # images from the old rings are stale
-
-            # Update UI slider limits (and keep the radii in pixels when the ring width changed)
-            with all_signals_blocked(self):
-                ri, ro = self.AnnRi.value()
-                self.AnnRi.setMaximum(self.P.NRings)
-                if width_changed and old_width:
-                    scale = float(old_width) / float(self.D.annWidth)
-                    ri, ro = int(round(ri * scale)), int(round(ro * scale))
-                self.AnnRi.setValue((min(ri, self.P.NRings), min(ro, self.P.NRings)))
-            limitAnnUI()
-            if self.A.adf is not None:              # the rings drawn on the pattern
-                ri, ro = self.AnnRi.value()
-                self.A.adf.radius = np.array([ri, ro], float).clip(np.finfo(np.single).eps) * self.D.annWidth
-                self.A.adf.redraw()
+        syncRings(self)
+        shape_r, shape_d = real_shape(self.D), diffraction_shape(self.D)
+        key = (id(self.Data), compute.data_generation(), shape_r, shape_d,
+               tuple(np.asarray(self.B0, float).ravel()), float(self.D.annWidth))
+        if getattr(self, "adfKey", None) == key and self.A.k is not None:
+            return False
+        # ring number of every pixel, (NPxY, NPxX), and the integral of
+        # every ring for every probe position
+        self.A.k = compute.radial_index(shape_d, self.B0, self.D.annWidth)
+        self.adfImages = compute.ring_integrals(self.Data, self.A.k, self.D.GPU).reshape(*shape_r, -1)
+        self.adfKey = key
+        self.Prev.AnnR = self.Prev.CoM_P = None         # images from the old rings are stale
+        limitAnnUI()
+        if self.A.adf is not None:              # the rings drawn on the pattern
+            drawnRadii(*self.AnnRi.value())
+        return True
 
     # ------------------------------------------------------------------
     # calcCoM — intensity-weighted centre-of-mass calculation (CoMMod)
@@ -463,15 +453,13 @@ def annularDetectorCallbacks(self, source=_SENDER):
         Parameters
         ----------
         ri, ro : int
-            Inner and outer annular radii indices (in units of annWidth).
+            Inner and outer annular radii (in units of annWidth): rings ri .. ro - 1.
         sd : float
             Scan-direction rotation angle in degrees.
         syf : int
             Y-flip factor: +1 (no flip) or -1 (flipped).
         """
         mask = compute.annular_mask(self.A.k, ri, ro)
-        if not mask.any():
-            return
 
         # The field in the detector frame depends only on the data and the detector; the scan
         # direction and Y flip are applied afterwards, so changing them (a scan-direction drag,
@@ -547,7 +535,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         Parameters
         ----------
         ri, ro : int
-            Annular radii indices.
+            Annular radii (in units of annWidth): rings ri .. ro - 1, the pixels CoM uses.
         dr : float
             Detector rotation angle in degrees.
         sd : float
@@ -556,8 +544,6 @@ def annularDetectorCallbacks(self, source=_SENDER):
             Y-flip factor: +1 (no flip) or -1 (flipped).
         """
         ann_mask = compute.annular_mask(self.A.k, ri, ro)
-        if not ann_mask.any():
-            return
 
         n_seg, n_rung = int(self.NSeg.value()), int(self.NRung.value())
         data, b0, device, width = self.Data, np.asarray(self.B0, float).copy(), self.D.GPU, float(self.D.annWidth)
@@ -575,11 +561,15 @@ def annularDetectorCallbacks(self, source=_SENDER):
     # ------------------------------------------------------------------
     def autoCurl():
         """Set the scan direction and Y flip that make the CoM/DPC field curl-free, recompute the
-        images and close the scan-direction alignment (as MATLAB Quant4D's "Auto" button)."""
+        images and close the scan-direction alignment (as MATLAB Quant4D's "Auto" button).  Of the two
+        directions 180° apart, the one with iCoM bright at the atoms (compute.resolve_half_turn)."""
         from .utils import notifDLG
         from .window_manager import busyIndicator
         dmod = self.DetrMode.currentData()
         if dmod not in ("CoMMod", "DPCMod"):
+            return
+        if min(real_shape(self.D)) < 3:         # a line scan has no curl: set the direction by hand
+            self.ScanDirNote.setText("Auto needs at least 3 × 3 positions")
             return
         ri, ro = self.AnnRi.value()
         dr, sd = self.DetRot.value(), float(self.ScanDir.value())
@@ -593,7 +583,6 @@ def annularDetectorCallbacks(self, source=_SENDER):
             # remember what the images now show (the next update need not recompute them)
             isDiffToPrev(self, 'CoM_P', [dmod, ri, ro, sd, syf, dr, self.NSeg.value(), self.NRung.value()])
 
-        from PyQt5 import QtCore as qtc, QtWidgets as qtw
         self.computeThread.waitIdle()      # a field still being computed must not replace the fitted one
         qtw.QApplication.setOverrideCursor(qtc.Qt.CursorShape.WaitCursor)
         try:
@@ -606,8 +595,12 @@ def annularDetectorCallbacks(self, source=_SENDER):
                 # back to the detector frame: undo the current rotation and Y flip
                 u, v = compute.rotate_field(self.Fig.CoMX.Image, self.Fig.CoMY.Image, -sd)
                 try:
-                    angle, flip, _ = compute.scan_rotation_by_curl(u, v * syf, prefer_deg=sd,
-                                                                   prefer_flip=bool(self.ScanDirYFlip.isChecked()))
+                    # descan turns the fitted angle, so its plane is always taken off for the fit
+                    angle, flip, _ = compute.scan_rotation_by_curl(
+                        u, v * syf, prefer_deg=sd, prefer_flip=bool(self.ScanDirYFlip.isChecked()),
+                        background="plane")
+                    angle, skewness = compute.resolve_half_turn(u, v * syf, angle, flip, prefer_deg=sd,
+                                                                background="plane")
                 except ValueError as exc:
                     notifDLG(self, self, "warn", f"The scan direction could not be estimated: {exc}\n"
                                                  "Try changing the detector and repeating.",
@@ -618,6 +611,8 @@ def annularDetectorCallbacks(self, source=_SENDER):
                     self.ScanDir_NF.setValue(angle)
                     self.ScanDirYFlip.setChecked(flip)
                 compute_field(angle, 1 - 2 * flip)
+                self.ScanDirNote.setText(NOTE_ASSUMED if abs(skewness) > compute.HALF_TURN_SKEWNESS
+                                         else NOTE_AMBIGUOUS)
         finally:
             qtw.QApplication.restoreOverrideCursor()
 
@@ -631,6 +626,20 @@ def annularDetectorCallbacks(self, source=_SENDER):
         removeScanDir(self)
         enableAnnUI()
         plotAllPatterns()
+        axisDirectionCallbacks(self, ("Diffraction",))
+
+    def addHalfTurn():
+        """Turn the scan direction by 180° (the choice Auto cannot make for certain) and update the images."""
+        from .state import _sender as sent_by
+        angle = (float(self.ScanDir_NF.value()) + 180.0) % 360.0
+        with signals_blocked(self.ScanDir, self.ScanDir_NF):
+            self.ScanDir.setValue(angle)
+            self.ScanDir_NF.setValue(angle)
+        self.P.ScanDirInit = 1
+        self.ScanDirNote.setText("180° added")
+        enableAnnUI()
+        with sent_by(self, self.UpdateImages):      # a click asks for it, as Auto does: whatever the policy
+            moveAnnDetr()
         axisDirectionCallbacks(self, ("Diffraction",))
 
     # ------------------------------------------------------------------
@@ -669,6 +678,12 @@ def annularDetectorCallbacks(self, source=_SENDER):
     match self.sender() if source is _SENDER else source:
         case "units" | self.SettingsWindow.DCSys | self.SettingsWindow.DCPos | self.SettingsWindow.DCUnit:
             limitAnnUI()
+            # a new scale brings a new ring width: integrate again and show the detector as it is now
+            # (while a session is applied, once at the end)
+            if not getattr(self, "_applyingState", False) and integrateAnnular() and self.A.adf is not None:
+                from .state import _sender as sent_by
+                with sent_by(self, self.AnnRi):         # (also called outside a slot)
+                    moveAnnDetr()
         case self.DetrMode:
             limitAnnUI()
             self.ScanDirUnlock.setChecked(False)
@@ -694,11 +709,15 @@ def annularDetectorCallbacks(self, source=_SENDER):
               | self.DetRot | self.DetRot_NF | self.NSeg | self.NRung
               | self.ScanDir | self.ScanDir_NF | self.ScanDirYFlip
               | self.UpdateImages):
+            integrateAnnular()          # the dataset may have changed since (byte order, NaNs set to 0)
             moveAnnDetr()
             if self.sender() in (self.ScanDir, self.ScanDir_NF, self.ScanDirYFlip):
+                self.ScanDirNote.setText(NOTE_AUTO)                # no longer what Auto chose
                 axisDirectionCallbacks(self, ("Diffraction",))     # scan-direction arrows
         case self.AutoCurl:
             autoCurl()
+        case self.ScanDir180:
+            addHalfTurn()
         case self.AnnStep:      # new ring width: integrate again, the detector keeps its size
             integrateAnnular()
             if dmod == "DPCMod":
@@ -716,6 +735,92 @@ def annularDetectorCallbacks(self, source=_SENDER):
 # ------------------------------------------------------------------
 # Module-level helpers
 # ------------------------------------------------------------------
+
+
+#: What the scanning-direction panel says: before Auto, and about the 180° it chose.
+NOTE_AUTO = "Auto assumes a thin, atomically resolved specimen"
+NOTE_ASSUMED = "180° chosen for bright atoms in iCoM"
+NOTE_AMBIGUOUS = "180° ambiguous: nearest direction kept"
+
+
+def ringPair(ri: int, ro: int, n_rings: int, inner_moved: bool = False) -> tuple:
+    """Detector radii as whole rings, in order, within ``0 .. n_rings`` and at least one ring apart;
+    if they meet, the outer one gives way (the inner one if *inner_moved*)."""
+    ri, ro = sorted((min(max(int(ri), 0), n_rings), min(max(int(ro), 0), n_rings)))
+    if ri == ro:
+        if (inner_moved and ri > 0) or ro == n_rings:
+            ri -= 1
+        else:
+            ro += 1
+    return ri, ro
+
+
+def ringCount(self) -> int:
+    """Rings of ``D.annWidth`` pixels about the beam centre that reach every pixel of the pattern."""
+    ny, nx = diffraction_shape(self.D)
+    b0 = np.asarray(self.B0, float)
+    corners = np.array([(x, y) for x in (0, nx - 1) for y in (0, ny - 1)], float)
+    return int(np.hypot(*(corners - b0).T).max() / float(self.D.annWidth)) + 1
+
+
+def syncRings(self) -> None:
+    """The radii are counted in rings of ``D.annWidth`` pixels: when the ring width or the beam centre
+    changed, set the number of rings and keep the detector's radii in pixels (a detector out to the
+    last ring stays that).
+
+    ``P.AnnRings`` keeps the radii as they were asked for, so rounding them to rings, or the pattern's
+    edge, does not add up over many small changes (a scale edit, a dragged beam)."""
+    width = float(self.D.annWidth)
+    n = ringCount(self)
+    value = tuple(int(v) for v in self.AnnRi.value())
+    if self.P.AnnRings is not None:
+        shown, counted, rings, asked = self.P.AnnRings
+    else:
+        counted = float(self.Prev.annWidth or width)        # the ring width the radii are counted in
+        shown, rings, asked = (None, None), self.P.NRings or self.AnnRi.maximum(), (0.0, 0.0)
+    # those changed since, by the user or a session
+    asked = (asked[0] if value[0] == shown[0] else value[0] * counted,
+             asked[1] if value[1] == shown[1] else
+             np.inf if value[1] >= min(rings, self.AnnRi.maximum()) else value[1] * counted)
+    if (counted, rings) != (width, n) or self.AnnRi.maximum() != n:
+        value = ringPair(int(min(round(asked[0] / width), n)), int(round(min(asked[1] / width, n))), n)
+        with all_signals_blocked(self):
+            self.AnnRi.setRange(0, n)
+            self.AnnRi.setValue(value)
+    self.P.AnnRings = value, width, n, asked
+    self.P.NRings, self.Prev.annWidth = n, width
+
+
+def addScanDirControls(self) -> None:
+    """The **+180°** button beside Auto and the line below that says how Auto chose between the two
+    directions 180° apart (not in the .ui file); called once, before the pages are sized."""
+    grid = self.comControls.layout()
+    flip = self.ScanDirYFlip
+    grid.removeWidget(flip)
+    btn = qtw.QPushButton("+180°")
+    btn.setObjectName("ScanDir180")
+    btn.setEnabled(False)
+    btn.setMinimumHeight(self.AutoCurl.minimumHeight())
+    btn.setSizePolicy(self.AutoCurl.sizePolicy())
+    for b in (self.AutoCurl, btn):              # little wider than their text: the slider needs the room
+        b.setFixedWidth(b.fontMetrics().horizontalAdvance(b.text()) + 20)
+    btn.setToolTip("Add 180° to the scan direction: inverts the contrast of iCoM and dCoM.\n"
+                   "Use it when Auto chose the wrong one of the two directions the curl cannot tell apart")
+    grid.addWidget(btn, 0, 5)
+    grid.addWidget(flip, 0, 6)
+    note = qtw.QLabel(NOTE_AUTO)
+    note.setObjectName("ScanDirNote")
+    note.setSizePolicy(qtw.QSizePolicy.Policy.Ignored, qtw.QSizePolicy.Policy.Preferred)   # never widens the window
+    note.setAlignment(qtc.Qt.AlignmentFlag.AlignCenter)
+    tip = ("Auto finds the direction that leaves the CoM/DPC field without curl, which fits an angle and the "
+           "same angle + 180° equally well.\nOf the two it takes the one that makes iCoM bright at the atoms. This "
+           "assumes a thin, atomically resolved specimen;\nif the contrast does not decide (ambiguous), the direction "
+           "nearest the current one is kept. +180° changes it to the other.")
+    note.setToolTip(tip)
+    self.AutoCurl.setToolTip(self.AutoCurl.toolTip() + ".\n" + tip)
+    grid.addWidget(note, 1, 0, 1, 7)
+    self.ScanDir180, self.ScanDirNote = btn, note
+    btn.clicked.connect(lambda: annularDetectorCallbacks(self))
 
 
 #: Largest share of the free memory the per-ring CoM moments may use (frames x rings x 2 floats).
@@ -813,6 +918,7 @@ def annStepChanged(self) -> None:
     if mrad_per_px <= 0:
         return
     self.D.annWidth = fitRingWidth(self, float(self.AnnStep.value()) / mrad_per_px)
+    syncRings(self)                 # in every mode: a session saved now counts the radii in these rings
     shown = self.D.annWidth * mrad_per_px
     if abs(shown - float(self.AnnStep.value())) > 0.5 * 10 ** -self.AnnStep.decimals():
         with signals_blocked(self.AnnStep):
@@ -861,13 +967,17 @@ def bandpassLimits(self) -> tuple:
 
 
 def integratedImages(self) -> None:
-    """iCoM and dCoM (iDPC/dDPC) from the CoM X/Y images, bandpass-filtered as set."""
+    """iCoM and dCoM (iDPC/dDPC) from the CoM X/Y images, bandpass-filtered as set.  The background
+    chosen (descan) is taken off for iCoM only: CoM X/Y stay as measured, and dCoM is hardly affected."""
     fx, fy = self.Fig.CoMX.Image, self.Fig.CoMY.Image
     if fx is None or fy is None:
         return
     lo, hi = bandpassLimits(self)
-    self.Fig.iCoM.Image = compute.fourier_bandpass(compute.integrate_field(fx, fy), lo, hi)
-    # the Fourier divergence, as iCoM's integration: dCoM = ∇²(iCoM) (feedback 2026-12-22)
+    background = self.SettingsWindow.ICoMBackground.currentData()
+    self.Fig.iCoM.Image = compute.fourier_bandpass(compute.integrate_field(fx, fy, background), lo, hi,
+                                                   boundary="mirror")
+    # the Fourier divergence of the scan taken as periodic (feedback 2026-12-22): mirrored like iCoM
+    # it was further off at the edges, where the component across them would jump from f to -f
     self.Fig.dCoM.Image = compute.fourier_bandpass(compute.fourier_divergence(fx, fy), lo, hi)
 
 
@@ -875,7 +985,7 @@ def _bandpassMax(self) -> float:
     """The corner of the scan's Fourier transform, cycles per scan width (as MATLAB's bandpass_max)."""
     from .layout import real_shape
     ny, nx = real_shape(self.D)
-    return float(max(1.0, np.ceil(np.hypot(nx // 2, (ny // 2) * nx / ny))))
+    return float(max(1.0, np.ceil(np.hypot(nx / 2, nx / 2))))       # half a cycle per pixel along x and y
 
 
 def showBandpass(self) -> None:
@@ -938,8 +1048,39 @@ def bandpassCallbacks(self, source=None) -> None:
                 plotImage(self, id)
 
 
+ICOM_BACKGROUNDS = (("Plane (descan)", "plane"), ("Mean", "mean"), ("None", "none"))
+
+
+def addBackgroundChoice(self) -> None:
+    """The iCoM background list below the bandpass filter (not in the .ui file)."""
+    sw = self.SettingsWindow
+    label, combo = qtw.QLabel("iCoM background"), qtw.QComboBox()
+    label.setObjectName("ICoMBackgroundLabel")
+    combo.setObjectName("ICoMBackground")
+    label.setBuddy(combo)
+    for text, background in ICOM_BACKGROUNDS:
+        combo.addItem(text, background)
+    combo.setToolTip("Subtracted from CoM X and Y before they are integrated to iCoM (iDPC); the CoM images and dCoM "
+                     "are not changed.\nPlane: the ramp that descan and an offset beam centre add. Mean: the offset only")
+    grid = sw.BandpassFilterBox.layout()
+    grid.addWidget(label, 2, 0)
+    grid.addWidget(combo, 2, 1, 1, 2)
+    sw.ICoMBackgroundLabel, sw.ICoMBackground = label, combo
+    combo.currentIndexChanged.connect(lambda *_: iCoMBackgroundChanged(self))
+
+
+def iCoMBackgroundChanged(self) -> None:
+    from .plotting import plotImage
+    if self.D is None or self.DetrMode.currentData() not in ("CoMMod", "DPCMod") or self.Fig.CoMX.Image is None:
+        return
+    integratedImages(self)
+    if self.Fig.iCoM.isVisible():
+        plotImage(self, "iCoM")
+
+
 def connectBandpass(self) -> None:
     sw = self.SettingsWindow
+    addBackgroundChoice(self)
     with signals_blocked(sw.BandpassUnits):
         sw.BandpassUnits.clear()
         for text, unit in BANDPASS_UNITS:
