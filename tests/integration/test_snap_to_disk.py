@@ -179,3 +179,75 @@ def test_double_click_with_a_beam_radius_far_too_small(cust, monkeypatch):
         assert al.autoAlign(w, near=c + 22 * np.array(click))
         x, y, r = beam.pop()
         assert np.hypot(x - c[0], y - c[1]) < 0.5 and r == pytest.approx(22, abs=0.7)
+
+
+# ---------------------------------------------------------------------- Virtual Aperture mode
+@pytest.fixture()
+def vrap(cust, qapp):
+    """The pattern of `cust` in Virtual Aperture mode."""
+    w, beam, weak = cust
+    saved = np.array(w.P.VrApXY, float), w.VrApR.value(), w.VrApSymm.currentIndex()
+    image = w.Fig.Diffraction.Image
+    set_mode(w, qapp, "VrApMod")
+    w.Fig.Diffraction.Image = image
+    yield w, weak
+    if w.VrApMirror.isChecked():
+        w.VrApMirror.click()
+    w.VrApSymm.setCurrentIndex(saved[2])
+    w.VrApR.setValue(saved[1])
+    w.P.VrApXY = saved[0]
+    qapp.processEvents()
+
+
+def _place(w, qapp, xy, r):
+    from quant4d.callbacks.virtualApertureCallbacks import virtualApertureCallbacks
+    w.VrApR.setValue(r)
+    w.P.VrApXY = np.asarray(xy, float)
+    virtualApertureCallbacks(w)
+    qapp.processEvents()
+
+
+def test_virtual_aperture_snaps_and_keeps_its_radius(vrap, qapp, monkeypatch):
+    from quant4d.callbacks import compute
+    from quant4d.callbacks.virtualApertureCallbacks import vrApToControls
+    monkeypatch.setattr(qtw.QMenu, "popup", lambda *a, **k: None)
+    w, weak = vrap
+    w.VrApSymm.setCurrentIndex(w.VrApSymm.findData(2))
+    _place(w, qapp, weak + [1.0, -0.8], 2.0)
+    menu = _right_click(w, w.P.VrApXY)
+    assert [a.text() for a in menu.actions()] == ["Snap to Disk"]
+    menu.actions()[0].trigger()
+    qapp.processEvents()
+    w.computeThread.waitIdle()
+    c = np.asarray(w.P.VrApXY)
+    assert np.hypot(*(c - weak)) < 0.5
+    np.testing.assert_allclose(w.A.VrAp.center, c)
+    assert w.VrApR.value() == pytest.approx(2.0) and w.A.VrAp.radius[-1] == pytest.approx(2.0)
+    np.testing.assert_allclose([w.VrApX_NF.value(), w.VrApY_NF.value()], vrApToControls(w, c), atol=2e-3)
+    # the copy opposite follows, in the mask and so in the image
+    mask = compute.circles_mask(diffraction_shape(w.D), [c, 2 * np.asarray(w.B0, float) - c], 2.0)
+    np.testing.assert_array_equal(np.asarray(w.Fig.DiffractionMask.Image, bool), mask)
+    expected = np.asarray(w.Data, float)[:, mask.ravel()].sum(axis=1)
+    np.testing.assert_allclose(np.asarray(w.Fig.Real.Image, float).ravel(), expected, rtol=1e-4)
+    assert w.statusBar.currentMessage().startswith("Snapped to disk: moved 1.")
+
+
+def test_virtual_aperture_stays_without_a_disk(vrap, qapp, monkeypatch):
+    monkeypatch.setattr(qtw.QMenu, "popup", lambda *a, **k: None)
+    w, weak = vrap
+    _place(w, qapp, weak, 2.0)
+    w.Fig.Diffraction.Image = np.full_like(w.Fig.Diffraction.Image, 10.0)
+    old = np.array(w.P.VrApXY)
+    assert _right_click(w, old + [5.0, 0.0]) is None            # beside the aperture: no such menu
+    _right_click(w, old).actions()[0].trigger()
+    qapp.processEvents()
+    np.testing.assert_array_equal(w.P.VrApXY, old)
+    assert w.statusBar.currentMessage() == "No disk found here"
+
+
+def test_no_custom_menu_for_a_virtual_aperture_after_leaving(vrap, qapp, monkeypatch):
+    monkeypatch.setattr(qtw.QMenu, "popup", lambda *a, **k: None)
+    w, weak = vrap
+    _place(w, qapp, weak, 2.0)
+    set_mode(w, qapp, "AnnMod")
+    assert _right_click(w, weak) is None

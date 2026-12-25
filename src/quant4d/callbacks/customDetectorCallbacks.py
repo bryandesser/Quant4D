@@ -430,18 +430,21 @@ def _apertureUnder(self, event):
     return min(found, key=lambda f: f[:2])[2:] if found else None
 
 
-def apertureMenu(self, cmask, k):
-    """The right-click menu of an aperture of a custom Circle or Grid."""
+def apertureMenu(snap_to_disk):
+    """The right-click menu of an aperture, custom or virtual; *snap_to_disk* is called by its entry."""
     menu = qtw.QMenu()
     menu.setToolTipsVisible(True)
     snap = menu.addAction("Snap to Disk")
     assert snap is not None
     snap.setToolTip("Centre the aperture on the diffraction disk under it (its radius stays)")
 
-    def run(*_) -> None:
-        snapToDisk(self, cmask, k)
-    snap.triggered.connect(run)
+    snap.triggered.connect(lambda *_: snap_to_disk())
     return menu
+
+
+def showApertureMenu(self, snap_to_disk) -> None:
+    self._apertureMenu = apertureMenu(snap_to_disk)         # keep a reference while it is shown
+    self._apertureMenu.popup(qtg.QCursor.pos())
 
 
 def _showApertureMenu(self, cmask, k, event):
@@ -452,30 +455,43 @@ def _showApertureMenu(self, cmask, k, event):
     if any(getattr(h, "isAxis", False) and h.point.contains(event)[0]
            for m in self.A.Custom.values() if m.enabled and m.shown for h in m.handles):
         return
-    self._apertureMenu = apertureMenu(self, cmask, k)       # keep a reference while it is shown
-    self._apertureMenu.popup(qtg.QCursor.pos())
+    showApertureMenu(self, lambda: snapToDisk(self, cmask, k))
+
+
+def fitDiskAt(self, point):
+    """The diffraction disk under *point*, or None (the status bar says so).  The fit starts from the
+    transmitted beam's radius, which every disk shares."""
+    if self.Fig.Diffraction.Image is None:
+        return None
+    image = np.asarray(self.Fig.Diffraction.Image, float).reshape(diffraction_shape(self.D))
+    fit = compute.fit_disk(image, point, self.TBR.value())
+    if not fit.found:
+        self.statusBar.showMessage("No disk found here", 8000)
+        return None
+    return fit
+
+
+def tellSnapped(self, old, fit) -> None:
+    moved = float(np.hypot(*(fit.center - np.asarray(old, float))))
+    self.statusBar.showMessage(f"Snapped to disk: moved {moved:.1f} px, disk radius {fit.radius:.1f} px", 8000)
 
 
 def snapToDisk(self, cmask, k=0) -> bool:
     """Centre aperture *k* of a Circle (0) or Grid (0, 1) on the diffraction disk under it, keeping its
-    radius.  The fit starts from the transmitted beam's radius, which every disk shares.  Nothing
-    moves when no disk is found; the status bar says which."""
-    if cmask.type not in SNAP_TYPES or self.Fig.Diffraction.Image is None:
+    radius.  Nothing moves when no disk is found; the status bar says which."""
+    if cmask.type not in SNAP_TYPES:
         return False
     attr = "p2" if k == 1 else "p1"
     old = np.asarray(getattr(cmask, attr), float)
-    image = np.asarray(self.Fig.Diffraction.Image, float).reshape(diffraction_shape(self.D))
-    fit = compute.fit_disk(image, old, self.TBR.value())
-    if not fit.found:
-        self.statusBar.showMessage("No disk found here", 8000)
+    fit = fitDiskAt(self, old)
+    if fit is None:
         return False
     setattr(cmask, attr, fit.center)
     if _selected(self) is not cmask:
         _fillMainTable(self, select=cmask.id)
         _updateDetailsUI(self)
     _update(self, cmask)
-    moved = float(np.hypot(*(fit.center - old)))
-    self.statusBar.showMessage(f"Snapped to disk: moved {moved:.1f} px, disk radius {fit.radius:.1f} px", 8000)
+    tellSnapped(self, old, fit)
     return True
 
 

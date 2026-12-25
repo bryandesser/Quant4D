@@ -4,9 +4,9 @@ Changelog
 Unreleased
 ----------
 
-- **Snap to Disk.**  Right-click a custom **Circle**, or either draggable
-  aperture of a **Grid**, to centre it on the diffraction disk under it, even one
-  that is far weaker than the transmitted beam or unevenly bright.  Nothing
+- **Snap to Disk.**  Right-click a custom **Circle**, either draggable aperture
+  of a **Grid**, or the aperture in **Virtual Aperture** mode, to centre it on the
+  diffraction disk under it, even one that is far weaker than the transmitted beam or unevenly bright.  Nothing
   moves if no disk is found.
 - **Picking the beam.**  A double-click in Alignment mode fits the disk that was
   clicked, so weak disks are found too.  The centre can differ slightly from
