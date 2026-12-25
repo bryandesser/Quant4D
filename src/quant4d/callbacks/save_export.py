@@ -199,19 +199,24 @@ def saveImages(self):
         if fig is None or fig.Image is None:
             skipped.append(id)
             continue
-        if as_tif:
-            path = os.path.join(folder, imageFilename(self, id, "tif"))
-            ex.save_tiff(path, fig.Image, description=state)
-            written.append(path)
-        if as_png:
-            plotImage(self, id)          # make sure the drawn image is current, even if its window is hidden
-            if annotated:
-                path = os.path.join(folder, imageFilename(self, id, annotatedFormat(self)))
-                saveAnnotated(self, id, path, dpi=sw.SaveImgAnnotDPI.value(), options=exportOptions(self))
-            else:
-                path = os.path.join(folder, imageFilename(self, id, "png"))
-                ex.save_png(path, ex.rgb_as_displayed(self.ImageAx[id]), metadata=pngMetadata(self, id))
-            written.append(path)
+        try:
+            if as_tif:
+                path = os.path.join(folder, imageFilename(self, id, "tif"))
+                ex.save_tiff(path, fig.Image, description=state)
+                written.append(path)
+            if as_png:
+                plotImage(self, id)          # make sure the drawn image is current, even if its window is hidden
+                if annotated:
+                    path = os.path.join(folder, imageFilename(self, id, annotatedFormat(self)))
+                    saveAnnotated(self, id, path, dpi=sw.SaveImgAnnotDPI.value(), options=exportOptions(self))
+                else:
+                    path = os.path.join(folder, imageFilename(self, id, "png"))
+                    ex.save_png(path, ex.rgb_as_displayed(self.ImageAx[id]), metadata=pngMetadata(self, id))
+                written.append(path)
+        except (OSError, ValueError, RuntimeError, MemoryError) as exc:     # a name, folder, label or DPI that will not do
+            done = "\n\nSaved before that:\n" + "\n".join(map(os.path.basename, written)) if written else ""
+            _tell(self, "warn", f"{self.Fig[id].name} could not be saved:\n{exc}{done}", "Save Images")
+            return written
 
     msg = f"Saved {len(written)} file(s) to {folder}:\n" + "\n".join(os.path.basename(p) for p in written)
     if skipped:

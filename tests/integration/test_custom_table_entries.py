@@ -93,3 +93,28 @@ def test_weight_slips(cust, qapp):
         w.CDT.item(0, _WEIGHT).setText(text)
         assert m.weight == 0.5 and w.CDT.item(0, _WEIGHT).text() == "0.5"
         assert w.statusBar.currentMessage().startswith("Not changed: ")
+
+
+def test_a_diffraction_scale_of_zero_refuses_lengths(cust, qapp):
+    w = cust
+    m = _new(w, qapp, "CDNewCircle")
+    geometry, scale = _geometry(m), w.mradPx.value()
+    try:
+        w.mradPx.setValue(0)
+        qapp.processEvents()
+        for col in (0, 2):
+            w.CDDTable.item(0, col).setText("5")
+            assert _geometry(m) == geometry and "scale is 0" in w.statusBar.currentMessage()
+    finally:
+        w.mradPx.setValue(scale)
+        qapp.processEvents()
+
+
+def test_the_message_goes_once_the_entry_is_right(cust, qapp):
+    w = cust
+    _new(w, qapp, "CDNewGrid")
+    for item in (lambda: w.CDDTable.item(0, 2), lambda: w.CDT.item(0, _WEIGHT)):
+        item().setText(",7")
+        assert w.statusBar.currentMessage().startswith("Not changed: ")
+        item().setText(".7")
+        assert not w.statusBar.currentMessage()

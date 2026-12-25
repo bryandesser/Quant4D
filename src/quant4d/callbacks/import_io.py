@@ -215,6 +215,9 @@ def importSelectFile(self, path=None, source=None):
     elif source is self.ImportWindow.ImpFilePath:
         # a typed or pasted path: a different file starts the HDF5 dataset list again
         typed = self.ImportWindow.ImpFilePath.text()
+        if os.path.isfile(typed) and not os.path.isabs(typed):      # the working folder changes below
+            typed = os.path.abspath(typed)
+            self.ImportWindow.ImpFilePath.setText(typed)
         new_file = typed != getattr(self, "fname", None)
         self.fname = typed
         if os.path.isfile(typed):         # a real file: the rest of the window comes on, as after Browse
@@ -434,6 +437,8 @@ def importFileType(self, source=None, new_file=False):
             DNPxX, DNPxY, DNFrX, DNFrY = [int(ii) for ii in t.groups()]
         else:
             return  # no match; leave the UI values as they are
+        if not all(1 <= n <= 1_000_000 for n in (DNPxX, DNPxY, DNFrX, DNFrY)):
+            return  # numbers, but not a dataset's size
 
         self.ImportWindow.DNPxX.setValue(DNPxX)
         self.ImportWindow.DNPxY.setValue(DNPxY)
@@ -645,6 +650,14 @@ def importFileType(self, source=None, new_file=False):
             except BaseException:
                 notes = 'Read HDF5 file error'
                 err = -1
+            else:
+                keys = [key for key in keys if 2 <= len(_h5dataset(self.T.h5, key).shape or ()) <= 4]
+                if not keys:
+                    notes = 'No 2-, 3- or 4-D dataset in this file'
+                    with signals_blocked(self.ImportWindow.ImpSubImg, self.ImportWindow.ImpDataType):
+                        self.ImportWindow.ImpSubImg.clear()
+                        self.ImportWindow.ImpDataType.setCurrentIndex(0)        # unknown: not importable
+                    err = -1
 
             if err != -1:
                 # enable subimage dropdown
@@ -1058,8 +1071,6 @@ def unloadData(self, keep_p=False):
 
 def importData(self):
     from .io.file_reader import readFile  # noqa: E402
-    assert (os.path.isfile(self.ImportWindow.ImpFilePath.text())), "File does not exist at the specified location"
-
     # bypass execution if signals are actively being blocked (i.e. for programmatically updating UI values)
     if self.blockAllSignals:
         return

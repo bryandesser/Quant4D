@@ -3,6 +3,7 @@
 The file's tag tree is read by :func:`callbacks.io.dm_header.read_dm_header`;
 this module only transfers what it finds to the Import window.
 """
+import struct
 import numpy as np
 
 from .dm_header import read_dm_header
@@ -33,7 +34,7 @@ def prepDM(self, source=None, adopt=False):
     path = iw.ImpFilePath.text()
     try:
         info = read_dm_header(path)
-    except (OSError, ValueError, KeyError, IndexError) as exc:
+    except (OSError, ValueError, KeyError, IndexError, struct.error) as exc:         # struct.error: cut short
         return f"Could not read the DM file header: {exc}"
     self.T.dm = info
     if not info.images:

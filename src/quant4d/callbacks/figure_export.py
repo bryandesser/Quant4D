@@ -91,7 +91,8 @@ def formatLabel(template: str, fields: dict) -> str:
     """*template* with its ``{fields}`` filled in; unknown fields stay as written."""
     try:
         return string.Formatter().vformat(template, (), _Keep(fields))
-    except (ValueError, IndexError):            # a stray "{" or "}": the template as it is
+    except (ValueError, LookupError, AttributeError, TypeError, OverflowError, MemoryError):
+        # a stray "{" or "}", {image.x}, an absurd width: the template as it is
         return template
 
 
@@ -390,7 +391,7 @@ def _panelDialog(self) -> None:
         path += f".{ext}"
     try:
         savePanel(self, path, spec)
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, RuntimeError, MemoryError) as exc:
         return _tell(self, "warn", f"The panel could not be saved:\n{exc}", "Save Figure Panel")
     _tell(self, "none", f"Saved {os.path.basename(path)}", "Figure Panel Saved")
 

@@ -615,6 +615,8 @@ def rescale(state: dict, mrad_per_px: float, beam_centre_px=None) -> dict:
 
 def migrate(state: dict) -> dict:
     """*state* in the current schema.  Older versions are converted here, one step per version."""
+    if not isinstance(state, dict):
+        raise StateError("Not a Quant4D session")
     version = int(state.get("schema_version", 0) or 0)
     if version > SCHEMA_VERSION:
         raise StateError(f"This session was saved by a newer Quant4D (schema {version}); "

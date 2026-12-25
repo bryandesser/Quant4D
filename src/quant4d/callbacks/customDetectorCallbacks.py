@@ -44,7 +44,7 @@ from .compute import custom as cm
 from .compute.mask_math import MaskMathError, evaluate_mask_formula
 from .layout import diffraction_shape, real_shape
 from .signals import signals_blocked
-from .utils import tableNumber
+from .utils import clearNotChanged, tableNumber
 
 __all__ = ["CustomMask", "customDetectorCallbacks", "connectCustomDetector", "resetCustomDetectors"]
 
@@ -802,6 +802,7 @@ def _fillMainTable(self, select=None):
 def _syncFromMainTable(self):
     """Read Label/Enable/Show/weight edits back into the masks."""
     t = self.CDT
+    clearNotChanged(self)
     for row, cmask in enumerate(self.A.Custom.values()):
         if t.item(row, _LABEL) is None:
             continue
@@ -871,6 +872,8 @@ def _syncFromDetailsTable(self, cmask):
                     continue
                 values[col] = tableNumber(item.text())
                 edited.add((row, col))
+            if edited and not self.DfPxR > 0:
+                raise ValueError("The diffraction scale is 0: set the mrad per pixel first")
             if (row, 2) in edited and values[2] < 0:
                 raise ValueError("A radius cannot be negative")
             pts.append(_fromTable(self, values[0], values[1]) if edited & {(row, 0), (row, 1)}
@@ -898,6 +901,7 @@ def _syncFromDetailsTable(self, cmask):
     elif cmask.type == "Polygon":
         cmask.vertices = np.array(pts)
     _update(self, cmask)
+    clearNotChanged(self)
 
 
 def _updateDetailsUI(self):

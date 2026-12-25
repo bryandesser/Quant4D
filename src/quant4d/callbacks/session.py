@@ -58,11 +58,10 @@ def writeSession(path: str, state: dict) -> str:
 
 def readSession(path: str) -> dict:
     """The state in session file *path*; raises :class:`StateError` for a file that is not one."""
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
     try:
-        return loads(text)
-    except ValueError as exc:            # JSONDecodeError and StateError are both ValueErrors
+        with open(path, encoding="utf-8") as f:
+            return loads(f.read())
+    except (ValueError, TypeError, RecursionError) as exc:      # JSON, text and state errors are ValueErrors
         if isinstance(exc, StateError):
             raise
         raise StateError(f"Not a Quant4D session: {exc}") from exc

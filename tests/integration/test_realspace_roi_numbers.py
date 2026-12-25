@@ -150,6 +150,11 @@ def test_polygon_vertices_table_moves_a_vertex(app_, qapp):
         np.testing.assert_allclose(poly.vertices[1], [5, 0])
         assert w.RoiVertices.item(1, 0).text() == "5.00"
         assert w.statusBar.currentMessage().startswith("Not changed: ")
+    poly.vertices = np.array([[0.123456, 0], [5, 0], [4, 3]])       # the vertices not edited are not rounded
+    rre.refresh(w)
+    w.RoiVertices.item(1, 0).setText("4.5")
+    np.testing.assert_allclose(poly.vertices, [[0.123456, 0], [4.5, 0], [4, 3]], atol=1e-12)
+    assert not w.statusBar.currentMessage()
 
 
 def test_status_summarises_the_roi(app_, qapp):
