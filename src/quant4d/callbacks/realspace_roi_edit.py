@@ -30,6 +30,7 @@ import PyQt5.QtCore as qtc
 import PyQt5.QtWidgets as qtw
 
 from .signals import signals_blocked
+from .utils import tableNumber
 
 _SIZE_NAMES = {"rectangle": ("Width", "Height"), "ellipse": ("Axis 1", "Axis 2")}
 _SIGNALS = ("updateRect", "updateEllipse", "positionChanged", "updatePoly")
@@ -383,7 +384,12 @@ def apply(self, which: str) -> None:
         elif typ == "poly":
             if which == "vertices":
                 rows = self.RoiVertices.rowCount()
-                v = np.array([[float(self.RoiVertices.item(r, c).text()) for c in (0, 1)] for r in range(rows)]) / step
+                try:
+                    v = np.array([[tableNumber(self.RoiVertices.item(r, c).text()) for c in (0, 1)]
+                                  for r in range(rows)]) / step
+                except ValueError as exc:
+                    self.statusBar.showMessage(f"Not changed: {exc}", 8000)
+                    raise
             else:
                 v = g["vertices"] + (np.asarray(center, float) - g["center"])
             roi.vertices = v

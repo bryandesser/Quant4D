@@ -11,6 +11,11 @@ Unreleased
 - **Picking the beam.**  A double-click in Alignment mode fits the disk that was
   clicked, so weak disks are found too.  The centre can differ slightly from
   before.
+- **Typing slips in the tables.**  Something that is not a number (``,7`` for
+  ``.7``, or nothing) typed as the radius of a custom mask closed the program.
+  Such an entry is now put back and the status bar says why, also in the mask
+  weights and the vertices of a real-space polygon.  Editing one number of a mask
+  no longer rounds its others to the four digits shown.
 
 1.4.0 (2026-12-24)
 ------------------

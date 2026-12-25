@@ -163,3 +163,14 @@ def refreshCanvas(canvas, *annotations) -> None:
             ann.restoreBackground()
             return
     canvas.draw_idle()
+
+
+def tableNumber(text: str) -> float:
+    """The finite number typed into a table cell; ValueError says what is wrong with it."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = np.nan
+    if not np.isfinite(value):
+        raise ValueError(f"\u201c{text.strip()}\u201d is not a number" if text.strip() else "A number is needed here")
+    return value

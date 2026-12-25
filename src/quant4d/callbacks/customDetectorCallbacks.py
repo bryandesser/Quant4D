@@ -44,6 +44,7 @@ from .compute import custom as cm
 from .compute.mask_math import MaskMathError, evaluate_mask_formula
 from .layout import diffraction_shape, real_shape
 from .signals import signals_blocked
+from .utils import tableNumber
 
 __all__ = ["CustomMask", "customDetectorCallbacks", "connectCustomDetector", "resetCustomDetectors"]
 
@@ -53,6 +54,7 @@ _ENABLE, _SHOW, _WEIGHT, _LABEL = 3, 4, 5, 2
 
 
 AXIS_TYPES = ("Circle", "Grid", "GridNoCenter", "Bandpass", "Wedge")    # masks with a centre axis
+_MAX_POSITION = 1e6           # pixels: a coordinate or radius typed beyond this is a slip
 SNAP_TYPES = ("Circle", "Grid", "GridNoCenter")     # masks whose apertures snap to a diffraction disk
 
 
@@ -791,9 +793,9 @@ def _syncFromMainTable(self):
         cmask.enabled = t.item(row, _ENABLE).checkState() == qtc.Qt.CheckState.Checked
         cmask.shown = t.item(row, _SHOW).checkState() == qtc.Qt.CheckState.Checked
         try:
-            cmask.weight = float(t.item(row, _WEIGHT).text())
-        except ValueError:
-            pass
+            cmask.weight = tableNumber(t.item(row, _WEIGHT).text())
+        except ValueError as exc:                   # _fillMainTable below puts the old weight back
+            self.statusBar.showMessage(f"Not changed: {exc}", 8000)
         _setVisible(self, cmask)
     _fillMainTable(self)
 
@@ -838,32 +840,42 @@ def _fillDetailsTable(self, cmask):
 
 
 def _syncFromDetailsTable(self, cmask):
-    """Apply an edit of the details table to the selected mask's geometry."""
+    """Apply an edit of the details table to the selected mask's geometry; an entry that makes no
+    sense is put back, and the status bar says why.  Cells that were not edited keep their exact
+    value (the table shows four digits)."""
     d = self.CDDTable
-    rows = []
-    for row in range(d.rowCount()):
-        vals = []
-        for col in range(3):
-            item = d.item(row, col)
-            try:
-                vals.append(float(item.text()) if item is not None and item.text() else None)
-            except ValueError:
-                vals.append(None)
-        rows.append(vals)
-    if any(r[0] is None or r[1] is None for r in rows):
-        _fillDetailsTable(self, cmask)          # reject the edit
+    shape = diffraction_shape(self.D)
+    pts, radii, edited = [], [], set()
+    try:
+        for row, (p, r) in enumerate(cmask.points()):
+            values = [*_toTable(self, p), None if r is None else r * self.DfPxR]
+            for col, old in enumerate(values):
+                item = d.item(row, col)
+                if old is None or item is None or item.text() == f"{old:.4g}":
+                    continue
+                values[col] = tableNumber(item.text())
+                edited.add((row, col))
+            if (row, 2) in edited and values[2] < 0:
+                raise ValueError("A radius cannot be negative")
+            pts.append(_fromTable(self, values[0], values[1]) if edited & {(row, 0), (row, 1)}
+                       else np.asarray(p, float))
+            radii.append(values[2] / self.DfPxR if (row, 2) in edited else r)
+            if np.max(np.abs(pts[-1])) > _MAX_POSITION or (radii[-1] or 0) > _MAX_POSITION:
+                raise ValueError("That is too far from the pattern")
+            if cmask.type in ("Grid", "GridNoCenter") and (row, 2) in edited and radii[-1] > np.hypot(*shape):
+                raise ValueError("The apertures of a grid cannot be larger than the pattern")
+    except ValueError as exc:
+        _fillDetailsTable(self, cmask)
+        self.statusBar.showMessage(f"Not changed: {exc}", 8000)
         return
-    pts = [_fromTable(self, r[0], r[1]) for r in rows]
-    radii = [None if r[2] is None else r[2] / self.DfPxR for r in rows]
-    edited = d.currentRow()
 
     if cmask.type == "Circle":
         cmask.p1, cmask.r1 = pts[0], radii[0]
     elif cmask.type in ("Grid", "GridNoCenter"):
         cmask.p1, cmask.p2 = pts[0], pts[1]
-        cmask.r1 = radii[1] if edited == 1 else radii[0]
+        cmask.r1 = radii[1] if (1, 2) in edited else radii[0]
     elif cmask.type == "Bandpass":
-        cmask.p1 = pts[1] if edited == 1 else pts[0]
+        cmask.p1 = pts[1] if edited & {(1, 0), (1, 1)} else pts[0]
         cmask.r1, cmask.r2 = radii[0], radii[1]
     elif cmask.type == "Wedge":
         cmask.p1, cmask.p2 = pts[0], pts[1]
