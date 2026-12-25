@@ -39,6 +39,9 @@ def install(window) -> None:
 
     def hook(kind, exc, tb) -> None:
         sys.__excepthook__(kind, exc, tb)
+        if issubclass(kind, KeyboardInterrupt):         # Ctrl+C in the terminal: quit (the last autosave still runs)
+            qtw.QApplication.exit(130)
+            return
         if not issubclass(kind, Exception) or threading.current_thread() is not threading.main_thread():
             return
         last = traceback.extract_tb(tb)[-1:] or [None]

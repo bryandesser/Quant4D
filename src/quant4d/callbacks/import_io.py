@@ -699,8 +699,9 @@ def importFileType(self, source=None, new_file=False):
                 self.T.fileTail = self.T.FileSize - self.ImportWindow.DataOffset.value() - h5i.nbytes  # bytes, not elements
 
                 # set datatype; strip < or > if included as these represent big/little endian
+                # (| for a single byte); a type that is not in the list is "unknown" (index 0)
                 self.ImportWindow.ImpDataType.setCurrentIndex(
-                    self.ImportWindow.ImpDataType.findData(re.sub('<|>', "", h5i.dtype.str)))
+                    max(0, self.ImportWindow.ImpDataType.findData(re.sub('[<>|]', "", h5i.dtype.str))))
 
                 if ">" in h5i.dtype.str:
                     self.ImportWindow.ImpByteOrder.setCurrentIndex(1)

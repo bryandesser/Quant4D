@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 from matplotlib.figure import Figure
 
-from conftest import DET_X, DET_Y, SCAN_X, SCAN_Y, import_raw
+from conftest import DET_X, DET_Y, SCAN_X, SCAN_Y, import_raw, wait_until
 
 
 @pytest.fixture()
@@ -140,6 +140,29 @@ def test_hdf5_skips_a_larger_dataset_of_another_shape(importer, qapp, tmp_path):
     assert (iw.DNPxX.value(), iw.DNPxY.value(), iw.DNFrX.value(), iw.DNFrY.value()) == (6, 5, 4, 3)
 
 
+@pytest.mark.parametrize("dtype", ["u1", "i1"])
+def test_8_bit_hdf5_imports(importer, qapp, tmp_path, dtype, told):
+    data = np.random.default_rng(0).integers(0, 100, (SCAN_Y, SCAN_X, DET_Y, DET_X)).astype(dtype)
+    with h5py.File(tmp_path / "c.h5", "w") as f:
+        f["data"] = data
+    iw = _enter(importer, qapp, tmp_path / "c.h5")
+    assert iw.ImpDataType.currentData() == dtype and not told
+    iw.ImportDataButton.click()
+    assert wait_until(qapp, lambda: importer.Data is not None and importer.Fig.Diffraction.Image is not None)
+    np.testing.assert_allclose(np.asarray(importer.Data, float).ravel(), data.ravel())
+
+
+@pytest.mark.parametrize("dtype", ["f2", "c8", "?", [("a", "f4"), ("b", "f4")]])
+def test_hdf5_of_an_unsupported_type(importer, qapp, tmp_path, dtype, told):
+    with h5py.File(tmp_path / "d.h5", "w") as f:
+        f["data"] = np.zeros((3, 4, 5, 6), dtype)
+    iw = _enter(importer, qapp, tmp_path / "d.h5")
+    assert "not supported" in told[-1]
+    iw.ImportDataButton.click()
+    qapp.processEvents()
+    assert "Select the correct data type" in told[-1] and importer.Data is not None
+
+
 # ---------------------------------------------------------------------- sessions and formulas
 @pytest.mark.parametrize("content", [b"\xe9\xff", b"[1, 2]", b"3", b'{"schema_version": [1]}', b"[" * 100_000])
 def test_a_json_file_that_is_no_session(tmp_path, content):
@@ -193,3 +216,17 @@ def test_an_unexpected_error_does_not_end_the_program():
     assert guarded.stdout.strip() == "1 RuntimeError: a bug True False [True, True, True] Error: RuntimeError: a bug"
     assert guarded.stderr.count("RuntimeError: a bug") == 3         # the traceback is still printed
     assert run("bare").returncode != 0
+
+
+def test_ctrl_c_still_quits():
+    script = _SCRIPT.split("def boom")[0] + """
+def interrupt():
+    raise KeyboardInterrupt
+qtc.QTimer.singleShot(0, interrupt)
+qtc.QTimer.singleShot(20000, lambda: app.exit(5))
+app.aboutToQuit.connect(lambda: print("autosaved"))
+sys.exit(app.exec())
+"""
+    done = subprocess.run([sys.executable, "-c", script, "guarded"], capture_output=True, text=True, timeout=100,
+                          env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
+    assert done.returncode == 130 and "autosaved" in done.stdout, done.stderr

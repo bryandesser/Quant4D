@@ -18,6 +18,7 @@ Unreleased
   no longer rounds its others to the four digits shown.
 - **Unexpected errors** no longer close the program: a window says what happened
   and the analysis can still be saved.
+- **8-bit HDF5 datasets** can be imported (they raised an error).
 - **Fixed crashes**: saving images under a name that is not allowed, at a DPI of 0,
   or with some label texts; saving a profile, FFT, measurement or region statistics
   where it cannot be written (such as a file open in Excel); importing a folder, a
