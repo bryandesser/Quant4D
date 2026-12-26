@@ -522,7 +522,7 @@ def fitLattice(self, cmask) -> bool:
     if cmask.axisFree:
         origin = cmask.axis = fit.origin
     else:
-        off = f"; its centre is {np.hypot(*(fit.origin - origin)):.1f} px from the grid's"
+        off = f", centre {np.hypot(*(fit.origin - origin)):.1f} px off"
     cmask.p1, cmask.p2 = origin + fit.a, origin + fit.b
     if _selected(self) is not cmask:
         _fillMainTable(self, select=cmask.id)
@@ -530,8 +530,8 @@ def fitLattice(self, cmask) -> bool:
     _update(self, cmask)
     lengths = np.hypot(*fit.a), np.hypot(*fit.b)
     angle = np.degrees(np.arccos(np.clip(fit.a @ fit.b / (lengths[0] * lengths[1]), -1, 1)))
-    self.statusBar.showMessage(f"Lattice fitted to {len(fit.disks)} disks: {lengths[0]:.2f} and {lengths[1]:.2f} px, "
-                               f"{angle:.1f}° apart{off}", 15000)
+    self.statusBar.showMessage(f"Lattice fitted: {lengths[0]:.2f} and {lengths[1]:.2f} px, {angle:.1f}° "
+                               f"({len(fit.disks)} disks{off})", 15000)
     return True
 
 

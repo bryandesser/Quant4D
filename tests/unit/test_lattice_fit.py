@@ -74,3 +74,30 @@ def test_impossible_starts_are_refused():
     assert not fit_lattice(image, O, O + A, O + B, 0).found
     assert not fit_lattice(image, O + 500, O + 500 + A, O + 500 + B, R).found
     assert not fit_lattice(image[0], O, O + A, O + B, R).found
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_a_diffuse_ring_is_no_lattice(seed):
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:128, 0:128]
+    d = np.hypot(xx - O[0], yy - O[1])
+    image = rng.poisson(5e4 * 0.5 * (1 - np.tanh((d - 8) / 0.6)) + 150 * np.exp(-(d - 25) ** 2 / 32) + 5)
+    for turn in np.radians([10, 40, 70]):
+        p1, p2 = (O + 25 * np.array([np.cos(t), np.sin(t)]) for t in (turn, turn + np.pi / 3))
+        assert not fit_lattice(image, O, p1, p2, 8).found
+
+
+@pytest.mark.parametrize("angle", range(0, 360, 60))
+def test_close_disks_from_a_start_most_of_a_radius_off(angle):
+    """The errors of the two points add up at a + b and a - b, beyond half the spacing."""
+    a, b, r = np.array([25, 1]), np.array([-1, 25]), 10
+    yy, xx = np.mgrid[0:128, 0:128]
+    image = np.full(xx.shape, 5.0)
+    for i in range(-3, 4):
+        for j in range(-3, 4):
+            c = O + i * a + j * b
+            image += (5e4 if i == j == 0 else 300) * 0.5 * (1 - np.tanh((np.hypot(xx - c[0], yy - c[1]) - r) / 0.6))
+    off = 0.8 * r * np.array([np.cos(np.radians(angle)), np.sin(np.radians(angle))])
+    fit = fit_lattice(np.random.default_rng(0).poisson(image), O, O + a + off, O + b - off, r)
+    assert fit.found
+    np.testing.assert_allclose([fit.a, fit.b], [a, b], atol=0.1)

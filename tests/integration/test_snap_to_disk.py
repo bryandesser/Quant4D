@@ -219,7 +219,7 @@ def test_fit_lattice_from_the_menu(lattice, qapp, monkeypatch, button):
     assert cmask.r1 == 1.5 and cmask.axis is None
     np.testing.assert_allclose(cmask.handles[1].center, cmask.p2)
     message = w.statusBar.currentMessage()
-    assert message.startswith("Lattice fitted to ") and message.endswith(" px from the grid's")
+    assert message.startswith("Lattice fitted: 5.") and message.endswith(" px off)")
 
 
 def test_fit_lattice_moves_a_shown_axis(lattice, qapp):

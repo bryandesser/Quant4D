@@ -1,7 +1,7 @@
 """Fit the two lattice vectors of a Grid to all the diffraction disks that can be seen: "Fit Lattice".
 
-The two draggable apertures of a Grid only have to be roughly right.  The disks next to the origin are
-fitted first (:func:`.disk_fit.fit_disk`); the lattice through them says where the next ones should be,
+The two draggable apertures of a Grid only have to be roughly right.  The disks at the origin and under them
+are fitted first (:func:`.disk_fit.fit_disk`); the lattice through them says where the next ones should be,
 and so on outwards, so a disk is never counted as its neighbour.  Weak disks are looked for only where one is
 expected, those that do not fit in with the others are left out, and disks that are absent do no harm.
 """
@@ -19,6 +19,9 @@ MAX_DISKS = 200         # disks looked for, nearest first
 MIN_DISKS = 4           # smallest number of disks (without the transmitted beam) for a lattice
 MIN_AGREE = 0.7         # smallest share of the disks found that has to lie on the lattice
 MAX_RMS = 0.2           # largest accepted scatter of the disks about the lattice, in radii (at least 0.75 px)
+MANY = 12               # with fewer disks than this only half of it: chance finds on a diffuse ring scatter more
+# Disks share one radius (to 0.02, weak ones), chance finds do not (from 0.04, mostly 0.1)
+MAX_SPREAD = 0.04       # largest accepted spread of the disks' radii, in radii (at least 0.3 px)
 REACH = 0.5             # how far a disk may be from its predicted place, in radii (at least 2 px)
 
 
@@ -34,14 +37,15 @@ class LatticeFit(NamedTuple):
 
 
 def _sites(shape, origin, a, b, order):
-    """Lattice indices up to *order* whose place is on the pattern, nearest to the origin first."""
+    """The lattice indices up to *order* whose place is on the pattern, with that place; nearest to the origin first."""
     k = np.arange(-order, order + 1)
     i, j = np.meshgrid(k, k, indexing="ij")
     ij = np.column_stack([i.ravel(), j.ravel()])
     xy = origin + ij @ np.array([a, b])
     on = (xy >= -0.5).all(axis=1) & (xy[:, 0] <= shape[1] - 0.5) & (xy[:, 1] <= shape[0] - 0.5)
     ij, xy = ij[on], xy[on]
-    return ij[np.argsort(np.round(np.hypot(*(xy - origin).T), 6), kind="stable")]
+    nearest = np.argsort(np.round(np.hypot(*(xy - origin).T), 6), kind="stable")
+    return [((int(ij[n, 0]), int(ij[n, 1])), xy[n]) for n in nearest]
 
 
 def _spans(ij) -> bool:
@@ -97,33 +101,44 @@ def fit_lattice(image, origin, p1, p2, radius: float) -> LatticeFit:
         return failed
     img, usable = usable_pixels(img)
     near = min(max(REACH * radius, 2.0), 0.4 * shortest)
-    first = min(max(radius, 3.0), 0.4 * shortest)          # around the given points: as Snap to Disk
+    first = min(max(radius, 3.0), 0.5 * shortest)       # around the given points: as Snap to Disk
 
+    # the given points themselves
     o, a, b = start, a0, b0
-    seen: dict = {}                     # (i, j): the disk's centre, or None
-    order = 1
-    while True:
-        sites = _sites(img.shape, o, a, b, order)[:MAX_DISKS]
-        new = [tuple(s) for s in sites.tolist() if tuple(s) not in seen]
-        for i, j in new:
-            fit = _fit(img, o + i * a + j * b, radius, first if order == 1 else near, usable)
-            seen[i, j] = fit.center if fit.found else None
-        hits = [(k, c) for k, c in seen.items() if c is not None]
+    seen: dict = {}                     # (i, j): the place looked at, and the disk found there or None
+    for k, place in (((0, 0), start), ((1, 0), start + a0), ((0, 1), start + b0)):
+        fit = _fit(img, place, radius, first, usable)
+        seen[k] = place, fit if fit.found else None
+    spanned = all(fit is not None for _, fit in seen.values())
+    points = [place if fit is None else fit.center for place, fit in seen.values()]
+    o, a, b = points[0], points[1] - points[0], points[2] - points[0]
+    # the places around them, further out each time; a missed one again once its place has changed
+    for order in range(1, 51):
+        new = [(k, place) for k, place in _sites(img.shape, o, a, b, order)[:MAX_DISKS]
+               if k not in seen or (seen[k][1] is None and np.hypot(*(place - seen[k][0])) > near / 2)]
+        for k, place in new:
+            fit = _fit(img, place, radius, near if spanned else 0.8 * first, usable)
+            seen[k] = place, fit if fit.found else None
+        hits = [(k, fit) for k, (_, fit) in seen.items() if fit is not None]
         ij = np.array([k for k, _ in hits], int).reshape(-1, 2)
-        xy = np.array([c for _, c in hits], float).reshape(-1, 2)
-        if _spans(ij):
+        xy = np.array([fit.center for _, fit in hits], float).reshape(-1, 2)
+        spanned = _spans(ij)
+        if spanned:
             o, a, b, _ = _robust(ij, xy, radius)
-        if len(seen) >= MAX_DISKS or (order > 1 and not new):
+        if order > 1 and not new:
             break
-        order += 1
     failed = failed._replace(looked=len(seen))
     if not _spans(ij):
         return failed
     o, a, b, used = _robust(ij, xy, radius)
     ij, xy, every = ij[used], xy[used], len(ij)
     rms = float(np.sqrt(np.mean(np.sum((xy - o - ij @ np.array([a, b])) ** 2, axis=1))))
+    freedom = len(ij) / max(len(ij) - 3, 1)     # three disks fit any lattice
+    scatter, spread = rms * np.sqrt(freedom), float(np.std([hits[k][1].radius for k in np.flatnonzero(used)]))
+    limit = MAX_RMS if len(ij) >= MANY else MAX_RMS / 2
     moved = max(np.hypot(*(o - start)), np.hypot(*(o + a - start - a0)), np.hypot(*(o + b - start - b0)))
     if (int((ij != 0).any(axis=1).sum()) < MIN_DISKS or len(ij) < MIN_AGREE * every or not _fills(ij)
-            or rms > max(MAX_RMS * radius, 0.75) or moved > first + near):
+            or scatter > max(limit * radius, 0.75) or spread > max(MAX_SPREAD * radius, 0.3)
+            or moved > 1.25 * max(radius, 3.0)):
         return failed
     return LatticeFit(o, a, b, np.column_stack([ij, xy]), len(seen), rms, True)
