@@ -163,3 +163,31 @@ def refreshCanvas(canvas, *annotations) -> None:
             ann.restoreBackground()
             return
     canvas.draw_idle()
+
+
+def tableNumber(text: str) -> float:
+    """The finite number typed into a table cell; ValueError says what is wrong with it."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = np.nan
+    if not np.isfinite(value):
+        raise ValueError(f"\u201c{text.strip()}\u201d is not a number" if text.strip() else "A number is needed here")
+    return value
+
+
+def clearNotChanged(self) -> None:
+    """An entry was accepted: take back the status bar's word that an earlier one was not."""
+    if self.statusBar.currentMessage().startswith("Not changed: "):
+        self.statusBar.clearMessage()
+
+
+def saved(self, parent, write) -> bool:
+    """Run *write()*, which writes a file.  False when that fails (no such folder, a file open in another
+    program, ...), after telling so in a dialog over *parent*."""
+    try:
+        write()
+    except OSError as exc:
+        notifDLG(self, parent, "warn", f"The file could not be saved:\n{exc}", "Save")
+        return False
+    return True

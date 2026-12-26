@@ -30,6 +30,7 @@ import PyQt5.QtCore as qtc
 import PyQt5.QtWidgets as qtw
 
 from .signals import signals_blocked
+from .utils import clearNotChanged, tableNumber
 
 _SIZE_NAMES = {"rectangle": ("Width", "Height"), "ellipse": ("Axis 1", "Axis 2")}
 _SIGNALS = ("updateRect", "updateEllipse", "positionChanged", "updatePoly")
@@ -357,7 +358,7 @@ def apply(self, which: str) -> None:
     g = geometry(self)
     if roi is None or g is None:
         return
-    step, _ = units(self)
+    step, unit = units(self)
     if which in ("size", "angle"):
         size = np.array([self.RoiW.value(), self.RoiH.value()]) / step
         angle = self.RoiAngle.value()
@@ -382,8 +383,16 @@ def apply(self, which: str) -> None:
             roi.rotation = float(angle) % 360.0
         elif typ == "poly":
             if which == "vertices":
-                rows = self.RoiVertices.rowCount()
-                v = np.array([[float(self.RoiVertices.item(r, c).text()) for c in (0, 1)] for r in range(rows)]) / step
+                v, decimals = np.array(g["vertices"], float), 2 if unit == "fr" else 3
+                try:
+                    for r, c in np.ndindex(v.shape):        # those not edited keep their exact value
+                        text = self.RoiVertices.item(r, c).text()
+                        if text != f"{v[r, c] * step:.{decimals}f}":
+                            v[r, c] = tableNumber(text) / step
+                except ValueError as exc:
+                    self.statusBar.showMessage(f"Not changed: {exc}", 8000)
+                    raise
+                clearNotChanged(self)
             else:
                 v = g["vertices"] + (np.asarray(center, float) - g["center"])
             roi.vertices = v

@@ -6,6 +6,7 @@ from matplotlib.backend_bases import KeyEvent, MouseEvent
 from PyQt5.QtCore import QEvent, Qt
 from PyQt5.QtGui import QKeyEvent
 
+from quant4d.callbacks.layout import diffraction_shape
 from conftest import set_mode
 
 
@@ -311,6 +312,8 @@ class TestPickTheBeam:
         before = (w.TBX.value(), w.TBY.value(), w.TBR.value())
         monkeypatch.setattr(al, "_beamCandidates", lambda self, broad=False: (
             np.array([[18.0, 10.0]]), np.array([2.0])))
+        # no real disk to fit: the detected circle above is taken
+        monkeypatch.setattr(al, "_alignmentPattern", lambda self: np.zeros(diffraction_shape(self.D)))
         try:
             old = np.array(w.B0, float)
             fig = w.Fig.Diffraction

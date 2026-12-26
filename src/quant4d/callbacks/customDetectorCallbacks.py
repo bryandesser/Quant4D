@@ -44,6 +44,7 @@ from .compute import custom as cm
 from .compute.mask_math import MaskMathError, evaluate_mask_formula
 from .layout import diffraction_shape, real_shape
 from .signals import signals_blocked
+from .utils import clearNotChanged, tableNumber
 
 __all__ = ["CustomMask", "customDetectorCallbacks", "connectCustomDetector", "resetCustomDetectors"]
 
@@ -53,6 +54,8 @@ _ENABLE, _SHOW, _WEIGHT, _LABEL = 3, 4, 5, 2
 
 
 AXIS_TYPES = ("Circle", "Grid", "GridNoCenter", "Bandpass", "Wedge")    # masks with a centre axis
+_MAX_POSITION = 1e6           # pixels: a coordinate or radius typed beyond this is a slip
+SNAP_TYPES = ("Circle", "Grid", "GridNoCenter")     # masks whose apertures snap to a diffraction disk
 
 
 class CustomMask:
@@ -396,6 +399,7 @@ def resetAxis(self, cmask):
 def axisMenu(self, cmask):
     """The right-click menu of a custom mask's centre axis (the + shown by the CDAxis button)."""
     menu = qtw.QMenu()
+    menu.setToolTipsVisible(True)
     reset = menu.addAction("Reset to Beam Centre")
     assert reset is not None
     reset.setToolTip("Put the centre axis back on the transmitted beam (the mask moves with it)")
@@ -407,6 +411,88 @@ def axisMenu(self, cmask):
 def _showAxisMenu(self, cmask, event):
     self._axisMenu = axisMenu(self, cmask)          # keep a reference while it is shown
     self._axisMenu.popup(qtg.QCursor.pos())
+
+
+def _apertureUnder(self, event):
+    """The draggable aperture (of a Circle or Grid mask) under a mouse event, ``(mask, handle index)``:
+    the selected mask's if several overlap, then the one whose centre is nearest.  None without one."""
+    if event.xdata is None or event.inaxes is not self.Fig.Diffraction.ax:
+        return None
+    selected, found = _selected(self), []
+    for cmask in self.A.Custom.values():
+        if cmask.type not in SNAP_TYPES or not (cmask.enabled and cmask.shown):
+            continue
+        for k, h in enumerate(cmask.handles):
+            if isinstance(h, InteractiveCircle):
+                d = float(np.hypot(event.xdata - h.center[0], event.ydata - h.center[1]))
+                if d <= float(h.radius[-1]):
+                    found.append((cmask is not selected, d, cmask, k))
+    return min(found, key=lambda f: f[:2])[2:] if found else None
+
+
+def apertureMenu(snap_to_disk):
+    """The right-click menu of an aperture, custom or virtual; *snap_to_disk* is called by its entry."""
+    menu = qtw.QMenu()
+    menu.setToolTipsVisible(True)
+    snap = menu.addAction("Snap to Disk")
+    assert snap is not None
+    snap.setToolTip("Centre the aperture on the diffraction disk under it (its radius stays)")
+
+    snap.triggered.connect(lambda *_: snap_to_disk())
+    return menu
+
+
+def showApertureMenu(self, snap_to_disk) -> None:
+    self._apertureMenu = apertureMenu(snap_to_disk)         # keep a reference while it is shown
+    self._apertureMenu.popup(qtg.QCursor.pos())
+
+
+def _showApertureMenu(self, cmask, k, event):
+    # every circle hears every right click: only the aperture under it answers, and not when the
+    # click opened the menu of a centre axis lying on it
+    if qtw.QApplication.activePopupWidget() is not None or _apertureUnder(self, event) != (cmask, k):
+        return
+    if any(getattr(h, "isAxis", False) and h.point.contains(event)[0]
+           for m in self.A.Custom.values() if m.enabled and m.shown for h in m.handles):
+        return
+    showApertureMenu(self, lambda: snapToDisk(self, cmask, k))
+
+
+def fitDiskAt(self, point):
+    """The diffraction disk under *point*, or None (the status bar says so).  The fit starts from the
+    transmitted beam's radius, which every disk shares."""
+    if self.Fig.Diffraction.Image is None:
+        return None
+    image = np.asarray(self.Fig.Diffraction.Image, float).reshape(diffraction_shape(self.D))
+    fit = compute.fit_disk(image, point, self.TBR.value())
+    if not fit.found:
+        self.statusBar.showMessage("No disk found here", 8000)
+        return None
+    return fit
+
+
+def tellSnapped(self, old, fit) -> None:
+    moved = float(np.hypot(*(fit.center - np.asarray(old, float))))
+    self.statusBar.showMessage(f"Snapped to disk: moved {moved:.1f} px, disk radius {fit.radius:.1f} px", 8000)
+
+
+def snapToDisk(self, cmask, k=0) -> bool:
+    """Centre aperture *k* of a Circle (0) or Grid (0, 1) on the diffraction disk under it, keeping its
+    radius.  Nothing moves when no disk is found; the status bar says which."""
+    if cmask.type not in SNAP_TYPES:
+        return False
+    attr = "p2" if k == 1 else "p1"
+    old = np.asarray(getattr(cmask, attr), float)
+    fit = fitDiskAt(self, old)
+    if fit is None:
+        return False
+    setattr(cmask, attr, fit.center)
+    if _selected(self) is not cmask:
+        _fillMainTable(self, select=cmask.id)
+        _updateDetailsUI(self)
+    _update(self, cmask)
+    tellSnapped(self, old, fit)
+    return True
 
 
 def _setCircleRadius(h, r):
@@ -716,6 +802,7 @@ def _fillMainTable(self, select=None):
 def _syncFromMainTable(self):
     """Read Label/Enable/Show/weight edits back into the masks."""
     t = self.CDT
+    clearNotChanged(self)
     for row, cmask in enumerate(self.A.Custom.values()):
         if t.item(row, _LABEL) is None:
             continue
@@ -723,9 +810,9 @@ def _syncFromMainTable(self):
         cmask.enabled = t.item(row, _ENABLE).checkState() == qtc.Qt.CheckState.Checked
         cmask.shown = t.item(row, _SHOW).checkState() == qtc.Qt.CheckState.Checked
         try:
-            cmask.weight = float(t.item(row, _WEIGHT).text())
-        except ValueError:
-            pass
+            cmask.weight = tableNumber(t.item(row, _WEIGHT).text())
+        except ValueError as exc:                   # _fillMainTable below puts the old weight back
+            self.statusBar.showMessage(f"Not changed: {exc}", 8000)
         _setVisible(self, cmask)
     _fillMainTable(self)
 
@@ -770,38 +857,51 @@ def _fillDetailsTable(self, cmask):
 
 
 def _syncFromDetailsTable(self, cmask):
-    """Apply an edit of the details table to the selected mask's geometry."""
+    """Apply an edit of the details table to the selected mask's geometry; an entry that makes no
+    sense is put back, and the status bar says why.  Cells that were not edited keep their exact
+    value (the table shows four digits)."""
     d = self.CDDTable
-    rows = []
-    for row in range(d.rowCount()):
-        vals = []
-        for col in range(3):
-            item = d.item(row, col)
-            try:
-                vals.append(float(item.text()) if item is not None and item.text() else None)
-            except ValueError:
-                vals.append(None)
-        rows.append(vals)
-    if any(r[0] is None or r[1] is None for r in rows):
-        _fillDetailsTable(self, cmask)          # reject the edit
+    shape = diffraction_shape(self.D)
+    pts, radii, edited = [], [], set()
+    try:
+        for row, (p, r) in enumerate(cmask.points()):
+            values = [*_toTable(self, p), None if r is None else r * self.DfPxR]
+            for col, old in enumerate(values):
+                item = d.item(row, col)
+                if old is None or item is None or item.text() == f"{old:.4g}":
+                    continue
+                values[col] = tableNumber(item.text())
+                edited.add((row, col))
+            if edited and not self.DfPxR > 0:
+                raise ValueError("The diffraction scale is 0: set the mrad per pixel first")
+            if (row, 2) in edited and values[2] < 0:
+                raise ValueError("A radius cannot be negative")
+            pts.append(_fromTable(self, values[0], values[1]) if edited & {(row, 0), (row, 1)}
+                       else np.asarray(p, float))
+            radii.append(values[2] / self.DfPxR if (row, 2) in edited else r)
+            if np.max(np.abs(pts[-1])) > _MAX_POSITION or (radii[-1] or 0) > _MAX_POSITION:
+                raise ValueError("That is too far from the pattern")
+            if cmask.type in ("Grid", "GridNoCenter") and (row, 2) in edited and radii[-1] > np.hypot(*shape):
+                raise ValueError("The apertures of a grid cannot be larger than the pattern")
+    except ValueError as exc:
+        _fillDetailsTable(self, cmask)
+        self.statusBar.showMessage(f"Not changed: {exc}", 8000)
         return
-    pts = [_fromTable(self, r[0], r[1]) for r in rows]
-    radii = [None if r[2] is None else r[2] / self.DfPxR for r in rows]
-    edited = d.currentRow()
 
     if cmask.type == "Circle":
         cmask.p1, cmask.r1 = pts[0], radii[0]
     elif cmask.type in ("Grid", "GridNoCenter"):
         cmask.p1, cmask.p2 = pts[0], pts[1]
-        cmask.r1 = radii[1] if edited == 1 else radii[0]
+        cmask.r1 = radii[1] if (1, 2) in edited else radii[0]
     elif cmask.type == "Bandpass":
-        cmask.p1 = pts[1] if edited == 1 else pts[0]
+        cmask.p1 = pts[1] if edited & {(1, 0), (1, 1)} else pts[0]
         cmask.r1, cmask.r2 = radii[0], radii[1]
     elif cmask.type == "Wedge":
         cmask.p1, cmask.p2 = pts[0], pts[1]
     elif cmask.type == "Polygon":
         cmask.vertices = np.array(pts)
     _update(self, cmask)
+    clearNotChanged(self)
 
 
 def _updateDetailsUI(self):
@@ -1081,6 +1181,8 @@ def _draw(self, cmask):
         h.connect()
         signal = getattr(h, "updateCircle", None) or getattr(h, "updatePoly", None) or h.positionChanged
         signal.connect(lambda *_, _c=cmask, _k=k: _onHandleMoved(self, _c, _k))
+        if cmask.type in SNAP_TYPES:
+            h.rightClick.connect(lambda ev, _c=cmask, _k=k: _showApertureMenu(self, _c, _k, ev))
     for h in hs:
         # the passive outline (mirrored copy, grid sites, wedge, contour) moves with the dragged handle,
         # and so do the mask's other handles (a grid's other basis aperture takes the new radius)

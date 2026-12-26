@@ -29,7 +29,7 @@ def importCallbacks(self):
 
         case self.ImportWindow.ImportDataButton:  # Import data
             self.T.Preview = D()
-            if not os.path.exists(self.ImportWindow.ImpFilePath.text()):
+            if not os.path.isfile(self.ImportWindow.ImpFilePath.text()):
                 notifDLG(self, self.ImportWindow, 'warn', 'The entered file path is invalid!', 'Invalid File!')
             elif self.ImportWindow.ImpDataType.currentData() == "unknown":
                 notifDLG(self, self.ImportWindow, 'warn', 'Select the correct data type!', 'Select Data Type!')
@@ -73,7 +73,7 @@ def previewImportOptions(self, warn: bool = True):
     """The Import window's options for previewing a frame (stored in ``self.T.Preview``), or None when
     the file path is invalid or the data type is unknown (with *warn*, a message says which)."""
     self.T.Preview = D()
-    if not os.path.exists(self.ImportWindow.ImpFilePath.text()):
+    if not os.path.isfile(self.ImportWindow.ImpFilePath.text()):
         if warn:
             notifDLG(self, self.ImportWindow, 'warn', 'The entered file path is invalid!', 'Invalid File!')
         return None

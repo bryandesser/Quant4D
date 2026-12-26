@@ -104,6 +104,14 @@ Editing the selected mask
   beam again).  Press
   the button again to hide the **+**: the axis stays locked where it is.  Rotations and flips of such a mask turn about its axis.
 - **Mirror** (Circle and Wedge) through the centre axis.
+- **Snap to Disk** — right-click a Circle, or either draggable aperture of a
+  Grid, to centre it on the diffraction disk under it, to a fraction of a
+  pixel.  The disk can be orders of magnitude weaker than the transmitted beam
+  and unevenly bright; dead pixels are ignored.  The aperture keeps its radius.
+  The disk's radius is expected to be within about 25% of the transmitted
+  beam's (so align the beam first), and its centre within one beam radius of the
+  aperture's.  The status bar of the main window says how far it moved; if no
+  disk is found, nothing moves.
 - **Invert** the mask (``max − mask``: swaps inside and outside of a binary
   mask, reverses grey levels).
 - **Intra-mask mode** — how the parts of one mask combine (Grid, and a

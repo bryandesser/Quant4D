@@ -42,7 +42,7 @@ class importThread(qtc.QObject):
                     self.progress.emit(percent)
 
             data = read_frames(self.on_disk, self.scan, self.detector, self.frames, self.pixels, report)
-        except (OSError, ValueError, MemoryError) as exc:
+        except Exception as exc:
             self.failed.emit(f"{type(exc).__name__}: {exc}")
         else:
             self.result.emit(data)

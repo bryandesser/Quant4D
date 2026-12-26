@@ -77,7 +77,7 @@ def showPreviewFrame(self, warn: bool = False):
                                          d.DataType, d.FrHead, d.FrFoot, d.ByteOrder, d.AxisOrder)
             frame = np.asarray(frames[ify * d.DNFrX + ifx], dtype=float).reshape(d.DNPxY, d.DNPxX)
             del frames
-    except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError) as exc:
         notifDLG(self, self, 'error',
                  f"Errors occurred during preview! Maybe reached end-of-file.\n\n{exc}",
                  'Error during Preview!')

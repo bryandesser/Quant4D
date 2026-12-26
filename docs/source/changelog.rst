@@ -1,6 +1,31 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+- **Snap to Disk.**  Right-click a custom **Circle**, either draggable aperture
+  of a **Grid**, or the aperture in **Virtual Aperture** mode, to centre it on the
+  diffraction disk under it, even one that is far weaker than the transmitted beam or unevenly bright.  Nothing
+  moves if no disk is found.
+- **Picking the beam.**  A double-click in Alignment mode fits the disk that was
+  clicked, so weak disks are found too.  The centre can differ slightly from
+  before.
+- **Typing slips in the tables.**  Something that is not a number (``,7`` for
+  ``.7``, or nothing) typed as the radius of a custom mask closed the program.
+  Such an entry is now put back and the status bar says why, also in the mask
+  weights and the vertices of a real-space polygon.  Editing one number of a mask
+  no longer rounds its others to the four digits shown.
+- **Unexpected errors** no longer close the program: a window says what happened
+  and the analysis can still be saved.
+- **8-bit HDF5 datasets** can be imported (they raised an error).
+- **Fixed crashes**: saving images under a name that is not allowed, at a DPI of 0,
+  or with some label texts; saving a profile, FFT, measurement or region statistics
+  where it cannot be written (such as a file open in Excel); importing a folder, a
+  bare file name, an empty ``.dm3``/``.dm4`` or an HDF5 file without a usable
+  dataset; opening a ``.json`` that is not a session; and a very deeply nested mask
+  formula.
+
 1.4.0 (2026-12-24)
 ------------------
 

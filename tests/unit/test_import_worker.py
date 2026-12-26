@@ -4,6 +4,8 @@ The import worker (callbacks.threading_workers.importThread) called on the test'
 In the app it runs on a QThread, which coverage.py cannot trace, so these tests call ``run()``
 directly and check the signals it emits.
 """
+from typing import Any
+
 import numpy as np
 
 from quant4d.callbacks.io.raw import read_frames
@@ -54,6 +56,16 @@ def test_a_read_error_is_reported_not_raised(qapp):
     assert got["result"] == [] and len(got["failed"]) == 1
     assert got["failed"][0].split(":")[0] in ("ValueError", "OSError", "MemoryError")
     assert got["finished"] == 1
+
+
+def test_any_other_error_is_reported_too(qapp):
+    """Such as TypeError for a compound HDF5 dataset; unreported, the windows stayed disabled."""
+    _, scan, detector = _frames()
+    on_disk: Any = 5                    # no array at all
+    worker = importThread(on_disk, scan, detector, None, None)
+    got = _record(worker)
+    worker.run()
+    assert got["result"] == [] and len(got["failed"]) == 1 and got["finished"] == 1
 
 
 def test_closes_an_hdf5_like_source(qapp):
