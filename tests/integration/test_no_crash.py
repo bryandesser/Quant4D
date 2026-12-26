@@ -183,50 +183,94 @@ def test_a_very_deep_formula(formula):
 # ---------------------------------------------------------------------- the guard for anything else
 _SCRIPT = """
 import sys
+import weakref
 from PyQt5 import QtCore as qtc, QtWidgets as qtw
 from quant4d import error_guard
 from quant4d.callbacks import window_manager
+
 enabled = []
 window_manager.enableWindows = lambda w, sw=True: enabled.append(sw)
-app = qtw.QApplication([])
+
+
 class Main(qtw.QMainWindow):
     pass
-w = Main()
-w.statusBar = qtw.QStatusBar(w)
-if sys.argv[1] == "guarded":
-    error_guard.install(w)
+
+
 def boom():
     raise RuntimeError("a bug")
-button = qtw.QPushButton(w)
-button.clicked.connect(lambda: boom())
-for _ in range(3):
-    button.click()
-app.processEvents()
-boxes = [b for b in app.topLevelWidgets() if isinstance(b, qtw.QMessageBox)]
-print(len(boxes), boxes[0].text(), "boom" in boxes[0].detailedText(), boxes[0].isModal(), enabled, w.statusBar.currentMessage())
+
+
+def interrupt():
+    raise KeyboardInterrupt
+
+
+def leave():
+    sys.exit(7)                         # as MainWindow.closeEvent
+
+
+def errors(app, w):
+    button = qtw.QPushButton(w)
+    button.clicked.connect(lambda: boom())
+    for _ in range(3):
+        button.click()
+
+    def check():
+        boxes = [b for b in app.topLevelWidgets() if isinstance(b, qtw.QMessageBox)]
+        print(len(boxes), boxes[0].text(), "boom" in boxes[0].detailedText(), boxes[0].isModal(), boxes[0].isVisible(),
+              enabled, w.statusBar.currentMessage(), flush=True)
+        app.quit()                      # with the error's window still open
+    qtc.QTimer.singleShot(0, check)
+
+
+def launch(how):                        # as quant4d.app._launch
+    app = qtw.QApplication(["quant4d"])
+    w = Main()
+    w.statusBar = qtw.QStatusBar(w)
+    w.show()
+    windows.append(weakref.ref(w))
+    if how != "bare":
+        error_guard.install(w)
+    app.aboutToQuit.connect(lambda: print("quit", flush=True))
+    qtc.QTimer.singleShot(0, {"interrupt": interrupt, "exit": leave}.get(how, lambda: errors(app, w)))
+    qtc.QTimer.singleShot(20000, lambda: app.exit(5))
+    return app.exec()
+
+
+windows = []
+code = launch(sys.argv[1])
+print("window kept alive" if windows[0]() is not None else "window gone", flush=True)
+sys.exit(code)
 """
+
+
+def _run(how):
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
+    if sys.platform == "win32":
+        env["QT_QPA_PLATFORM"] = "windows"      # a QMessageBox crashes offscreen there (see MainWindow.closeEvent)
+    return subprocess.run([sys.executable, "-X", "faulthandler", "-c", _SCRIPT, how], capture_output=True, text=True,
+                          timeout=100, env=env)
 
 
 def test_an_unexpected_error_does_not_end_the_program():
-    def run(how):
-        return subprocess.run([sys.executable, "-c", _SCRIPT, how], capture_output=True, text=True, timeout=100,
-                              env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
-    guarded = run("guarded")
-    assert guarded.returncode == 0, guarded.stderr
-    assert guarded.stdout.strip() == "1 RuntimeError: a bug True False [True, True, True] Error: RuntimeError: a bug"
-    assert guarded.stderr.count("RuntimeError: a bug") == 3         # the traceback is still printed
-    assert run("bare").returncode != 0
+    done = _run("errors")
+    assert done.stdout.splitlines() == [
+        "1 RuntimeError: a bug True False True [True, True, True] Error: RuntimeError: a bug", "quit", "window gone",
+    ], done.stderr
+    assert done.stderr.count("RuntimeError: a bug") == 3            # the traceback is still printed
+    assert done.returncode == 0, done.stderr
+
+
+def test_without_the_guard_an_error_ends_the_program():
+    done = _run("bare")
+    assert done.returncode != 0 and not done.stdout
 
 
 def test_ctrl_c_still_quits():
-    script = _SCRIPT.split("def boom")[0] + """
-def interrupt():
-    raise KeyboardInterrupt
-qtc.QTimer.singleShot(0, interrupt)
-qtc.QTimer.singleShot(20000, lambda: app.exit(5))
-app.aboutToQuit.connect(lambda: print("autosaved"))
-sys.exit(app.exec())
-"""
-    done = subprocess.run([sys.executable, "-c", script, "guarded"], capture_output=True, text=True, timeout=100,
-                          env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
-    assert done.returncode == 130 and "autosaved" in done.stdout, done.stderr
+    done = _run("interrupt")
+    assert done.stdout.splitlines() == ["quit", "window gone"], done.stderr
+    assert done.returncode == 130, done.stderr
+
+
+def test_quitting_from_a_window_still_works():
+    done = _run("exit")
+    assert done.returncode == 7 and "Error" not in done.stderr, done.stderr

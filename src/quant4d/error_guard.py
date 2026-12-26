@@ -9,6 +9,7 @@ from __future__ import annotations
 import sys
 import threading
 import traceback
+import weakref
 
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtWidgets as qtw
@@ -21,8 +22,12 @@ _ADVICE = ("Quant4D is still running, but this action was not completed. Saving 
 def install(window) -> None:
     """Report unhandled exceptions over the main *window* from now on."""
     seen: set = set()
+    alive = weakref.ref(window)         # sys keeps the hook to the very end: the window must not outlive Qt with it
 
     def report(title: str, details: str, new: bool) -> None:
+        window = alive()
+        if window is None:
+            return
         try:
             from .callbacks.window_manager import enableWindows
             enableWindows(window, True)                 # the action may have disabled them
@@ -39,6 +44,9 @@ def install(window) -> None:
 
     def hook(kind, exc, tb) -> None:
         sys.__excepthook__(kind, exc, tb)
+        for name in ("last_exc", "last_value", "last_traceback"):       # they keep every variable of the calls alive:
+            if hasattr(sys, name):                                      # the window, and any image or dataset in use
+                setattr(sys, name, None)
         if issubclass(kind, KeyboardInterrupt):         # Ctrl+C in the terminal: quit (the last autosave still runs)
             qtw.QApplication.exit(130)
             return
