@@ -8,6 +8,9 @@ Unreleased
   of a **Grid**, or the aperture in **Virtual Aperture** mode, to centre it on the
   diffraction disk under it, even one that is far weaker than the transmitted beam or unevenly bright.  Nothing
   moves if no disk is found.
+- **Fit Lattice.**  Right-click a draggable aperture of a **Grid** to fit the grid to
+  all the diffraction disks that can be seen, from two roughly placed apertures.  The status
+  bar gives the two spacings and the angle between them.
 - **Picking the beam.**  A double-click in Alignment mode fits the disk that was
   clicked, so weak disks are found too.  The centre can differ slightly from
   before.

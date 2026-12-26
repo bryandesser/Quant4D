@@ -2,7 +2,7 @@
 
 Status: phases 1 and 3 are implemented in both Quant4D (Python) and Quant4D_matlab. Phase 2 has been tried
 on one pattern at two display contrasts (8-bit); raw detector counts are still to be tried. Phase 4 (the
-lattice) is open. The text below is the plan as proposed; what changed since:
+lattice) is implemented as **Fit Lattice** in a Grid's right-click menu, and is still to be tried on real data. The text below is the plan as proposed; what changed since:
 
 - The accepted radius range is 25% either side of the beam's, as weak disks look smaller than the beam,
   and the accept threshold is 1.2.

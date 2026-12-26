@@ -181,6 +181,81 @@ def test_double_click_with_a_beam_radius_far_too_small(cust, monkeypatch):
         assert np.hypot(x - c[0], y - c[1]) < 0.5 and r == pytest.approx(22, abs=0.7)
 
 
+# ---------------------------------------------------------------------- Fit Lattice
+A, B = np.array([5.3, 0.5]), np.array([-0.7, 5.1])      # the test pattern is small
+
+
+@pytest.fixture()
+def lattice(cust):
+    """The window with a lattice of weak disks about a point near the beam centre; yields (window, that point)."""
+    w, _, _ = cust
+    ny, nx = diffraction_shape(w.D)
+    yy, xx = np.mgrid[0:ny, 0:nx]
+    o = np.asarray(w.B0, float) + [0.4, -0.3]
+    image = np.full((ny, nx), 10.0)
+    for i in range(-6, 7):
+        for j in range(-6, 7):
+            c = o + i * A + j * B
+            image += (1e4 if i == j == 0 else 100) * 0.5 * (1 - np.tanh((np.hypot(xx - c[0], yy - c[1]) - 1.6) / 0.4))
+    w.Fig.Diffraction.Image = image + np.random.default_rng(0).normal(0, 1, image.shape)
+    w.TBR.blockSignals(True)
+    w.TBR.setValue(1.6)
+    w.TBR.blockSignals(False)
+    return w, o
+
+
+@pytest.mark.parametrize("button", ["CDNewGrid", "CDNewGridNoCenter"])
+def test_fit_lattice_from_the_menu(lattice, qapp, monkeypatch, button):
+    monkeypatch.setattr(qtw.QMenu, "popup", lambda *a, **k: None)
+    w, o = lattice
+    b0 = np.asarray(w.B0, float)
+    cmask = _new(w, qapp, button, p1=o + A + [0.7, -0.6], p2=o + B + [-0.6, -0.7], r1=1.5)
+    menu = _right_click(w, cmask.p1)
+    assert [a.text() for a in menu.actions()] == ["Snap to Disk", "Fit Lattice"]
+    menu.actions()[1].trigger()
+    qapp.processEvents()
+    assert qtw.QApplication.overrideCursor() is None
+    np.testing.assert_allclose([cmask.p1 - b0, cmask.p2 - b0], [A, B], atol=0.25)     # about the beam centre
+    assert cmask.r1 == 1.5 and cmask.axis is None
+    np.testing.assert_allclose(cmask.handles[1].center, cmask.p2)
+    message = w.statusBar.currentMessage()
+    assert message.startswith("Lattice fitted to ") and message.endswith(" px from the grid's")
+
+
+def test_fit_lattice_moves_a_shown_axis(lattice, qapp):
+    w, o = lattice
+    cmask = _new(w, qapp, "CDNewGrid", p1=o + A + [0.7, -0.6], p2=o + B + [-0.6, -0.7], r1=1.5)
+    w.CDAxis.click()
+    qapp.processEvents()
+    assert cd.fitLattice(w, cmask)
+    np.testing.assert_allclose([cmask.axis, cmask.p1, cmask.p2], [o, o + A, o + B], atol=0.25)
+    w.CDAxis.click()                                        # hidden again: locked
+    kept = cmask.axis.copy()
+    assert cd.fitLattice(w, cmask)
+    np.testing.assert_array_equal(cmask.axis, kept)
+
+
+def test_no_lattice_moves_nothing(lattice, qapp):
+    w, o = lattice
+    w.Fig.Diffraction.Image = np.random.default_rng(1).normal(10, 1, diffraction_shape(w.D))
+    cmask = _new(w, qapp, "CDNewGrid", p1=o + A, p2=o + B)
+    assert not cd.fitLattice(w, cmask)
+    np.testing.assert_array_equal([cmask.p1, cmask.p2], [o + A, o + B])
+    assert w.statusBar.currentMessage() == "No lattice found here"
+
+
+def test_fit_lattice_can_be_undone(lattice, qapp):
+    from quant4d.callbacks.undo import record, undo
+    w, o = lattice
+    cmask = _new(w, qapp, "CDNewGrid", p1=o + A + [0.7, -0.6], p2=o + B)
+    start = cmask.p1.copy()
+    record(w)
+    assert cd.fitLattice(w, cmask)
+    undo(w)
+    qapp.processEvents()
+    np.testing.assert_allclose(list(w.A.Custom.values())[-1].p1, start, atol=1e-6)
+
+
 # ---------------------------------------------------------------------- Virtual Aperture mode
 @pytest.fixture()
 def vrap(cust, qapp):

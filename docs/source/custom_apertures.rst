@@ -112,6 +112,14 @@ Editing the selected mask
   beam's (so align the beam first), and its centre within one beam radius of the
   aperture's.  The status bar of the main window says how far it moved; if no
   disk is found, nothing moves.
+- **Fit Lattice** — right-click either draggable aperture of a Grid to fit the grid
+  to all the diffraction disks that can be seen.  Put the two apertures roughly
+  (within about one beam radius) on two disks first, and align the beam.  Weak
+  disks are looked for where the others predict them; absent disks do no harm.
+  The status bar gives the two spacings and the angle between them.  The
+  grid's origin stays on its centre axis, and the status bar says how far from it
+  the disks' own centre is; while the centre axis is shown (the **+**), it moves
+  there too.  The apertures keep their radius.  If no lattice is found, nothing moves.
 - **Invert** the mask (``max − mask``: swaps inside and outside of a binary
   mask, reverses grey levels).
 - **Intra-mask mode** — how the parts of one mask combine (Grid, and a

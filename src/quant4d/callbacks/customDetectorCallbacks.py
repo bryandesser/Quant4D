@@ -55,7 +55,8 @@ _ENABLE, _SHOW, _WEIGHT, _LABEL = 3, 4, 5, 2
 
 AXIS_TYPES = ("Circle", "Grid", "GridNoCenter", "Bandpass", "Wedge")    # masks with a centre axis
 _MAX_POSITION = 1e6           # pixels: a coordinate or radius typed beyond this is a slip
-SNAP_TYPES = ("Circle", "Grid", "GridNoCenter")     # masks whose apertures snap to a diffraction disk
+GRID_TYPES = ("Grid", "GridNoCenter")
+SNAP_TYPES = ("Circle",) + GRID_TYPES               # masks whose apertures snap to a diffraction disk
 
 
 class CustomMask:
@@ -430,20 +431,25 @@ def _apertureUnder(self, event):
     return min(found, key=lambda f: f[:2])[2:] if found else None
 
 
-def apertureMenu(snap_to_disk):
-    """The right-click menu of an aperture, custom or virtual; *snap_to_disk* is called by its entry."""
+def apertureMenu(snap_to_disk, fit_lattice=None):
+    """The right-click menu of an aperture, custom or virtual; *snap_to_disk* is called by its entry,
+    and *fit_lattice* by the one a Grid has as well."""
     menu = qtw.QMenu()
     menu.setToolTipsVisible(True)
     snap = menu.addAction("Snap to Disk")
     assert snap is not None
     snap.setToolTip("Centre the aperture on the diffraction disk under it (its radius stays)")
-
     snap.triggered.connect(lambda *_: snap_to_disk())
+    if fit_lattice is not None:
+        fit = menu.addAction("Fit Lattice")
+        assert fit is not None
+        fit.setToolTip("Fit the grid to all the diffraction disks that can be seen (place both apertures roughly first)")
+        fit.triggered.connect(lambda *_: fit_lattice())
     return menu
 
 
-def showApertureMenu(self, snap_to_disk) -> None:
-    self._apertureMenu = apertureMenu(snap_to_disk)         # keep a reference while it is shown
+def showApertureMenu(self, snap_to_disk, fit_lattice=None) -> None:
+    self._apertureMenu = apertureMenu(snap_to_disk, fit_lattice)         # keep a reference while it is shown
     self._apertureMenu.popup(qtg.QCursor.pos())
 
 
@@ -455,7 +461,8 @@ def _showApertureMenu(self, cmask, k, event):
     if any(getattr(h, "isAxis", False) and h.point.contains(event)[0]
            for m in self.A.Custom.values() if m.enabled and m.shown for h in m.handles):
         return
-    showApertureMenu(self, lambda: snapToDisk(self, cmask, k))
+    showApertureMenu(self, lambda: snapToDisk(self, cmask, k),
+                     (lambda: fitLattice(self, cmask)) if cmask.type in GRID_TYPES else None)
 
 
 def fitDiskAt(self, point):
@@ -492,6 +499,39 @@ def snapToDisk(self, cmask, k=0) -> bool:
         _updateDetailsUI(self)
     _update(self, cmask)
     tellSnapped(self, old, fit)
+    return True
+
+
+def fitLattice(self, cmask) -> bool:
+    """Fit a Grid's two vectors to all the diffraction disks that can be seen, starting from its two
+    apertures; their radius stays.  The origin moves with a centre axis that is shown (CDAxis); else it
+    stays, and the status bar says how far the disks' own centre is from it.  Nothing moves when no lattice is found."""
+    if cmask.type not in GRID_TYPES or self.Fig.Diffraction.Image is None:
+        return False
+    image = np.asarray(self.Fig.Diffraction.Image, float).reshape(diffraction_shape(self.D))
+    origin = _axis(self, cmask)
+    qtw.QApplication.setOverrideCursor(qtc.Qt.CursorShape.WaitCursor)
+    try:
+        fit = compute.fit_lattice(image, origin, cmask.p1, cmask.p2, self.TBR.value())
+    finally:
+        qtw.QApplication.restoreOverrideCursor()
+    if not fit.found:
+        self.statusBar.showMessage("No lattice found here", 8000)
+        return False
+    off = ""
+    if cmask.axisFree:
+        origin = cmask.axis = fit.origin
+    else:
+        off = f"; its centre is {np.hypot(*(fit.origin - origin)):.1f} px from the grid's"
+    cmask.p1, cmask.p2 = origin + fit.a, origin + fit.b
+    if _selected(self) is not cmask:
+        _fillMainTable(self, select=cmask.id)
+        _updateDetailsUI(self)
+    _update(self, cmask)
+    lengths = np.hypot(*fit.a), np.hypot(*fit.b)
+    angle = np.degrees(np.arccos(np.clip(fit.a @ fit.b / (lengths[0] * lengths[1]), -1, 1)))
+    self.statusBar.showMessage(f"Lattice fitted to {len(fit.disks)} disks: {lengths[0]:.2f} and {lengths[1]:.2f} px, "
+                               f"{angle:.1f}° apart{off}", 15000)
     return True
 
 
