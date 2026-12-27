@@ -1,8 +1,8 @@
 Changelog
 =========
 
-Unreleased
-----------
+1.5.0 (2026-12-27)
+------------------
 
 - **Snap to Disk.**  Right-click a custom **Circle**, either draggable aperture
   of a **Grid**, or the aperture in **Virtual Aperture** mode, to centre it on the

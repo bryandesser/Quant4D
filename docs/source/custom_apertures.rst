@@ -120,6 +120,8 @@ Editing the selected mask
   grid's origin stays on its centre axis, and the status bar says how far from it
   the disks' own centre is; while the centre axis is shown (the **+**), it moves
   there too.  The apertures keep their radius.  If no lattice is found, nothing moves.
+  It works best when the disks do not overlap: with overlapping disks (a highly
+  convergent beam) it may find no lattice.
 - **Invert** the mask (``max − mask``: swaps inside and outside of a binary
   mask, reverses grey levels).
 - **Intra-mask mode** — how the parts of one mask combine (Grid, and a
