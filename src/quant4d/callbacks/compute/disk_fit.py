@@ -146,7 +146,17 @@ def fit_disk(image, near: Sequence[float] | np.ndarray, radius: float, search: f
     return best[1] if best is not None else _fit(image, near, radius, search)._replace(found=False)
 
 
-def _fit(image, near, radius, search) -> DiskFit:
+def usable_pixels(image) -> tuple[np.ndarray, np.ndarray]:
+    """*image* as float with 0 for non-finite values, and which of its pixels have data.  Of the whole
+    pattern, so :func:`fit_lattice` does it once for all its disks."""
+    img = np.asarray(image, dtype=float)
+    finite = np.isfinite(img)
+    img = np.where(finite, img, 0.0)
+    gaps = _gaps(img)
+    return img, finite & ~gaps & detector_area(np.where(gaps, 1.0, img))
+
+
+def _fit(image, near, radius, search, usable=None) -> DiskFit:
     img = np.asarray(image, dtype=float)
     near = np.asarray(near, dtype=float).ravel()
     radius = float(radius)
@@ -163,11 +173,8 @@ def _fit(image, near, radius, search) -> DiskFit:
     ys, xs = slice(max(0, y0 - m), y0 + m + 1), slice(max(0, x0 - m), x0 + m + 1)
     if ys.stop - ys.start < 3 or xs.stop - xs.start < 3 or min(img[ys, xs].shape) < 3:
         return failed
-    finite = np.isfinite(img)
-    img = np.where(finite, img, 0.0)
-    gaps = _gaps(img)
-    cut = img[ys, xs]
-    good = (finite & ~gaps & detector_area(np.where(gaps, 1.0, img)))[ys, xs]
+    img, usable = usable_pixels(img) if usable is None else (img, usable)
+    cut, good = img[ys, xs], usable[ys, xs]
     if good.sum() < 9:
         return failed
     cut = np.where(good, cut, 0.0)
