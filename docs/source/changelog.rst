@@ -1,6 +1,18 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+- **Results change: annular and CoM detectors end at the drawn outer circle.**  They
+  also counted the pixels up to one Annular Integration Step beyond it, so BF, ABF and
+  ADF values were too high, and detectors that share a radius overlapped.  To reproduce
+  an earlier image, make the outer radius one step larger.  DPC images do not change, but
+  their mask is now shown as it is used.  For CoM, set the outer radius slightly larger than
+  the beam.  Saved sessions keep their radii, so their annular and CoM values change too.
+- The inner and outer radius stay at least one step apart, and the outermost pixels can
+  be selected.
+
 1.5.0 (2026-12-27)
 ------------------
 

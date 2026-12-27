@@ -64,9 +64,9 @@ def ring_integrals(data: np.ndarray, k: np.ndarray, device: Any = None) -> np.nd
     Returns
     -------
     np.ndarray, shape (n_frames, n_rings)
-        Summing columns ``ri .. ro`` gives the image for an annular detector
-        spanning those rings, so the radii can be changed without touching the
-        data again.
+        Summing columns ``ri .. ro - 1`` gives the image for the annular detector
+        ``ri <= r < ro`` (radii in ring widths), so the radii can be changed
+        without touching the data again.
     """
     k = np.asarray(k)
     out = None
@@ -83,8 +83,12 @@ def ring_integrals(data: np.ndarray, k: np.ndarray, device: Any = None) -> np.nd
 
 
 def annular_mask(k: np.ndarray, ri: int, ro: int) -> np.ndarray:
-    """Boolean mask of the pixels in rings ``ri .. ro`` inclusive, same shape as *k*."""
-    return (k >= ri) & (k <= ro)
+    """Boolean mask of the annular detector ``ri <= r < ro`` (radii in ring widths), same shape as *k*.
+
+    These are rings ``ri .. ro - 1``: ring *n* covers ``n <= r < n + 1``, so ring *ro* starts at the
+    outer radius and is outside.  Detectors that share a radius share no pixels.
+    """
+    return (k >= ri) & (k < ro)
 
 
 def masked_sum(data: np.ndarray, mask: np.ndarray, device: Any = None) -> np.ndarray:
@@ -132,13 +136,13 @@ def ring_moments(data: np.ndarray, k: np.ndarray, center, device: Any = None) ->
 
 def com_from_rings(ring_sums: np.ndarray, mx: np.ndarray, my: np.ndarray, ri: int, ro: int,
                    ) -> tuple[np.ndarray, np.ndarray]:
-    """Centre of mass for the detector of rings ``ri .. ro`` (as :func:`annular_mask`).
+    """Centre of mass for the detector ``ri <= r < ro``, in ring widths (as :func:`annular_mask`).
 
     *ring_sums* is :func:`ring_integrals` flattened to ``(n_frames, n_rings)``; *mx*, *my* come
     from :func:`ring_moments`.  Same result as ``center_of_mass(data, annular_mask(k, ri, ro),
     center)`` (to float32 rounding), in O(frames x rings) instead of a pass over the dataset.
     """
-    sl = slice(int(ri), int(ro) + 1)
+    sl = slice(int(ri), int(ro))
     s = np.asarray(ring_sums[:, sl], dtype=np.float64).sum(axis=1)
     sx = np.asarray(mx[:, sl], dtype=np.float64).sum(axis=1)
     sy = np.asarray(my[:, sl], dtype=np.float64).sum(axis=1)

@@ -22,6 +22,10 @@ CoM mode produces the following real-space images:
   taken with the same Fourier derivative that integrates iCoM, so dCoM is the
   Laplacian of iCoM
 
+Set the outer radius slightly larger than the transmitted beam (by 2 pixels or more) for a
+quantitative **CoM**.  With the circle on the beam's edge, the part of the beam that
+moves across it is not counted, and the deflection comes out too small.
+
 Show Image Windows
 ------------------
 
