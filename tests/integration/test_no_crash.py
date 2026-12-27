@@ -52,7 +52,8 @@ def test_save_images_with_an_impossible_name(loaded_app, qapp, tmp_path, told, p
         sw.SaveImgList.clearSelection()
 
 
-@pytest.mark.parametrize("template", ["{image.foo}", "{image[foo]}", "{image:99999999999}", "{", "{0}"])
+@pytest.mark.parametrize("template", ["{image.foo}", "{image[foo]}", "{image:99999999999}", "{image:1000}",
+                                      "{image:.99999999999}", "{", "{0}"])
 def test_odd_labels_stay_as_typed(template):
     from quant4d.callbacks.figure_export import formatLabel
     assert formatLabel(template, {"image": "Real"}) == template

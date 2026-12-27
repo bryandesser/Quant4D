@@ -12,6 +12,8 @@ Unreleased
   the beam.  Saved sessions keep their radii, so their annular and CoM values change too.
 - The inner and outer radius stay at least one step apart, and the outermost pixels can
   be selected.
+- An image label with an absurd width, such as ``{image:99999999999}``, is left as typed.  On a
+  computer with a lot of memory it filled about 100 GB.
 
 1.5.0 (2026-12-27)
 ------------------
