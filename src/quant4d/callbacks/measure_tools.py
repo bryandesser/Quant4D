@@ -27,6 +27,7 @@ from ..annotationsClasses.interactiveRectangle import InteractiveRectangle
 from . import compute
 from .profile_tools import arm, axisScale, toolImage
 from .signals import slot
+from .utils import saved
 
 __all__ = ["MeasureTool", "RegionStatsTool", "armMeasure", "armRegionStats", "MeasureWindow"]
 
@@ -114,10 +115,12 @@ class _Tool(qtc.QObject):
         path = str(path)
         if not path.lower().endswith(".csv"):
             path += ".csv"
-        with open(path, "w", encoding="utf-8", newline="") as f:
-            f.write(f"# Quant4D {self.kind.lower()} of {self.fig.name}\n")
-            f.write(compute.stats_text(self.rows, sep=","))
-        return path
+
+        def write() -> None:
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(f"# Quant4D {self.kind.lower()} of {self.fig.name}\n")
+                f.write(compute.stats_text(self.rows, sep=","))
+        return path if saved(self.app, self.window, write) else None
 
     def _image(self):
         image = toolImage(self.app, self.id)

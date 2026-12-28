@@ -59,6 +59,10 @@ dCoM keeps the derivative of the scan taken as repeating, because mirroring make
 it less accurate at the edges.  dCoM is therefore **not** exactly the Laplacian of the
 iCoM image shown, and the pixels along the edges of dCoM are the least reliable.
 
+Set the outer radius slightly larger than the transmitted beam (by 2 pixels or more) for a
+quantitative **CoM**.  With the circle on the beam's edge, the part of the beam that
+moves across it is not counted, and the deflection comes out too small.
+
 Show Image Windows
 ------------------
 

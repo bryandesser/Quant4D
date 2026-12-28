@@ -464,6 +464,8 @@ def evaluate_mask_formula(formula: str, masks: dict, shape: tuple) -> np.ndarray
             result = _Parser(tokens, matlab_view).parse()
     except MaskMathError:
         raise
+    except RecursionError:
+        raise MaskMathError("the formula is nested too deeply") from None
     except (ValueError, TypeError, IndexError) as exc:     # e.g. sizes that do not agree
         raise MaskMathError(str(exc)) from None
     result = np.asarray(result)

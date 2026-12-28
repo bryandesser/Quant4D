@@ -25,18 +25,18 @@ diffraction-pattern window.
 The ``Ri`` and ``Ro`` values are synchronised with the spinboxes in the main
 window.
 
-The detector is made of whole rings, one **Annular Integration Step** wide, and
-is what is drawn: a pixel belongs to it when the distance of its centre from the
-beam centre is at least *Ri* and less than *Ro*.  Detectors that share a radius,
-such as 0–10 and 10–40 mrad, therefore share no pixels.  The circles snap to the
-rings when a drag ends, and at least one ring is always kept between them.  The
-largest outer radius reaches the farthest corner of the pattern.
+A pixel is counted when the distance *r* of its centre from the beam centre is
+*Ri* ≤ *r* < *Ro*: the detector ends at the circles drawn.  Two detectors that share a
+radius, such as 0 to α and α to 3α, therefore share no pixels.  CoM and DPC use the
+same pixels.
+
+The radii are whole **Annular Integration Steps** (below) and at least one step apart; a
+circle you drag snaps to the nearest step when you release it.  The largest outer radius
+reaches the farthest corner of the pattern.
 
 .. note::
-   Earlier versions also counted the ring just outside the outer circle.  Images
-   and values made with them (annular, CoM and DPC) differ slightly from the
-   present ones for the same radii; set the outer radius one step
-   larger to reproduce an earlier annular or CoM image.
+   Up to version 1.5.0 the annular and CoM detectors also counted one step beyond the
+   outer circle.  To reproduce such an image, make *Ro* one step larger.
 
 Annular integration step
 ------------------------

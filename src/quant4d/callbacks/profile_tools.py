@@ -38,6 +38,7 @@ from ..annotationsClasses.interactiveProfileLine import ProfileLine
 from ..annotationsClasses.interactiveRectangle import InteractiveRectangle
 from . import compute
 from .signals import slot
+from .utils import saved
 
 __all__ = ["toolImage", "axisScale", "arm", "armLineProfile", "disarm", "LineProfileTool", "ProfileWindow",
            "addToolActions", "refreshTools", "closeTools"]
@@ -281,8 +282,10 @@ class LineProfileTool(qtc.QObject):
         path = str(path)
         if not path.lower().endswith("." + kind):
             path += "." + kind
-        compute.save_profile(path, self.x, self.y, self.xlabel, "Intensity", self.comments())
-        return path
+
+        def write() -> None:
+            compute.save_profile(path, self.x, self.y, self.xlabel, "Intensity", self.comments())
+        return path if saved(self.app, self.window, write) else None
 
     # ------------------------------------------------------------------ drawing and closing
     def drawnFrom(self, event) -> None:

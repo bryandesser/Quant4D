@@ -67,7 +67,7 @@ def readSession(path: str) -> dict:
         if not text.lstrip().startswith("{"):
             raise ValueError("it does not hold a JSON object")
         return loads(text)
-    except ValueError as exc:            # UnicodeDecodeError, JSONDecodeError and StateError are all ValueErrors
+    except (ValueError, TypeError, RecursionError) as exc:      # JSON, text and state errors are ValueErrors
         if isinstance(exc, StateError):
             raise
         raise StateError(f"Not a Quant4D session: {exc}") from exc
