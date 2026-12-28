@@ -1,8 +1,8 @@
 Changelog
 =========
 
-Unreleased
-----------
+1.6.0 (2026-12-28)
+------------------
 
 - **Results change: annular and CoM detectors end at the drawn outer circle.**  They
   also counted the pixels up to one Annular Integration Step beyond it, so BF, ABF and
