@@ -120,7 +120,7 @@ def test_result_dropped_when_the_mode_changes(loaded_app, qapp, qtbot, threaded_
     assert win.computeThread.isPending("real")
     set_mode(win, qapp, "AnnMod")                    # before the virtual image arrives
     _idle(win, qtbot)
-    expected = win.adfImages[:, :, win.AnnRi.value()[0]: win.AnnRi.value()[1] + 1].sum(axis=2)
+    expected = win.adfImages[:, :, win.AnnRi.value()[0]: win.AnnRi.value()[1]].sum(axis=2)
     np.testing.assert_allclose(win.Fig.Real.Image, expected, rtol=1e-6)   # not the virtual image
     set_mode(win, qapp, "VrApMod")                   # and back: the aperture image is computed again
     _idle(win, qtbot)

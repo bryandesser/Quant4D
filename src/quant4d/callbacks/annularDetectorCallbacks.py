@@ -208,6 +208,8 @@ def annularDetectorCallbacks(self, source=_SENDER):
             """Update annular/round detector radii."""
             innerRadius, outerRadius = self.AnnRi.value()
             scale = self.DfPxR
+            # which radius gives way when the two meet: the one being moved
+            inner_moved = outerRadius == round(float(self.A.adf.radius[-1]) / self.D.annWidth)
 
             match self.sender():
                 case self.A.adf:
@@ -215,22 +217,20 @@ def annularDetectorCallbacks(self, source=_SENDER):
                     # which truncating turned into ring 2, so every drag of the outer ring used to
                     # move the inner one in by a ring, down to 0
                     rings = np.rint(np.nan_to_num(self.A.adf.radius / self.D.annWidth))
+                    inner_moved = innerRadius != int(rings[0]) and outerRadius == int(rings[-1])
                     innerRadius, outerRadius = (int(r) for r in rings)
                 case self.AnnRi_NF:
+                    inner_moved = True
                     innerRadius = round(
                         self.AnnRi_NF.value() / self.D.annWidth / scale
                     )
                 case self.AnnRo_NF:
+                    inner_moved = False
                     outerRadius = round(
                         self.AnnRo_NF.value() / self.D.annWidth / scale
                     )
 
-            # Swap if inner > outer (user dragged past each other)
-            if innerRadius > outerRadius:
-                innerRadius, outerRadius = outerRadius, innerRadius
-
-            innerRadius = max(0, innerRadius)
-            outerRadius = min(self.P.NRings, outerRadius)
+            innerRadius, outerRadius = ringPair(innerRadius, outerRadius, self.P.NRings, inner_moved)
 
             # Block signals to avoid update loops
             with signals_blocked(self.AnnRi, self.AnnRi_NF, self.AnnRo_NF):
@@ -238,8 +238,9 @@ def annularDetectorCallbacks(self, source=_SENDER):
                 self.AnnRi_NF.setValue(innerRadius * self.D.annWidth * scale)
                 self.AnnRo_NF.setValue(outerRadius * self.D.annWidth * scale)
 
-            # Sync the InteractiveAnnulus if the sender was not the annotation
-            if self.sender() is not self.A.adf:
+            # Draw the circles at the detector's edges.  While dragged they follow the mouse instead
+            # (the detector is the nearest whole rings), and snap to its edges when released
+            if self.sender() is not self.A.adf or not self.A.adf.dragging:
                 self.A.adf.radius = (
                     np.array([innerRadius, outerRadius])
                     .clip(np.finfo(np.single).eps, self.P.NRings)
@@ -363,9 +364,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
                 # here just recompute the real-space image from cached adfImages
                 mask_ann = compute.annular_mask(self.A.k, ri, ro)
                 self.Fig.DiffractionMask.Image = mask_ann.astype(self.D.DataType)
-                self.Fig.Real.Image = self.adfImages[
-                    :, :, ri: ro + 1
-                ].sum(axis=2)
+                self.Fig.Real.Image = self.adfImages[:, :, ri:ro].sum(axis=2)
 
             # CoM or DPC computation
             if dmod in ["CoMMod", "DPCMod"]:
@@ -413,7 +412,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
                 self.D.NFrY, self.D.NFrX, -1
             )
 
-            self.P.NRings = int(k.max())
+            self.P.NRings = int(k.max()) + 1        # the largest outer radius takes in the last ring
             self.Prev.AnnR = self.Prev.CoM_P = None         # images from the old rings are stale
 
             # Update UI slider limits (and keep the radii in pixels when the ring width changed)
@@ -423,7 +422,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
                 if width_changed and old_width:
                     scale = float(old_width) / float(self.D.annWidth)
                     ri, ro = int(round(ri * scale)), int(round(ro * scale))
-                self.AnnRi.setValue((min(ri, self.P.NRings), min(ro, self.P.NRings)))
+                self.AnnRi.setValue(ringPair(ri, ro, self.P.NRings))
             limitAnnUI()
             if self.A.adf is not None:              # the rings drawn on the pattern
                 ri, ro = self.AnnRi.value()
@@ -463,15 +462,13 @@ def annularDetectorCallbacks(self, source=_SENDER):
         Parameters
         ----------
         ri, ro : int
-            Inner and outer annular radii indices (in units of annWidth).
+            Inner and outer annular radii (in units of annWidth): rings ri .. ro - 1.
         sd : float
             Scan-direction rotation angle in degrees.
         syf : int
             Y-flip factor: +1 (no flip) or -1 (flipped).
         """
         mask = compute.annular_mask(self.A.k, ri, ro)
-        if not mask.any():
-            return
 
         # The field in the detector frame depends only on the data and the detector; the scan
         # direction and Y flip are applied afterwards, so changing them (a scan-direction drag,
@@ -547,7 +544,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
         Parameters
         ----------
         ri, ro : int
-            Annular radii indices.
+            Annular radii (in units of annWidth): rings ri .. ro - 1, as for CoM.
         dr : float
             Detector rotation angle in degrees.
         sd : float
@@ -556,8 +553,6 @@ def annularDetectorCallbacks(self, source=_SENDER):
             Y-flip factor: +1 (no flip) or -1 (flipped).
         """
         ann_mask = compute.annular_mask(self.A.k, ri, ro)
-        if not ann_mask.any():
-            return
 
         n_seg, n_rung = int(self.NSeg.value()), int(self.NRung.value())
         data, b0, device, width = self.Data, np.asarray(self.B0, float).copy(), self.D.GPU, float(self.D.annWidth)
@@ -716,6 +711,19 @@ def annularDetectorCallbacks(self, source=_SENDER):
 # ------------------------------------------------------------------
 # Module-level helpers
 # ------------------------------------------------------------------
+
+
+def ringPair(ri: int, ro: int, n_rings: int, inner_moved: bool = False) -> tuple[int, int]:
+    """Detector radii in whole rings: in order, within ``0 .. n_rings`` and at least one ring apart
+    (a detector is ``ri <= r < ro``, so equal radii would select nothing).  When they meet the outer
+    radius gives way, or the inner one if *inner_moved*."""
+    ri, ro = sorted((min(max(int(ri), 0), n_rings), min(max(int(ro), 0), n_rings)))
+    if ri == ro:
+        if (inner_moved and ri > 0) or ro == n_rings:
+            ri = max(0, ri - 1)
+        else:
+            ro += 1
+    return ri, ro
 
 
 #: Largest share of the free memory the per-ring CoM moments may use (frames x rings x 2 floats).

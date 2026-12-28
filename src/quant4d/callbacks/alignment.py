@@ -127,7 +127,7 @@ def moveTransBeam(self, sender=_FROM_SIGNAL):
         # Update UI limits
         self.TBR.setRange(0, self.P.RMax)
         self.TBR_NF.setRange(0, self.P.RMax)
-        self.AnnRi.setRange(0, int(np.ceil(self.P.RMax / float(self.D.annWidth))))   # in rings
+        self.AnnRi.setRange(0, int(self.P.RMax / float(self.D.annWidth)) + 1)   # in rings
         self.VrApR.setRange(0, self.P.RMax)
 
         # Update UI values

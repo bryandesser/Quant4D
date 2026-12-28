@@ -337,6 +337,7 @@ def apply_calibration(self, c: dict) -> None:
 def apply_annular(self, a: dict) -> None:
     if not a:
         return
+    from .annularDetectorCallbacks import ringPair
     if a.get("ring_width_px"):                  # the width the radii were counted in (not re-derived from
         self.D.annWidth = float(a["ring_width_px"])     # the rounded scale, which moves them by a fraction)
     width = float(self.D.annWidth) or 1.0
@@ -344,8 +345,7 @@ def apply_annular(self, a: dict) -> None:
     ro = int(round(float(a.get("outer_px", 0)) / width))
     with all_signals_blocked(self):
         lo, hi = self.AnnRi.minimum(), self.AnnRi.maximum()
-        ri, ro = sorted((min(max(ri, lo), hi), min(max(ro, lo), hi)))
-        self.AnnRi.setValue((ri, ro))
+        self.AnnRi.setValue(ringPair(max(ri, lo), max(ro, lo), hi))
         self.NSeg.setValue(int(a.get("segments", self.NSeg.value())))
         self.NRung.setValue(int(a.get("rungs", self.NRung.value())))
         self.DetRot.setValue(float(a.get("rotation_deg", self.DetRot.value())))

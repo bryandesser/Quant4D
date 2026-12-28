@@ -89,10 +89,10 @@ def test_radial_index_is_centred_on_xy(k):
 def test_ring_integrals_sum_to_annular_image(data, k):
     rings = compute.ring_integrals(data, k)
     assert rings.shape == (NFY * NFX, k.max() + 1)
-    for ri, ro in ((0, k.max()), (2, 7), (5, 5)):
+    for ri, ro in ((0, k.max() + 1), (2, 7), (5, 6), (5, 5)):
         mask = compute.annular_mask(k, ri, ro)
         expected = _cube(data)[:, mask].sum(axis=1)
-        np.testing.assert_allclose(rings[:, ri:ro + 1].sum(axis=1), expected, rtol=1e-5)
+        np.testing.assert_allclose(rings[:, ri:ro].sum(axis=1), expected, rtol=1e-5)
         np.testing.assert_allclose(compute.masked_sum(data, mask), expected, rtol=1e-5)
 
 
@@ -148,7 +148,7 @@ def test_divergence_of_a_linear_field():
 # ------------------------------------------------------------------------- DPC
 def _dpc_reference(data, k, center, ri, ro, ann_width, nseg, nrung, dr):
     """Segment by segment: integrate each segment, place it at its analytic centroid."""
-    ann = ((k >= ri) & (k <= ro)).ravel()
+    ann = ((k >= ri) & (k < ro)).ravel()
     yy, xx = np.mgrid[0:NPY, 0:NPX]
     x, y = (xx - center[0]).ravel(), (yy - center[1]).ravel()
     ang = np.degrees(np.arctan2(y, x)) % 360.0
@@ -229,7 +229,7 @@ def test_finely_segmented_dpc_converges_to_center_of_mass():
     frames = np.stack([np.exp(-(((xx - c[0] - sx) ** 2 + (yy - c[1] - sy) ** 2) / (2 * 9.0 ** 2))).ravel()
                        for sx, sy in shifts]).astype(np.float32)
     kk = compute.radial_index((ny, nx), c, 0.5)
-    mask = compute.annular_mask(kk, 0, 79)                # disc of radius 40 px
+    mask = compute.annular_mask(kk, 0, 80)                # disc of radius 40 px
     com = compute.center_of_mass(frames, mask, c)
     coarse = compute.segmented_dpc(frames, compute.segment_weights(mask, c, 0.0, 40.0, 4, 1))
     fine = compute.segmented_dpc(frames, compute.segment_weights(mask, c, 0.0, 40.0, 32, 20))

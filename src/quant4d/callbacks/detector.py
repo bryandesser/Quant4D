@@ -175,7 +175,9 @@ def detectorModeCallbacks(self):
         with signals_blocked(self.AnnRi):
             # radii in rings of D.annWidth pixels: the beam's edge to a third of the way out
             w = float(self.D.annWidth) if self.D is not None else 1.0
-            self.AnnRi.setValue((int(round(self.TBR.value() / w)), int(round((self.TBR.value() + self.P.RMax) / 3 / w))))
+            from .annularDetectorCallbacks import ringPair
+            ri, ro = round(self.TBR.value() / w), round((self.TBR.value() + self.P.RMax) / 3 / w)
+            self.AnnRi.setValue(ringPair(ri, ro, self.AnnRi.maximum()))
         self.VrApR.setValue(self.TBR.value())
         self.P.VrApXY = self.B0
         self.P.TransBeamInit = 1
