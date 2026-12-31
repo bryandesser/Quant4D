@@ -398,6 +398,18 @@ def test_ambiguous_half_turn_says_so(app, qapp, atoms_app, monkeypatch):
 
 
 # -------------------------------------------------------------------------------- line scans (6b)
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")     # (as an error, it hid the failure: numpy then kept the array)
+def test_an_image_of_one_pixel_is_drawn(app, qapp, tmp_path):
+    from quant4d.callbacks.plotting import plotImage
+    path = tmp_path / "point.raw"
+    make_dataset(1, 1).astype("<f4").tofile(path)
+    import_raw(app, qapp, path, 1, 1, 24, 16)
+    for value in (5.0, 0.5, -3.0, np.nan):          # (both display limits are the value itself)
+        app.Fig.Real.Image = np.full((1, 1), value)
+        plotImage(app, "Real")
+        assert app.ImageAx.Real.get_array().shape == (1, 1)
+
+
 @pytest.mark.parametrize("nfx, nfy", [(1, 9), (9, 1), (2, 7), (1, 1)])
 def test_line_scans_enter_every_mode(app, qapp, tmp_path, monkeypatch, nfx, nfy):
     import sys

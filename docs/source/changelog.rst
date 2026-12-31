@@ -35,6 +35,7 @@ Unreleased
   again.
 - **Detector radii** no longer drift when the scale is edited or the beam is moved in
   many small steps, and Swap Dataset keeps them with a ring width set by hand.
+- An image of a single probe position no longer raises an error.
 - **Auto-align** finds discs with a radius of up to half the detector (it was a
   quarter), and says so when no disc stands out.
 - Quant4D no longer changes the working directory when a file is opened.

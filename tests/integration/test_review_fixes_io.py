@@ -287,6 +287,8 @@ app.main([])
 
 def test_the_app_survives_an_error_in_a_slot(tmp_path):
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "XDG_CONFIG_HOME": str(tmp_path)}
+    if sys.platform == "win32":
+        env["QT_QPA_PLATFORM"] = "windows"      # the error's QMessageBox crashes offscreen there (as in test_no_crash)
     run = subprocess.run([sys.executable, "-c", _APP], capture_output=True, text=True, timeout=120, env=env)
     assert run.returncode == 0, run.stderr
     assert "ZeroDivisionError" in run.stderr and "ALIVE" in run.stdout
