@@ -25,9 +25,11 @@ any size up to about half the pattern, those near the current radius first.  A
 circle is accepted only if the pattern falls off across its edge most of the way
 round and it stands out from the noise; single hot pixels are ignored.  If no
 disc qualifies (also right after an import), Quant4D says so and keeps the beam
-centre and radius as they were: set them by hand.  If Auto chooses the wrong disk, **double-click the right disk** on the diffraction
-pattern: the beam is refitted to the detected circle nearest the click (or, if
-no circle is detected there, centred on the click with the current radius).
+centre and radius as they were: set them by hand.  If Auto chooses the wrong
+disk, **double-click the right disk** on the diffraction pattern: the beam is
+fitted to the disk there, even one much weaker than the others or unevenly
+bright (or, if no disk is found there, centred on the click with the current
+radius).
 
 **X** (cross alignment) puts the beam centre where two lines cross: two red
 lines appear, crossing at the current beam centre.  Drag each line's end points

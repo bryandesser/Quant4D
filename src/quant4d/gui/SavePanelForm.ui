@@ -62,6 +62,9 @@
          <property name="buttonSymbols">
           <enum>QAbstractSpinBox::NoButtons</enum>
          </property>
+         <property name="minimum">
+          <number>10</number>
+         </property>
          <property name="maximum">
           <number>10000</number>
          </property>

@@ -30,6 +30,8 @@ from .com import (
     integrate_field, magnitude_phase, resolve_half_turn, rotate_field, scan_rotation_by_curl, subtract_background,
     weighted_mean_position,
 )
+from .disk_fit import DiskFit, fit_disk
+from .lattice_fit import LatticeFit, fit_lattice
 from .dpc import sector_centroid_radius, segment_weights, segmented_dpc
 from .fft import fft_axes, fft_display, roi_crop, roi_fft
 from .masks import (
@@ -49,6 +51,7 @@ __all__ = [
     "center_of_mass", "curl", "divergence", "fourier_divergence", "integrate_field", "magnitude_phase", "rotate_field",
     "scan_rotation_by_curl", "resolve_half_turn", "subtract_background", "BACKGROUNDS", "HALF_TURN_SKEWNESS", "fourier_bandpass", "fourier_radius",
     "weighted_mean_position",
+    "DiskFit", "fit_disk", "LatticeFit", "fit_lattice",
     "sector_centroid_radius", "segment_weights", "segmented_dpc",
     "circle_mask", "circles_mask", "ellipse_mask", "polygon_mask", "rectangle_mask",
     "roi_pattern", "combine_frames", "COMBINE_MODES",

@@ -33,6 +33,7 @@ Annotation attributes (self.A.*)
 from ..annotationsClasses.interactiveCircle import InteractiveCircle
 from ..annotationsClasses.interactivePoint import InteractivePoint
 import numpy as np
+from PyQt5 import QtWidgets as qtw
 from .layout import diffraction_shape, real_shape
 from . import compute  # noqa: E402
 from .signals import signals_blocked  # noqa: E402
@@ -104,6 +105,31 @@ def syncVrApControls(self) -> None:
         self.VrApR_NF.setSingleStep(0.25 * s)
     self.VrApXLabel.setText(labels[0])
     self.VrApYLabel.setText(labels[1])
+
+
+def _showMenu(self, event) -> None:
+    """The right-click menu of the draggable aperture (it hears every right click on the pattern)."""
+    from .customDetectorCallbacks import showApertureMenu  # noqa: E402
+    ap = self.A.VrAp
+    if ap is None or event.xdata is None or event.inaxes is not self.Fig.Diffraction.ax \
+            or qtw.QApplication.activePopupWidget() is not None:
+        return
+    if np.hypot(event.xdata - ap.center[0], event.ydata - ap.center[1]) <= float(ap.radius[-1]):
+        showApertureMenu(self, lambda: snapVirtualAperture(self))
+
+
+def snapVirtualAperture(self) -> bool:
+    """Snap to Disk for the virtual aperture: centre the draggable one on the diffraction disk under
+    it, keeping its radius; its symmetry and mirror copies follow.  Nothing moves without a disk."""
+    from .customDetectorCallbacks import fitDiskAt, tellSnapped  # noqa: E402
+    old = np.asarray(self.P.VrApXY, float)
+    fit = fitDiskAt(self, old)
+    if fit is None:
+        return False
+    self.P.VrApXY = fit.center
+    virtualApertureCallbacks(self)              # redraws, recomputes and fills the fields
+    tellSnapped(self, old, fit)
+    return True
 
 
 def virtualApertureCallbacks(self):  # noqa: C901
@@ -197,6 +223,7 @@ def virtualApertureCallbacks(self):  # noqa: C901
             )
             self.A.VrAp.connect()
             self.A.VrAp.updateCircle.connect(lambda: moveVrAp())
+            self.A.VrAp.rightClick.connect(lambda event: _showMenu(self, event))
 
         # Rotational symmetry clones (k = 1 … nsym-1)
         theta_circ = np.linspace(0, 2 * np.pi, 361)

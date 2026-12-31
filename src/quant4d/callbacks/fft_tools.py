@@ -36,6 +36,7 @@ from . import compute
 from .compute.fft import DEFAULT_CLIP, MIN_SIZE
 from .profile_tools import arm, axisScale, toolImage
 from .signals import slot
+from .utils import saved
 
 __all__ = ["FFTWindow", "FFTTool", "armFFT"]
 
@@ -344,11 +345,13 @@ class FFTTool(qtc.QObject):
         path = str(path)
         if not path.lower().endswith("." + kind):
             path += "." + kind
-        if kind == "npy":
-            np.save(path, self.F)
-        else:
-            self.window.fig.savefig(path, facecolor=self.window.fig.get_facecolor(), dpi=150)
-        return path
+
+        def write() -> None:
+            if kind == "npy":
+                np.save(path, self.F)
+            else:
+                self.window.fig.savefig(path, facecolor=self.window.fig.get_facecolor(), dpi=150)
+        return path if saved(self.app, self.window, write) else None
 
     # ------------------------------------------------------------------ drawing and closing
     def drawnFrom(self, event) -> None:

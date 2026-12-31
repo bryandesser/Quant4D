@@ -320,8 +320,8 @@ def test_hdf5_datasets_that_cannot_be_imported(app, qapp, tmp_path, monkeypatch)
     iw = app.ImportWindow
     importSelectFile(app, path=str(path))
     assert iw.ImpSubImg.currentText() == "/data" and iw.ImpDataType.currentData() == "u1" and not shown
-    for name, why in (("dim0", "1-dim"), ("five", "5-dim"), ("half", "float16"), ("bool", "bool"),
-                      ("scalar", "0-dim"), ("nothing", "empty")):
+    assert {iw.ImpSubImg.itemText(i) for i in range(iw.ImpSubImg.count())} == {"/data", "/half", "/bool"}
+    for name, why in (("half", "float16"), ("bool", "bool")):
         shown.clear()
         iw.ImpSubImg.setCurrentText("/" + name)
         assert len(shown) == 1 and why in shown[0], (name, shown)
@@ -332,7 +332,7 @@ def test_hdf5_datasets_that_cannot_be_imported(app, qapp, tmp_path, monkeypatch)
         pass
     shown.clear()
     importSelectFile(app, path=str(tmp_path / "empty.h5"))
-    assert set(shown) == {"This HDF5 file holds no datasets."}
+    assert set(shown) == {"No 2-, 3- or 4-D dataset in this file"}
 
 
 # ---------------------------------------------------------------------------

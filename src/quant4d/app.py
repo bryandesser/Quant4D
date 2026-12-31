@@ -53,7 +53,6 @@ def _launch(debug: bool) -> int:
     if debug:
         print(f"Qt {qVersion()}", file=sys.stderr, flush=True)
 
-    from . import _excepthook
     from .gui import theme, window_icons
     from .callbacks.guiClass import MainWindow
 
@@ -66,11 +65,9 @@ def _launch(debug: bool) -> int:
     if debug:
         devices = ", ".join(Quant4D_MainWindow.C.GPUname) or "none"
         print(f"Detected CUDA devices: {devices}", file=sys.stderr, flush=True)
-    restore = _excepthook.install(replace=True)     # an error in a slot is reported instead of ending the program
-    try:
-        return app.exec()
-    finally:
-        restore()
+    from .error_guard import install
+    install(Quant4D_MainWindow)         # an unexpected error is reported; without this PyQt5 ends the program
+    return app.exec()
 
 
 if __name__ == "__main__":

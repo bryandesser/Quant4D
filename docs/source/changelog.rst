@@ -4,19 +4,13 @@ Changelog
 Unreleased
 ----------
 
-- **Results change: detectors end at the drawn outer circle.**  The annular, CoM
-  and DPC detectors also included the ring that starts at the outer radius, so a
-  bright field out to α held a ring of the dark field.  The radii now stay at least one
-  ring apart, the outermost ring can be selected, and CoM and DPC use the same
-  pixels.  Images and values differ slightly from earlier versions for the same
-  radii.
 - **Results change: iCoM/iDPC.**  The scan is integrated together with its mirror
   images, so an image whose opposite edges differ is no longer bent, and a
   background is subtracted from CoM X and Y first: **Plane** (default; removes
   descan), **Mean** or **None** (Settings, below the bandpass filter).  The CoM and
   dCoM images are of the field as measured.  Sessions keep the choice
   (``icom_background``).
-- **Auto scan direction** ignores descan, and of the two directions 180° apart
+- **Results change: Auto scan direction** ignores descan, and of the two directions 180° apart
   takes the one with bright atoms in iCoM.  This assumes a thin, atomically resolved
   specimen; the panel says when the sign was assumed or is ambiguous, and **+180°**
   changes it.  Scans with fewer than 3 positions along an axis can enter CoM and
@@ -32,14 +26,55 @@ Unreleased
   (``<folder>_<file>``, then a number), nor the datasets or the session file.
 - **Images follow the data.**  They are computed again after a change of scale or
   byte order and after NaNs are set to 0.  Math masks follow the masks they use.
-- **Errors no longer end the program.**  An unexpected error is reported in a
-  message, the analysis is saved (File > Restore Autosaved Session) and Quant4D
-  keeps running.
+- **Unexpected errors**: the analysis is also saved when one is reported (File > Restore
+  Autosaved Session), and an error during a batch run goes into its log.
 - **Detector radii** no longer drift when the scale is edited or the beam is moved in
   many small steps, and Swap Dataset keeps them with a ring width set by hand.
 - **Auto-align** finds discs with a radius of up to half the detector (it was a
   quarter), and says so when no disc stands out.
 - Quant4D no longer changes the working directory when a file is opened.
+
+1.6.0 (2026-12-28)
+------------------
+
+- **Results change: annular and CoM detectors end at the drawn outer circle.**  They
+  also counted the pixels up to one Annular Integration Step beyond it, so BF, ABF and
+  ADF values were too high, and detectors that share a radius overlapped.  To reproduce
+  an earlier image, make the outer radius one step larger.  DPC images do not change, but
+  their mask is now shown as it is used.  For CoM, set the outer radius slightly larger than
+  the beam.  Saved sessions keep their radii, so their annular and CoM values change too.
+- The inner and outer radius stay at least one step apart, and the outermost pixels can
+  be selected.
+- An image label with an absurd width, such as ``{image:99999999999}``, is left as typed.  On a
+  computer with a lot of memory it filled about 100 GB.
+
+1.5.0 (2026-12-27)
+------------------
+
+- **Snap to Disk.**  Right-click a custom **Circle**, either draggable aperture
+  of a **Grid**, or the aperture in **Virtual Aperture** mode, to centre it on the
+  diffraction disk under it, even one that is far weaker than the transmitted beam or unevenly bright.  Nothing
+  moves if no disk is found.
+- **Fit Lattice.**  Right-click a draggable aperture of a **Grid** to fit the grid to
+  all the diffraction disks that can be seen, from two roughly placed apertures.  The status
+  bar gives the two spacings and the angle between them.
+- **Picking the beam.**  A double-click in Alignment mode fits the disk that was
+  clicked, so weak disks are found too.  The centre can differ slightly from
+  before.
+- **Typing slips in the tables.**  Something that is not a number (``,7`` for
+  ``.7``, or nothing) typed as the radius of a custom mask closed the program.
+  Such an entry is now put back and the status bar says why, also in the mask
+  weights and the vertices of a real-space polygon.  Editing one number of a mask
+  no longer rounds its others to the four digits shown.
+- **Unexpected errors** no longer close the program: a window says what happened
+  and the analysis can still be saved.
+- **8-bit HDF5 datasets** can be imported (they raised an error).
+- **Fixed crashes**: saving images under a name that is not allowed, at a DPI of 0,
+  or with some label texts; saving a profile, FFT, measurement or region statistics
+  where it cannot be written (such as a file open in Excel); importing a folder, a
+  bare file name, an empty ``.dm3``/``.dm4`` or an HDF5 file without a usable
+  dataset; opening a ``.json`` that is not a session; and a very deeply nested mask
+  formula.
 
 1.4.0 (2026-12-24)
 ------------------
