@@ -472,7 +472,7 @@ def _measure(images: np.ndarray, base: np.ndarray, radius: float, start: np.ndar
     half = int(np.ceil(outer + 1))
     dy, dx = np.arange(min(2 * half + 1, h)), np.arange(min(2 * half + 1, w))
     c = np.array(start, float)
-    ok = np.isfinite(c).all(axis=1)
+    ok = np.asarray(np.isfinite(c).all(axis=1))
     c[~ok] = 0
     active = np.flatnonzero(ok)
     margin = 0.99 * (beam or radius) - 0.5

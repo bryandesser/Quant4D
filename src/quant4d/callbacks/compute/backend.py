@@ -543,7 +543,7 @@ def sum_frame_groups(data: np.ndarray, groups: np.ndarray, n_groups: int, device
     negative number are left out.  One pass over those frames, in file order.  The sums are added to
     *out* if it is given.
     """
-    stop = data.shape[0] if stop is None else int(stop)
+    stop = int(data.shape[0] if stop is None else stop)
     groups = np.asarray(groups, dtype=np.int64).ravel()
     if data.ndim != 2 or groups.shape[0] != stop - start:
         raise ValueError(f"{groups.shape[0]} group numbers for {stop - start} frames")
