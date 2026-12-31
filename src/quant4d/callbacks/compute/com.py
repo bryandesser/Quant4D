@@ -261,9 +261,13 @@ def resolve_half_turn(fx: np.ndarray, fy: np.ndarray, angle_deg: float, flip: bo
     angle_deg : float in [0, 360)
     skewness : float
         In the frame of the *angle_deg* given.  Within ±``HALF_TURN_SKEWNESS`` the contrast does not
-        decide, and the direction nearer *prefer_deg* is returned.
+        decide, and the direction nearer *prefer_deg* is returned; so it is, with 0, for a field that
+        is nothing but background.
     """
+    magnitude = float(np.nanmean(np.hypot(fx, fy)))
     fx, fy = subtract_background(fx, fy, background)
+    if not np.nanmax(np.hypot(fx, fy)) > 1e-6 * magnitude:      # (only rounding errors are left)
+        return _nearer_half_turn(angle_deg, prefer_deg), 0.0
     sx, sy = rotate_field(fx, -fy if flip else fy, angle_deg)
     s = _skewness(_trimmed(_smoothed(_smoothed(divergence(sx, sy)))))
     if s < -HALF_TURN_SKEWNESS:
