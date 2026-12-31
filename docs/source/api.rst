@@ -21,6 +21,9 @@ All detector images are computed here.
 .. automodule:: quant4d.callbacks.compute.annular
    :members:
 
+.. automodule:: quant4d.callbacks.compute.beam
+   :members:
+
 .. automodule:: quant4d.callbacks.compute.com
    :members:
 

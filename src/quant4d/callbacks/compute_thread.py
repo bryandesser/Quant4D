@@ -49,6 +49,13 @@ class _Job:
     discard: Optional[Callable[[], None]] = None
     cancelled: bool = False
     serial: int = 0
+    now: Optional[Callable[[], Hashable]] = None    # its own context function, if it has one
+    stop: Optional[Callable[[], None]] = None
+
+    def cancel(self) -> None:
+        self.cancelled = True
+        if self.stop is not None:
+            self.stop()
 
 
 class ComputeThread(qtc.QObject):
@@ -59,7 +66,8 @@ class ComputeThread(qtc.QObject):
     context :
         Called on the GUI thread when a request is made and again when its result
         arrives; the result is applied only if both values are equal.  The app
-        passes the identity and version of the dataset and the detector mode.
+        passes the identity and version of the dataset, the detector mode and the
+        beam-position fit the detectors follow.
     """
 
     #: Run every request immediately on the calling thread.  The test suite sets this so that an
@@ -103,7 +111,8 @@ class ComputeThread(qtc.QObject):
     # Requests
     # ------------------------------------------------------------------
     def submit(self, key: str, fn: Callable[[], Any], apply: Callable[[Any], None],
-               discard: Optional[Callable[[], None]] = None) -> bool:
+               discard: Optional[Callable[[], None]] = None, *, context: Optional[Callable[[], Hashable]] = None,
+               stop: Optional[Callable[[], None]] = None) -> bool:
         """Compute ``fn()`` and pass the result to ``apply`` on the GUI thread.
 
         Returns True if it was done before returning (synchronous mode), False if it
@@ -111,13 +120,18 @@ class ComputeThread(qtc.QObject):
         called (on the GUI thread) instead of *apply* when the result is thrown away
         (dataset or mode changed, :meth:`waitIdle`, an error), so that the caller can
         forget that it asked for it.
+
+        *context* replaces the thread's own for this request (a result that outlasts a change of
+        the detector mode).  *stop* is called when the request is cancelled while it runs: it
+        tells a long calculation to end early, by raising.
         """
         if self.synchronous:
             with debug_operation(f"ComputeThread calculation {key!r}"):
                 result = fn()
             apply(result)
             return True
-        job = _Job(key, fn, apply, self._context(), discard)
+        now = context or self._context
+        job = _Job(key, fn, apply, now(), discard, now=now, stop=stop)
         if self._current is None:
             self._start(job)
         else:
@@ -138,7 +152,7 @@ class ComputeThread(qtc.QObject):
         if job is not None and job.discard is not None:
             job.discard()
         if self._current is not None and self._current.key == key:
-            self._current.cancelled = True
+            self._current.cancel()
 
     def isPending(self, key: str) -> bool:
         """A request named *key* is running or waiting."""
@@ -159,7 +173,7 @@ class ComputeThread(qtc.QObject):
                 job.discard()
         self._pending.clear()
         if self._current is not None:
-            self._current.cancelled = True
+            self._current.cancel()
         if not self._idle.wait(timeout):
             return False
         self._drain()                   # the cancelled result is discarded now, not on the next timer tick
@@ -231,7 +245,7 @@ class ComputeThread(qtc.QObject):
         try:
             if error and not job.cancelled:
                 print(f"Quant4D: calculation '{job.key}' failed:\n{error}")
-            if not error and not job.cancelled and job.context == self._context():
+            if not error and not job.cancelled and job.context == (job.now or self._context)():
                 job.apply(result)
             elif job.discard is not None:
                 job.discard()
