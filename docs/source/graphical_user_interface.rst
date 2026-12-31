@@ -389,7 +389,7 @@ tall, so its controls are never squeezed):
 - **Windows** — a button for each image window, grouped by space (it is
   highlighted while that window is open; clicking it opens the window, and
   clicking it again closes it), and the vector-field overlay;
-  the iCoM/dCoM bandpass filter (CoM and DPC modes only); and per space, window size and orientation
+  the iCoM/dCoM bandpass filter and the iCoM background (CoM and DPC modes only); and per space, window size and orientation
   (axis directions, reversal, rotation, size), **Scale bar**, **Group into
   tabs** (see `Image windows`_) and the calibration.  The **Diffraction** /
   **Real-space** switch picks which space these settings apply to:

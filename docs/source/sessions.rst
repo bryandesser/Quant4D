@@ -46,7 +46,9 @@ another camera length.
    * - ``mode``
      - The detector mode (Alignment, Annular, Virtual Aperture, CoM, DPC, Custom).
    * - ``annular``
-     - Inner and outer radii, segments, rungs, rotation, scan direction and flip.
+     - Inner and outer radii, segments, rungs, rotation, scan direction and flip,
+       background subtracted for iCoM (``icom_background``: ``plane``, ``mean`` or
+       ``none``; sessions without it get ``plane``).
    * - ``virtual``
      - Aperture centre and radius, symmetry, invert and mirror settings.
    * - ``custom``
@@ -111,8 +113,8 @@ step back and forth through changes of the calibration, the detector mode and
 its settings, the custom detectors and the real-space ROI, up to 50 steps.  The
 menu names what the step changes (e.g. *Undo Virtual Aperture*).  A drag is one
 step, however long.  Display settings and window positions are not undone, and
-the history starts again with each dataset.  In a text box, Ctrl+Z undoes the
-typing first.
+the history starts again with each dataset and after **Swap Diffraction X/Y**.
+In a text box, Ctrl+Z undoes the typing first.
 
 Layouts
 -------

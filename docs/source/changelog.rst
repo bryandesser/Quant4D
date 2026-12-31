@@ -1,15 +1,20 @@
 Changelog
 =========
 
-Unreleased
-----------
+1.7.0 (2026-12-31)
+------------------
+
+Matches the MATLAB version 3.9.
 
 - **Results change: iCoM/iDPC.**  The scan is integrated together with its mirror
   images, so an image whose opposite edges differ is no longer bent, and a
   background is subtracted from CoM X and Y first: **Plane** (default; removes
   descan), **Mean** or **None** (Settings, below the bandpass filter).  The CoM and
   dCoM images are of the field as measured.  Sessions keep the choice
-  (``icom_background``).
+  (``icom_background``); those saved by an earlier version open with Plane.
+  In scripts, ``quant4d.callbacks.compute.integrate_field`` uses the mirror images too
+  (``boundary="periodic"`` gives the earlier result) and subtracts a background only when
+  asked (``background="plane"``).
 - **Results change: Auto scan direction** ignores descan, and of the two directions 180° apart
   takes the one with bright atoms in iCoM.  This assumes a thin, atomically resolved
   specimen; the panel says when the sign was assumed or is ambiguous, and **+180°**
@@ -20,6 +25,10 @@ Unreleased
   order, sizes, voltage and scan step of its own header.  Only the choices made in
   the Import window come from the session, and the scan size where the header gives
   only the number of frames.  Raw files are read as the session says.
+  Earlier versions used the session's values for files with a header too, so results they
+  made this way can be wrong, and they stored those values with the file: run such batches
+  again from the original session, do not reuse the ``.q4d.json`` files they wrote, and
+  choose **File > Open Recent > Clear Recent** before importing those files again.
   The iCoM/dCoM bandpass filter keeps its spatial frequencies on a scan of another
   size, and the batch log says when the session's image is not in a file.
 - **Batch** no longer overwrites results of datasets that share a name
@@ -28,16 +37,24 @@ Unreleased
   byte order and after NaNs are set to 0.  Math masks follow the masks they use.
 - **Unexpected errors**: the analysis is also saved when one is reported (File > Restore
   Autosaved Session), and an error during a batch run goes into its log.
+  An error in a window opened with ``quant4d.show`` from a script is reported too; it
+  ended Python before.
 - **Swap Diffraction X/Y** on a square detector transposes the patterns.  Before, only
   the beam centre and the masks moved, so they no longer matched the pattern.
+  A dataset opened with Virtual Mapping has to be imported into Physical Memory for this.
+  The undo history starts again after it.
   Sessions remember the swap; sessions saved after such a swap by an earlier version
   have transposed detectors without saying so: align the beam and place the detectors
   again.
 - **Detector radii** no longer drift when the scale is edited or the beam is moved in
   many small steps, and Swap Dataset keeps them with a ring width set by hand.
+  An outer radius at its maximum stays there when the beam, the scale or the Annular
+  Integration Step is changed; before, the outermost pixels could be left out.
 - An image of a single probe position no longer raises an error.
-- **Auto-align** finds discs with a radius of up to half the detector (it was a
-  quarter), and says so when no disc stands out.
+- **Auto-align** finds discs with a radius of up to half the detector, and says so when no
+  disc stands out.  For a disc with a radius above a quarter of the detector it set a
+  smaller circle, off its centre: check the beam of such datasets, also in saved
+  sessions, and align them again if it is wrong.
 - Quant4D no longer changes the working directory when a file is opened.
 
 1.6.0 (2026-12-28)

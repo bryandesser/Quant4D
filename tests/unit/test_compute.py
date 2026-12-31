@@ -576,3 +576,10 @@ def test_half_turn_ambiguous_keeps_the_nearer_direction():
     for prefer, expected in ((10, 0), (200, 180)):
         got, s = compute.resolve_half_turn(gx, gy, 0.0, False, prefer)
         assert abs(s) <= compute.HALF_TURN_SKEWNESS and got == expected
+
+
+def test_half_turn_of_a_field_that_is_only_background_is_ambiguous():
+    y, x = np.mgrid[0:16, 0:53].astype(float)
+    for a, b, c, d in np.random.default_rng(1).normal(size=(60, 4)):    # (the skewness is that of rounding errors)
+        for u, v in ((a * x + b, c * y + d), (np.full_like(x, a), np.full_like(x, b))):
+            assert compute.resolve_half_turn(u, v, 53.0, False, 233.0, background="plane") == (233.0, 0.0)
