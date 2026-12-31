@@ -28,6 +28,11 @@ Unreleased
   byte order and after NaNs are set to 0.  Math masks follow the masks they use.
 - **Unexpected errors**: the analysis is also saved when one is reported (File > Restore
   Autosaved Session), and an error during a batch run goes into its log.
+- **Swap Diffraction X/Y** on a square detector transposes the patterns.  Before, only
+  the beam centre and the masks moved, so they no longer matched the pattern.
+  Sessions remember the swap; sessions saved after such a swap by an earlier version
+  have transposed detectors without saying so: align the beam and place the detectors
+  again.
 - **Detector radii** no longer drift when the scale is edited or the beam is moved in
   many small steps, and Swap Dataset keeps them with a ring width set by hand.
 - **Auto-align** finds discs with a radius of up to half the detector (it was a

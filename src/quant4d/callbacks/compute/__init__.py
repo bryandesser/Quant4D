@@ -18,7 +18,7 @@ Conventions (see :mod:`callbacks.layout`)
 """
 from .backend import (
     data_generation, device_data_info, frame_sum, pixel_sum, project, project_frames, release_device_data,
-    resolve_device, zero_nonfinite,
+    resolve_device, transpose_patterns, zero_nonfinite,
 )
 from .cache import cached, clear_cache
 from .annular import (
@@ -45,7 +45,7 @@ from .measure import STAT_NAMES, measure_line, rect_mask, region_stats, stats_te
 
 __all__ = [
     "data_generation", "device_data_info", "frame_sum", "pixel_sum", "project", "project_frames",
-    "release_device_data", "resolve_device", "zero_nonfinite", "cached", "clear_cache",
+    "release_device_data", "resolve_device", "transpose_patterns", "zero_nonfinite", "cached", "clear_cache",
     "annular_mask", "masked_sum", "radial_index", "ring_integrals", "ring_matrix",
     "ring_moments", "ring_moments_bytes", "com_from_rings",
     "center_of_mass", "curl", "divergence", "fourier_divergence", "integrate_field", "magnitude_phase", "rotate_field",

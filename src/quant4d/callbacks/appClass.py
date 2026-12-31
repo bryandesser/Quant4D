@@ -110,9 +110,16 @@ class D:
     PxX1: int = 1
     PxY1: int = 1
     subImg: Any = ''
+    SwappedXY: tuple = (False, False)   # the real-space and the diffraction axes were swapped after the import (Settings)
     # Only read by the module-level GPU helpers in annularDetectorCallbacks
     # (and their tests); the app itself keeps the dataset on ``self.Data``.
     Data: Optional[np.ndarray] = None
+
+    @property
+    def Transposed(self) -> bool:
+        """The patterns in memory are those of the file with x and y swapped (Swap Diffraction X/Y on a square
+        detector).  Other detectors only have their two sizes swapped: the data are read another way."""
+        return bool(self.SwappedXY[1]) and int(self.NPxX) == int(self.NPxY)
 
     def swapDiff(self):
         # Swap diffraction X/Y dimensions

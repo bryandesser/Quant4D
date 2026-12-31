@@ -29,6 +29,7 @@ from PyQt5 import QtWidgets as qtw
 from .recent_files import sameDataset
 from .signals import slot
 from .state import StateError, apply, capture, dumps, loads
+from .undo import paused
 
 __all__ = ["SUFFIX", "saveSession", "openSession", "readSession", "writeSession", "autosave",
            "autosavePath", "connectSessionMenu"]
@@ -165,10 +166,13 @@ def openSession(self, path: str | None = None, *, dataset: str | None = None, as
     ds = state.get("dataset") or {}
     target = dataset or ds.get("path")
 
+    from .datasetOptCallbacks import isMapped
     from .state import capture_dataset
     loaded = capture_dataset(self) if self.D is not None and self.Data is not None else None
     if (loaded and _sameFile(loaded.get("path"), target) and _sameImport(loaded, ds)
-            and (dataset is None or sameDataset(ds, dataset))):
+            and (dataset is None or sameDataset(ds, dataset))
+            # (patterns mapped from the file cannot be transposed: import it again, into memory)
+            and not (isMapped(self) and (ds.get("import_") or ds.get("import") or {}).get("transposed"))):
         return _applyNow(self, state, path)
 
     target = dataset if dataset and os.path.isfile(dataset) else _findDataset(self, path, target, ask)
@@ -179,9 +183,26 @@ def openSession(self, path: str | None = None, *, dataset: str | None = None, as
     return _importFor(self, state, target, path)
 
 
+def orientDataset(self, state: dict, keep: bool = False) -> None:
+    """Transpose the patterns if *state* was saved with the diffraction axes the other way round (Swap
+    Diffraction X/Y on a square detector); raises StateError if they cannot be.  *keep* transposes the
+    detectors in use with them (for a state that sets only some of them)."""
+    from .datasetOptCallbacks import swapDiffractionAxes, swapDiffractionXY
+    ds = state.get("dataset") or {}
+    imp = ds.get("import_") or ds.get("import")
+    if not imp or self.D is None or self.Data is None or bool(imp.get("transposed")) == self.D.Transposed:
+        return
+    if int(self.D.NPxX) != int(self.D.NPxY):
+        raise StateError("The session's diffraction axes were swapped, which needs a square detector")
+    if not (swapDiffractionXY(self, ask=False) if keep else swapDiffractionAxes(self)):
+        raise StateError("The diffraction axes could not be swapped as in the session")
+
+
 def _applyNow(self, state: dict, path: str) -> bool:
     try:
-        apply(self, state)
+        with paused(self):
+            orientDataset(self, state)
+            apply(self, state)
     except StateError as exc:
         _warn(self, f"The session does not fit the dataset:\n{exc}", "Open Session")
         return False

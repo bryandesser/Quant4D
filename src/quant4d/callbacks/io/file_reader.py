@@ -287,7 +287,9 @@ def finishImport(self):
     self.Fig.Real.Image = np.zeros(real_shape(self.D))
     self.Fig.RealMask.Image = np.zeros(real_shape(self.D))
 
+    from ..datasetOptCallbacks import transposeImported  # noqa: E402
     try:
+        transposeImported(self)  # a swapped dataset: the diffraction axes as in the one it replaces
         prepareData(self)
         reinitializeUI(self)
     except Exception as exc:                 # half set up: nothing could be done with the dataset, nor imported
