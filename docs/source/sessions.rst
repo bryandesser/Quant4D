@@ -16,7 +16,8 @@ file.  **File > Open Session** puts it all back (the windows stay where they
 are; **Window > Layouts** moves them): on the loaded dataset at once,
 otherwise after importing the session's dataset with the session's import
 settings.  A dataset that has moved is looked for beside the session file, and
-then Quant4D asks where it is.  The MATLAB version reads and writes the same
+then Quant4D asks where it is.  If that is another file than the session was made
+on, its own header counts (:ref:`below <other-files>`).  The MATLAB version reads and writes the same
 files.  While a dataset is loaded, the analysis is also saved every two minutes
 (and on quitting) to ``autosave.q4d.json`` beside Quant4D's settings;
 **File > Restore Autosaved Session** opens it.  From Python, ``win.save_session(path)``,
@@ -62,13 +63,29 @@ another camera length.
 shows and hides the windows as the session did); undo and redo use only the
 geometry sections (``calibration`` to ``roi``).
 
+.. _other-files:
+
+A session on another file
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The session's own dataset (the same name, size and modification time) is
+imported exactly as it was.  Any other file, in a batch or picked for a session,
+is read as its own header says: for DM3/DM4, HDF5/EMD, MRC, MIB and EMPAD files the
+data offset, data type, byte order, frame header and footer, sizes, voltage and
+scan step come from the file, and only your choices from the session (axis order,
+sub-image, crop, binning and sampling, memory type).  A voltage or scan step the
+file does not record is the session's; so is the scan size where the file gives
+only its number of frames (MRC, MIB, stacks), if the numbers agree.  Raw files
+without a header are read with the session's layout.
+
 Autosave
 ^^^^^^^^
 
 While a dataset is loaded, the analysis is saved every two minutes and on
 quitting to ``autosave.q4d.json`` in the folder of Quant4D's settings file
 (on Windows ``%APPDATA%\Quant4D``, on macOS and Linux ``~/.config/Quant4D``).
-**File > Restore Autosaved Session** opens it, e.g. after a crash.
+**File > Restore Autosaved Session** opens it, e.g. after a crash.  It is also
+saved when an unexpected error occurs: Quant4D then shows a message and goes on.
 
 From Python
 ^^^^^^^^^^^
@@ -119,13 +136,19 @@ Batch processing
 
 **File > Batch Process** runs one analysis (the current
 one, or a session file) over many datasets.  Each file is imported with the
-session's import settings; the transmitted beam is found again in each file
+session's import settings (a file with a header keeps its own layout, voltage and
+scan step, :ref:`above <other-files>`; what differs from the session is in the
+log); the transmitted beam is found again in each file
 (untick it to keep the session's beam centre), and the detectors keep their
 place relative to it.  The chosen images (none chosen: every image of the
 mode) are saved to the output folder as ``<file>_<image>.tif`` (raw) and/or
 ``.png`` (as displayed), with ``<file>.q4d.json`` holding the analysis of each
 file and ``batch_log.csv`` listing each file's outcome, beam centre, outputs and
-any message.  A file that fails is skipped (or stops the run, if asked) without
+any message.  Datasets that share a name get their folder's name in front
+(``day1_scan_Real.tif``, ``day2_scan_Real.tif``), and a number if that is not
+enough.  Running a batch again replaces its earlier outputs, but the session file
+and the datasets themselves are never overwritten: an output that would take
+their name is renamed the same way.  A file that fails is skipped (or stops the run, if asked) without
 a dialog.  The last file stays loaded afterwards.  The same run from a terminal,
 without windows::
 

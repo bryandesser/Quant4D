@@ -159,6 +159,7 @@ class TestAutoCurl:
             w.ScanDirUnlock.click()
             qapp.processEvents()
             monkeypatch.setattr(compute, "scan_rotation_by_curl", lambda fx, fy, prefer_deg=0, **kw: (123.4, True, 0.0))
+            monkeypatch.setattr(compute, "resolve_half_turn", lambda fx, fy, angle, flip, **kw: (angle, -1.0))
             w.AutoCurl.click()
             qapp.processEvents()
             assert w.ScanDir_NF.value() == pytest.approx(123.4)

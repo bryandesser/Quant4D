@@ -2,7 +2,8 @@
 
 PyQt5 aborts the program when an exception leaves a slot, unless ``sys.excepthook`` was replaced.
 :func:`install` replaces it (for the ``quant4d`` program only, not the notebook API): the traceback is
-still printed, and a window says what happened, once for every different error.
+still printed, the analysis is saved and a window says what happened, once for every different error.
+(The notebook API and batch runs use :mod:`quant4d._excepthook`.)
 """
 from __future__ import annotations
 
@@ -14,8 +15,11 @@ import weakref
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtWidgets as qtw
 
+from ._excepthook import listeners
+
 _ADVICE = ("Quant4D is still running, but this action was not completed. Saving a session now "
-           "(File > Save Session) keeps your analysis.\n\n"
+           "(File > Save Session) keeps your analysis; with a dataset open it was also saved automatically "
+           "(File > Restore Autosaved Session).\n\n"
            "If it happens again, please report it with the details below.")
 
 
@@ -31,6 +35,9 @@ def install(window) -> None:
         try:
             from .callbacks.window_manager import enableWindows
             enableWindows(window, True)                 # the action may have disabled them
+            if getattr(window, "D", None) is not None and getattr(window, "Data", None) is not None:
+                from .callbacks.session import autosave
+                autosave(window)
             window.statusBar.showMessage(f"Error: {title}", 8000)
             if new:
                 box = qtw.QMessageBox(qtw.QMessageBox.Icon.Warning, "Unexpected Error", title, parent=window)
@@ -51,6 +58,10 @@ def install(window) -> None:
             qtw.QApplication.exit(130)
             return
         if not issubclass(kind, Exception) or threading.current_thread() is not threading.main_thread():
+            return
+        if listeners:                                   # a batch run logs it instead
+            for listener in list(listeners):
+                listener("".join(traceback.format_exception_only(kind, exc)).strip()[:500])
             return
         last = traceback.extract_tb(tb)[-1:] or [None]
         where = (kind, last[0] and (last[0].filename, last[0].lineno))

@@ -18,7 +18,7 @@ Conventions (see :mod:`callbacks.layout`)
 """
 from .backend import (
     data_generation, device_data_info, frame_sum, pixel_sum, project, project_frames, release_device_data,
-    resolve_device, zero_nonfinite,
+    resolve_device, transpose_patterns, zero_nonfinite,
 )
 from .cache import cached, clear_cache
 from .annular import (
@@ -26,8 +26,9 @@ from .annular import (
     ring_moments_bytes,
 )
 from .com import (
-    center_of_mass, curl, divergence, fourier_bandpass, fourier_divergence, fourier_radius, integrate_field, magnitude_phase,
-    rotate_field, scan_rotation_by_curl, weighted_mean_position,
+    BACKGROUNDS, HALF_TURN_SKEWNESS, center_of_mass, curl, divergence, fourier_bandpass, fourier_divergence, fourier_radius,
+    integrate_field, magnitude_phase, resolve_half_turn, rotate_field, scan_rotation_by_curl, subtract_background,
+    weighted_mean_position,
 )
 from .disk_fit import DiskFit, fit_disk
 from .lattice_fit import LatticeFit, fit_lattice
@@ -44,11 +45,11 @@ from .measure import STAT_NAMES, measure_line, rect_mask, region_stats, stats_te
 
 __all__ = [
     "data_generation", "device_data_info", "frame_sum", "pixel_sum", "project", "project_frames",
-    "release_device_data", "resolve_device", "zero_nonfinite", "cached", "clear_cache",
+    "release_device_data", "resolve_device", "transpose_patterns", "zero_nonfinite", "cached", "clear_cache",
     "annular_mask", "masked_sum", "radial_index", "ring_integrals", "ring_matrix",
     "ring_moments", "ring_moments_bytes", "com_from_rings",
     "center_of_mass", "curl", "divergence", "fourier_divergence", "integrate_field", "magnitude_phase", "rotate_field",
-    "scan_rotation_by_curl", "fourier_bandpass", "fourier_radius",
+    "scan_rotation_by_curl", "resolve_half_turn", "subtract_background", "BACKGROUNDS", "HALF_TURN_SKEWNESS", "fourier_bandpass", "fourier_radius",
     "weighted_mean_position",
     "DiskFit", "fit_disk", "LatticeFit", "fit_lattice",
     "sector_centroid_radius", "segment_weights", "segmented_dpc",

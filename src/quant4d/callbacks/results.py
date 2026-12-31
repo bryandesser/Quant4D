@@ -11,7 +11,9 @@ methods ``calibration``, ``apply_calibration``, ``image``, ``images`` and ``mask
 Arrays come back in py4DSTEM's index order: Quant4D's real-space images are
 (ry, rx) = py4DSTEM's (Rx, Ry), its patterns (py, px) = (Qx, Qy), so no
 transposes are needed.  Coordinates are swapped where they appear: py4DSTEM's
-``qx0`` is Quant4D's beam **y**.
+``qx0`` is Quant4D's beam **y**.  After Swap Diffraction X/Y on a square detector,
+which transposes the patterns inside Quant4D only, everything here is still given
+in the axes of the DataCube (or file) as it was loaded.
 """
 from __future__ import annotations
 
@@ -46,6 +48,8 @@ def calibration(self) -> dict:
     bx, by = (float(v) for v in np.asarray(self.B0, float))
     units = str(d.ScanUnits or "pixels")
     calibrated_r = units != "pixels"
+    if d.Transposed:                                      # in the DataCube's own axes
+        bx, by = by, bx
     return {
         "qx0_mean": by,                                   # py4DSTEM Qx = rows = Quant4D y
         "qy0_mean": bx,
@@ -118,6 +122,11 @@ def _id(self, key: str) -> str:
     raise KeyError(f"no image {key!r}; images: {', '.join(self.G.ImgID)}")
 
 
+def _asLoaded(self, pattern) -> np.ndarray:
+    """A copy of a diffraction-space array in the axes of the dataset as it was loaded."""
+    return np.array(np.swapaxes(pattern, 0, 1) if self.D.Transposed else pattern, copy=True, order="C")
+
+
 def image(self, key: str = "Real") -> np.ndarray:
     """A copy of an image as computed (before display brightness/contrast), by id or window name,
     e.g. ``"Real"``, ``"Diffraction"``, ``"iCoM"``, ``"CoMX"``.  Real-space images are (Rx, Ry),
@@ -127,7 +136,7 @@ def image(self, key: str = "Real") -> np.ndarray:
     img = getattr(self.Fig[id], "Image", None)
     if img is None:
         raise ValueError(f"{id} has not been computed (show it, or switch to a mode that makes it)")
-    return np.array(img, copy=True)
+    return _asLoaded(self, img) if id in self.G.DiffractionID else np.array(img, copy=True)
 
 
 def mask(self, key: Optional[str] = None) -> np.ndarray:
@@ -150,4 +159,4 @@ def mask(self, key: Optional[str] = None) -> np.ndarray:
         out = custom[key].mask
     if out is None:
         raise ValueError(f"mask {key or 'detector'!r} has not been computed yet")
-    return np.array(out, copy=True)
+    return np.array(out, copy=True) if key is not None and str(key).lower() == "roi" else _asLoaded(self, out)

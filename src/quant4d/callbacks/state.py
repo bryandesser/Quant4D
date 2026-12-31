@@ -19,7 +19,7 @@ Schema (``schema_version`` 1)::
                      "kV", "scan_step", "scan_units", "ring_step_mrad", "bandpass"},
      "mode": "AlignMod" | "AnnMod" | "VrApMod" | "CoMMod" | "DPCMod" | "CustMod" | "PrvwMod",
      "annular":     {"inner_px", "outer_px", "segments", "rungs", "rotation_deg", "scan_dir_deg",
-                     "scan_y_flip", "scan_dir_unlocked"},
+                     "scan_y_flip", "scan_dir_unlocked", "icom_background"},
      "virtual":     {"centre_px": [x, y], "radius_px", "symmetry", "invert", "mirror",
                      "mirror_angle_deg", "rotation_step"},
      "custom":      {"combine": "...", "masks": [{"id", "type", "label", ...}]},
@@ -82,17 +82,24 @@ def capture_dataset(self) -> dict | None:
         size, mtime = int(st.st_size), float(st.st_mtime)
     except OSError:
         size, mtime = None, None
+    # as in the file: patterns transposed since the import (Swap Diffraction X/Y) are transposed again after it
+    detector, start = [int(d.DNPxX), int(d.DNPxY)], [int(d.PxX1), int(d.PxY1)]
+    if d.Transposed:
+        detector.reverse()
+        start.reverse()
     partial_px = (d.PxX1, d.PxY1, d.NPxX, d.NPxY) != (0, 0, d.DNPxX, d.DNPxY) or d.PxD != 1
     partial_fr = (d.FrX1, d.FrY1, d.NFrX, d.NFrY) != (0, 0, d.DNFrX, d.DNFrY) or d.FrD != 1
     imp = dict(axis_order=d.AxisOrder, byte_order=d.ByteOrder, data_type=d.DataType, offset=int(d.Offset),
                frame_header=int(d.FrHead), frame_footer=int(d.FrFoot),
-               detector=[int(d.DNPxX), int(d.DNPxY)], scan=[int(d.DNFrX), int(d.DNFrY)],
+               detector=detector, scan=[int(d.DNFrX), int(d.DNFrY)],
                sub_image=str(d.subImg or ""), memory=d.mem, kV=float(d.kV),
                scan_step=float(d.ScanStepFile), scan_units=d.ScanUnits,
-               detector_part=dict(start=[int(d.PxX1), int(d.PxY1)], size=[int(d.NPxX), int(d.NPxY)],
+               detector_part=dict(start=start, size=[int(d.NPxX), int(d.NPxY)],
                                   binning=int(d.PxD)) if partial_px else None,
                scan_part=dict(start=[int(d.FrX1), int(d.FrY1)], size=[int(d.NFrX), int(d.NFrY)],
                               sampling=int(d.FrD)) if partial_fr else None)
+    if d.Transposed:
+        imp["transposed"] = True
     return dict(path=path, size_bytes=size, mtime=mtime, import_=imp)
 
 
@@ -118,7 +125,8 @@ def capture_annular(self) -> dict:
                 segments=int(self.NSeg.value()), rungs=int(self.NRung.value()),
                 rotation_deg=float(self.DetRot.value()), scan_dir_deg=float(self.ScanDir.value()),
                 scan_y_flip=bool(self.ScanDirYFlip.isChecked()),
-                scan_dir_unlocked=bool(self.ScanDirUnlock.isChecked()))
+                scan_dir_unlocked=bool(self.ScanDirUnlock.isChecked()),
+                icom_background=self.SettingsWindow.ICoMBackground.currentData())
 
 
 def capture_virtual(self) -> dict:
@@ -298,7 +306,28 @@ def _check_shape(self, state) -> None:
                              f"patterns are {have[0]} x {have[1]}.")
 
 
-def apply_calibration(self, c: dict) -> None:
+def _bandpass_here(self, band, imp: dict) -> tuple:
+    """The bandpass limits *band* of a state for the dataset that is open.  They are cycles per scan
+    width: on a scan of another size than the state's (*imp*) the same spatial frequencies are other
+    numbers, and a filter that kept everything there keeps everything here."""
+    from .annularDetectorCallbacks import _ANGSTROM, _bandpassMax
+    lo, hi = sorted(float(v) for v in band)
+    d = self.D
+    part = imp.get("scan_part") or {}
+    nx, ny = (int(n) for n in part.get("size") or imp.get("scan") or (d.NFrX, d.NFrY))
+    ratio = d.NFrX / nx
+    unit = _ANGSTROM.get(imp.get("scan_units") or "", 0)
+    step = float(imp.get("scan_step") or 0) * int(part.get("sampling") or 1) * unit
+    if ratio != 1 and step > 0 and d.ScanUnits in _ANGSTROM:
+        ratio *= float(d.ScanStep) * _ANGSTROM[d.ScanUnits] / step
+    # (the limit that keeps everything, as versions up to 1.4.0 rounded it)
+    everything = hi >= np.ceil(np.hypot(nx // 2, (ny // 2) * nx / ny))
+    top = _bandpassMax(self)
+    return min(lo * ratio, top), top if everything else min(hi * ratio, top)
+
+
+def apply_calibration(self, c: dict, imp: "dict | None" = None) -> None:
+    """*imp*: the import settings of the state's dataset."""
     from .alignment import moveTransBeam
     from .scan_step import showScanStep
     if not c:
@@ -320,7 +349,7 @@ def apply_calibration(self, c: dict) -> None:
             self.D.ScanStep, self.D.ScanUnits = float(c["scan_step"]), c["scan_units"]
             self.D.ScanStepFile = self.D.ScanStep / max(1, self.D.FrD)
         if "bandpass" in c:
-            self.P.Bandpass = None if c["bandpass"] is None else tuple(float(v) for v in c["bandpass"])
+            self.P.Bandpass = None if c["bandpass"] is None else _bandpass_here(self, c["bandpass"], imp or {})
             _set_combo_data(self.SettingsWindow.BandpassUnits, c.get("bandpass_units"))
     self.P.TransBeamInit = 1                    # the first-visit defaults must not replace the state's radii
     moveTransBeam(self, sender=None)            # beam centre, radius limits and the displayed values
@@ -337,15 +366,15 @@ def apply_calibration(self, c: dict) -> None:
 def apply_annular(self, a: dict) -> None:
     if not a:
         return
-    from .annularDetectorCallbacks import ringPair
     if a.get("ring_width_px"):                  # the width the radii were counted in (not re-derived from
         self.D.annWidth = float(a["ring_width_px"])     # the rounded scale, which moves them by a fraction)
+    from .annularDetectorCallbacks import NOTE_AUTO, ringPair, syncRings
+    syncRings(self)                             # the slider counts (and reaches) every ring of this width
     width = float(self.D.annWidth) or 1.0
     ri = int(round(float(a.get("inner_px", 0)) / width))
     ro = int(round(float(a.get("outer_px", 0)) / width))
     with all_signals_blocked(self):
-        lo, hi = self.AnnRi.minimum(), self.AnnRi.maximum()
-        self.AnnRi.setValue(ringPair(max(ri, lo), max(ro, lo), hi))
+        self.AnnRi.setValue(ringPair(ri, ro, self.P.NRings))
         self.NSeg.setValue(int(a.get("segments", self.NSeg.value())))
         self.NRung.setValue(int(a.get("rungs", self.NRung.value())))
         self.DetRot.setValue(float(a.get("rotation_deg", self.DetRot.value())))
@@ -355,9 +384,13 @@ def apply_annular(self, a: dict) -> None:
         self.ScanDir_NF.setValue(sd)
         self.ScanDirYFlip.setChecked(bool(a.get("scan_y_flip", False)))
         self.ScanDirUnlock.setChecked(bool(a.get("scan_dir_unlocked", self.ScanDirUnlock.isChecked())))
+    combo = self.SettingsWindow.ICoMBackground
+    with signals_blocked(combo):                # (states saved before there was a choice: the default)
+        combo.setCurrentIndex(max(0, combo.findData(a.get("icom_background") or "plane")))
     self.ScanDirUnlock.setIcon(self.unlock if self.ScanDirUnlock.isChecked() else self.lock)
     self.P.CoMRadiusInit = True                 # radii come from the state: CoM must not reset the inner one
     self.P.ScanDirInit = 1                      # nor auto-align the scan direction over the state's
+    self.ScanDirNote.setText(NOTE_AUTO)
 
 
 def apply_virtual(self, v: dict) -> None:
@@ -409,13 +442,11 @@ def apply_custom(self, c: dict) -> None:
                 if name in ("p1", "p2", "vertices", "file_mask", "axis") and value is not None:
                     value = np.asarray(value, float)
                 setattr(m, name, value)
-        if in_mode:
-            self.A.Custom[m.id] = m
-            cd._computeMask(self, m)
-            cd._draw(self, m)
-        else:
-            self.A.Custom[m.id] = m
+        self.A.Custom[m.id] = m
     if in_mode:
+        cd._computeAll(self)                    # all masks are there: formulas can use any of them
+        for m in self.A.Custom.values():
+            cd._draw(self, m)
         cd._fillMainTable(self, select=next(iter(self.A.Custom), None))
         cd._updateDetailsUI(self)
         cd.syncMathTab(self)
@@ -536,7 +567,8 @@ def apply(self, state: dict, sections: Iterable[str] | None = None, *, check_sha
     self._applyingState = True
     try:
         if "calibration" in wanted:
-            apply_calibration(self, state["calibration"])
+            ds = state.get("dataset") or {}
+            apply_calibration(self, state["calibration"], ds.get("import_") or ds.get("import"))
         if "annular" in wanted:
             apply_annular(self, state["annular"])
         if "virtual" in wanted:

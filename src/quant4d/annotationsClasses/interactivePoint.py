@@ -163,6 +163,8 @@ class InteractivePoint(qtc.QObject):
     def on_motion(self, event):
         # monitor mouse location, if hovering over a Draggable point,
         # change the cursor to HAND, if not, return to standard pointer
+        if self.point.figure is None:       # removed by another handler of this same event
+            return
         contains, _ = self.point.contains(event)  # ,radius=self.radius)
         if contains:
             self.point.figure.canvas.set_cursor(Cursors.HAND)

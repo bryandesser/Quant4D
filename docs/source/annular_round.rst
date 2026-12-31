@@ -31,7 +31,8 @@ radius, such as 0 to α and α to 3α, therefore share no pixels.  CoM and DPC u
 same pixels.
 
 The radii are whole **Annular Integration Steps** (below) and at least one step apart; a
-circle you drag snaps to the nearest step when you release it.
+circle you drag snaps to the nearest step when you release it.  The largest outer radius
+reaches the farthest corner of the pattern.
 
 .. note::
    Up to version 1.5.0 the annular and CoM detectors also counted one step beyond the
@@ -50,7 +51,8 @@ When a round step (0.1, 0.2, 0.25, 0.5, 1, 2 mrad, ...) divides α and is within
 factor of four of the step asked for, the nearest one is used: with α = 10 mrad,
 0.3 becomes 0.25; with α = 12 mrad on a 7.4 px beam (one pixel is 1.63 mrad),
 2 mrad.  Only when none fits is the step α / n.  Changing it integrates the rings again; the
-detector keeps its size, and the radius sliders and spin boxes step one ring.
+detector keeps its size (to the nearest ring), and the radius sliders and spin boxes
+step one ring.  The same happens when the diffraction scale (mrad/px) is changed.
 
 .. note::
    Full walkthrough with screenshots will be added in a future documentation

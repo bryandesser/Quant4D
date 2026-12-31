@@ -81,6 +81,9 @@ def show(data, calibration=None, *, name: str = "py4DSTEM DataCube", kV: float |
     from .callbacks.guiClass import MainWindow
     from .callbacks.py4dstem_bridge import loadDataCube
 
+    from . import _excepthook
+    _excepthook.install()          # an error in a slot is reported instead of ending Python (IPython has its own)
+
     win = MainWindow()
     win.embedded = True            # closing it closes Quant4D's windows, not the Python session
     win.show()

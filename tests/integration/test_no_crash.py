@@ -275,3 +275,28 @@ def test_ctrl_c_still_quits():
 def test_quitting_from_a_window_still_works():
     done = _run("exit")
     assert done.returncode == 7 and "Error" not in done.stderr, done.stderr
+
+
+def test_an_unexpected_error_saves_the_analysis_or_goes_to_a_batch_log(loaded_app, qapp, monkeypatch):
+    from quant4d import _excepthook, error_guard
+    from quant4d.callbacks import session
+    saved, logged = [], []
+    monkeypatch.setattr(sys, "excepthook", sys.__excepthook__)
+    monkeypatch.setattr(session, "autosave", saved.append)
+    monkeypatch.setattr(error_guard.qtw.QMessageBox, "show", lambda self: self.deleteLater())
+    error_guard.install(loaded_app)
+
+    def fail():
+        try:
+            raise RuntimeError("a bug")
+        except RuntimeError as exc:
+            sys.excepthook(type(exc), exc, exc.__traceback__)
+        qapp.processEvents()
+    fail()
+    assert saved == [loaded_app]
+    _excepthook.listeners.append(logged.append)
+    try:
+        fail()
+    finally:
+        _excepthook.listeners.remove(logged.append)
+    assert logged == ["RuntimeError: a bug"] and saved == [loaded_app]

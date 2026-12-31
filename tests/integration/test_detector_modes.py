@@ -106,6 +106,10 @@ class TestCoMMode:
     def test_com_follows_disc(self, loaded_app, qapp):
         """The disc moves 0.3 px per probe step in x and y; with an unrotated scan, so does the CoM."""
         set_mode(loaded_app, qapp, "CoMMod")
+        # (Auto, run on the first visit, has only the noise of this specimen-free scan to go by)
+        loaded_app.ScanDirYFlip.setChecked(False)
+        loaded_app.ScanDir.setValue(0)
+        loaded_app.UpdateImages.trigger()
         cx, cy = loaded_app.Fig.CoMX.Image, loaded_app.Fig.CoMY.Image
         assert np.diff(cx, axis=1).mean() == pytest.approx(0.3, abs=0.06)
         assert np.diff(cy, axis=0).mean() == pytest.approx(0.3, abs=0.06)

@@ -8,8 +8,14 @@ import numpy as np
 from .backend import project
 from ..layout import pixel_grids
 
-__all__ = ["center_of_mass", "weighted_mean_position", "rotate_field", "magnitude_phase", "integrate_field", "divergence",
-           "curl", "scan_rotation_by_curl", "fourier_radius", "fourier_bandpass", "fourier_divergence"]
+__all__ = ["center_of_mass", "weighted_mean_position", "rotate_field", "magnitude_phase", "subtract_background",
+           "integrate_field", "divergence", "curl", "scan_rotation_by_curl", "resolve_half_turn", "fourier_radius",
+           "fourier_bandpass", "fourier_divergence", "BACKGROUNDS", "HALF_TURN_SKEWNESS"]
+
+#: What :func:`subtract_background` can take off a deflection field.
+BACKGROUNDS = ("plane", "mean", "none")
+#: :func:`resolve_half_turn` decides only when |skewness| of the divergence is larger than this.
+HALF_TURN_SKEWNESS = 0.3
 
 _EPS = float(np.finfo(np.float32).eps)
 
@@ -67,30 +73,84 @@ def magnitude_phase(fx: np.ndarray, fy: np.ndarray) -> tuple[np.ndarray, np.ndar
     return np.hypot(fx, fy), np.arctan2(fy, fx)
 
 
-def integrate_field(fx: np.ndarray, fy: np.ndarray) -> np.ndarray:
+def subtract_background(fx: np.ndarray, fy: np.ndarray, background: str = "plane") -> tuple[np.ndarray, np.ndarray]:
+    """The deflection field ``(fx, fy)`` without its background, each component on its own.
+
+    ``"plane"`` subtracts the least-squares plane, which is what descan (the beam wandering on the
+    detector as the scan moves) and an offset beam centre add; ``"mean"`` only the offset;
+    ``"none"`` returns the field unchanged.  Only finite positions are fitted, and no slope along
+    an axis with fewer than 3 positions.
+    """
+    if background not in BACKGROUNDS:
+        raise ValueError(f"background must be one of {', '.join(BACKGROUNDS)}, not {background!r}")
+    fx, fy = np.asarray(fx, dtype=np.float64), np.asarray(fy, dtype=np.float64)
+    if background == "none":
+        return fx, fy
+    ny, nx = fx.shape
+    yy, xx = np.mgrid[0:ny, 0:nx]
+    terms = [np.ones(fx.shape)]
+    if background == "plane":
+        terms += [t for t, n in ((xx - (nx - 1) / 2, nx), (yy - (ny - 1) / 2, ny)) if n >= 3]
+    basis = np.stack([t.ravel() for t in terms], axis=1)
+
+    def without(f):
+        ok = np.isfinite(f).ravel()
+        if not ok.any():
+            return f
+        coef = np.linalg.lstsq(basis[ok], f.ravel()[ok], rcond=None)[0]
+        return f - (basis @ coef).reshape(f.shape)
+
+    return without(fx), without(fy)
+
+
+def integrate_field(fx: np.ndarray, fy: np.ndarray, background: str = "none", boundary: str = "mirror") -> np.ndarray:
     """Fourier integration of a 2-D vector field (iCoM / iDPC).
 
     Returns the scalar image whose gradient best matches ``(fx, fy)``, with its
     mean set to zero.  ``fx`` varies along columns (axis 1), ``fy`` along rows
     (axis 0).
+
+    Parameters
+    ----------
+    background : "none", "plane" or "mean"
+        Taken off the field first (:func:`subtract_background`).
+    boundary : "mirror" or "periodic"
+        A Fourier integral repeats the scan without end, so on an ordinary scan, whose opposite
+        edges do not match, ``"periodic"`` bends the whole image.  ``"mirror"`` integrates the
+        image and its mirror images (twice the size each way: the component across an edge changes
+        sign there, the one along it does not), which always match, and keeps the scan itself.
     """
+    if boundary not in ("mirror", "periodic"):
+        raise ValueError(f"boundary must be 'mirror' or 'periodic', not {boundary!r}")
+    fx, fy = subtract_background(fx, fy, background)
+    shape = fx.shape
+    if boundary == "mirror":
+        fx = _mirrored(fx, x_sign=-1)
+        fy = _mirrored(fy, y_sign=-1)
     ny, nx = fx.shape
     KX, KY = np.meshgrid(np.fft.fftfreq(nx), np.fft.fftfreq(ny))
     k2 = KX ** 2 + KY ** 2
     k2[0, 0] = 1.0      # avoid 0/0; the numerator is 0 there, so the mean comes out as 0
-    return np.fft.ifft2(
+    out = np.fft.ifft2(
         (KX * np.fft.fft2(fx) + KY * np.fft.fft2(fy)) / (2j * np.pi * k2)
-    ).real
+    ).real[:shape[0], :shape[1]]
+    return out - out.mean()
+
+
+def _mirrored(f: np.ndarray, x_sign: int = 1, y_sign: int = 1) -> np.ndarray:
+    """*f* followed by its mirror image along each axis (the edge pixel twice), times the sign given."""
+    f = np.concatenate([f, x_sign * f[:, ::-1]], axis=1)
+    return np.concatenate([f, y_sign * f[::-1]], axis=0)
 
 
 def fourier_divergence(fx: np.ndarray, fy: np.ndarray) -> np.ndarray:
-    """Divergence of a 2-D vector field by the Fourier derivative (dCoM / dDPC), the same
-    operator :func:`integrate_field` inverts: the result is the Laplacian of the iCoM image
-    (for any field: the curl-free part is all the divergence sees), with zero mean.
+    """Divergence of a 2-D vector field by the Fourier derivative (dCoM / dDPC), with zero mean:
+    the operator ``integrate_field(..., boundary="periodic")`` inverts, so it is the Laplacian of
+    that image (for any field: the curl-free part is all the divergence sees).  The scan is taken as
+    periodic, so where its opposite edges do not match the outermost pixels are not reliable.
 
     Central differences (:func:`divergence`) have the transfer function ``i sin(2πk)`` instead
-    of ``2πik``: they damp fine detail to nothing at the Nyquist frequency and treat the scan's
-    edges differently, so dCoM was not ∇²(iCoM).  Noise at high frequencies is no longer damped:
+    of ``2πik``: they damp fine detail to nothing at the Nyquist frequency.  Noise at high frequencies is no longer damped:
     the bandpass filter (Settings > Windows) sets how much fine detail to keep."""
     fx = np.asarray(fx, dtype=np.float64)
     fy = np.asarray(fy, dtype=np.float64)
@@ -122,7 +182,8 @@ def _mean_abs_curl(curl_p, div_p, angles_deg, batch=64):
 
 
 def scan_rotation_by_curl(fx: np.ndarray, fy: np.ndarray, prefer_deg: float = 0.0,
-                          step_deg: float = 0.01, prefer_flip: bool = False) -> tuple[float, bool, float]:
+                          step_deg: float = 0.01, prefer_flip: bool = False,
+                          background: str = "none") -> tuple[float, bool, float]:
     """Scan rotation (and Y flip) that makes a deflection field curl-free (MATLAB Quant4D's AutoCurl).
 
     A CoM/DPC deflection field is the gradient of a potential, so it has no curl once it is
@@ -133,6 +194,11 @@ def scan_rotation_by_curl(fx: np.ndarray, fy: np.ndarray, prefer_deg: float = 0.
     the angle is found only up to 180°: of the two, the one nearer *prefer_deg* (the current scan
     direction) is returned.  A field fits equally well with and without the flip only when it is
     symmetric (e.g. purely radial); then *prefer_flip* (the current setting) is kept.
+
+    *background* is taken off the field first (:func:`subtract_background`): the curl of a descan
+    that is not aligned with the scan turns the fitted angle.  A field that is nothing but
+    background says nothing about the direction: the preferred one is returned.  The curl cannot
+    tell which of the two half turns is right; :func:`resolve_half_turn` can.
 
     Returns
     -------
@@ -148,6 +214,10 @@ def scan_rotation_by_curl(fx: np.ndarray, fy: np.ndarray, prefer_deg: float = 0.
         raise ValueError("the deflection images must be 2-D, of the same shape, at least 3 x 3")
     if not (np.isfinite(fx) & np.isfinite(fy)).any():
         raise ValueError("the deflection images have no finite values")
+    magnitude = float(np.nanmean(np.hypot(fx, fy)))
+    fx, fy = subtract_background(fx, fy, background)
+    if not np.nanmax(np.hypot(fx, fy)) > 1e-6 * magnitude:
+        return float(prefer_deg % 360.0), bool(prefer_flip), 0.0
     fits = {}
     for flip in (False, True):
         py = -fy if flip else fy
@@ -163,10 +233,66 @@ def scan_rotation_by_curl(fx: np.ndarray, fy: np.ndarray, prefer_deg: float = 0.
     scale = float(np.nanmean(np.hypot(fx, fy))) or 1.0
     tie = abs(keep[2] - other[2]) <= 1e-9 * scale              # symmetric field: no evidence either way
     angle, flip, residual = keep if (tie or keep[2] <= other[2]) else other
-    # of angle and angle + 180, the nearer to the preferred (current) direction
+    return _nearer_half_turn(angle, prefer_deg), flip, residual
+
+
+def _nearer_half_turn(angle: float, prefer_deg: float) -> float:
+    """Of *angle* and *angle* + 180, the nearer to the preferred (current) direction, in [0, 360)."""
     candidates = np.array([angle, angle + 180.0]) % 360.0
     dist = np.abs((candidates - prefer_deg + 180.0) % 360.0 - 180.0)
-    return float(candidates[int(np.argmin(dist))]), flip, residual
+    return float(candidates[int(np.argmin(dist))])
+
+
+def resolve_half_turn(fx: np.ndarray, fy: np.ndarray, angle_deg: float, flip: bool, prefer_deg: float = 0.0,
+                      background: str = "none") -> tuple[float, float]:
+    """Choose between a scan direction and the one 180° from it, which the curl cannot tell apart.
+
+    The rule is an assumption about the specimen: in a thin, atomically resolved one the beam is
+    deflected towards the atoms, so the deflection field converges on them and its divergence (dCoM)
+    has sharp negative peaks there, and iCoM comes out bright at the atoms.  The skewness of the
+    divergence (central differences, smoothed twice with [1 2 1]/4 along each axis, 3 pixels at
+    each border left out) is negative in the right frame and positive in the opposite one.
+
+    *fx*, *fy* are the field in the detector frame and *angle_deg*, *flip* the fit, as for
+    :func:`scan_rotation_by_curl`; *background* is taken off first.
+
+    Returns
+    -------
+    angle_deg : float in [0, 360)
+    skewness : float
+        In the frame of the *angle_deg* given.  Within ±``HALF_TURN_SKEWNESS`` the contrast does not
+        decide, and the direction nearer *prefer_deg* is returned.
+    """
+    fx, fy = subtract_background(fx, fy, background)
+    sx, sy = rotate_field(fx, -fy if flip else fy, angle_deg)
+    s = _skewness(_trimmed(_smoothed(_smoothed(divergence(sx, sy)))))
+    if s < -HALF_TURN_SKEWNESS:
+        return float(angle_deg % 360.0), s
+    if s > HALF_TURN_SKEWNESS:
+        return float((angle_deg + 180.0) % 360.0), s
+    return _nearer_half_turn(angle_deg, prefer_deg), s
+
+
+def _smoothed(f: np.ndarray) -> np.ndarray:
+    """*f* smoothed with [1 2 1]/4 along both axes (the edge pixels repeated outwards)."""
+    for axis in (0, 1):
+        p = np.pad(f, [(1, 1) if k == axis else (0, 0) for k in (0, 1)], mode="edge")
+        p = np.moveaxis(p, axis, 0)
+        f = np.moveaxis((p[:-2] + 2 * p[1:-1] + p[2:]) / 4, 0, axis)
+    return f
+
+
+def _trimmed(f: np.ndarray, border: int = 3, shortest: int = 12) -> np.ndarray:
+    """*f* without *border* pixels at each end of the axes at least *shortest* long."""
+    return f[tuple(slice(border, -border) if n >= shortest else slice(None) for n in f.shape)]
+
+
+def _skewness(f: np.ndarray) -> float:
+    """Population skewness of the finite values (0 for a constant)."""
+    v = f[np.isfinite(f)]
+    v = v - v.mean() if v.size else np.zeros(1)
+    var = float(np.mean(v ** 2))
+    return float(np.mean(v ** 3) / var ** 1.5) if var > 0 else 0.0
 
 
 def fourier_radius(shape) -> np.ndarray:
@@ -180,12 +306,23 @@ def fourier_radius(shape) -> np.ndarray:
     return np.hypot(kx, ky)
 
 
-def fourier_bandpass(image: np.ndarray, low: float, high: float) -> np.ndarray:
+def fourier_bandpass(image: np.ndarray, low: float, high: float, boundary: str = "periodic") -> np.ndarray:
     """Keep the spatial frequencies with ``low <= |k| <= high`` (cycles per scan width, see
-    :func:`fourier_radius`), as MATLAB Quant4D's iCoM/dCoM bandpass filter.  A filter that keeps everything returns *image*."""
+    :func:`fourier_radius`), as MATLAB Quant4D's iCoM/dCoM bandpass filter.  A filter that keeps everything returns *image*.
+
+    ``boundary="mirror"`` filters the image together with its mirror images, as
+    :func:`integrate_field` makes it, so an image whose opposite edges do not match gets no ringing
+    from them.  The limits are the same spatial frequencies either way."""
     image = np.asarray(image, dtype=np.float64)
-    kr = fourier_radius(image.shape)
+    ny, nx = image.shape
+    if boundary == "mirror":
+        kr = fourier_radius((2 * ny, 2 * nx)) / 2           # cycles per width of the scan, not of the mirrored image
+    elif boundary == "periodic":
+        kr = fourier_radius(image.shape)
+    else:
+        raise ValueError(f"boundary must be 'mirror' or 'periodic', not {boundary!r}")
     keep = (kr >= low) & (kr <= high)
     if keep.all():
         return image
-    return np.real(np.fft.ifft2(np.fft.fft2(image) * keep))
+    padded = _mirrored(image) if boundary == "mirror" else image
+    return np.real(np.fft.ifft2(np.fft.fft2(padded) * keep))[:ny, :nx]

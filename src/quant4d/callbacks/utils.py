@@ -2,12 +2,19 @@
 import os
 import sys
 import traceback
+from typing import Any
 import numpy as np
 from PyQt5 import QtWidgets as qtw
 from PyQt5 import QtCore as qtc
 from PyQt5 import QtGui as qtg
 from . import appClass
 from .appClass import *
+
+
+def statusBarOf(self) -> Any:
+    """The main window's status bar (the .ui names it ``statusBar``, which hides QMainWindow's method)."""
+    bar = self.statusBar
+    return bar() if callable(bar) else bar
 
 
 def notifDLG(self, parent, icon="", msg="", ttl="", opt=[]):

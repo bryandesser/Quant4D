@@ -3,7 +3,8 @@ Integration tests — Settings → Info: swap diffraction/real X/Y, swap byte or
 
 Swapping X/Y reinterprets the flat data with the two sizes exchanged (for a
 dataset whose dimensions were entered the wrong way round); the data itself is
-untouched, as in MATLAB Quant4D.
+untouched.  Only the patterns of a square detector, for which that would do
+nothing, are transposed (test_swap_diffraction.py).
 """
 import numpy as np
 import pytest
