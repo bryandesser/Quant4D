@@ -52,7 +52,7 @@ pytest -m "not gpu"
 If you have a CUDA GPU and changed compute code:
 
 ```bash
-python -m pytest tests/unit/test_compute_torch.py tests/integration/test_gpu.py -v
+python -m pytest tests/unit/test_compute_torch.py tests/unit/test_beam.py tests/integration/test_gpu.py -v
 ```
 
 GPU tests run in CI only after a merge to `main`, so say in your pull request whether you ran them.
