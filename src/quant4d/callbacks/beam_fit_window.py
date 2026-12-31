@@ -211,7 +211,8 @@ class BeamFitWindow(qtw.QWidget):
         along_x = fit.measured.shape[1] >= fit.measured.shape[0]
         edges = fit.edges_x if along_x else fit.edges_y
         at = 0.5 * (edges[1:] + edges[:-1]) - 0.5
-        measured, residual = (None if v is None else v.reshape(-1, 2) for v in self._values(fit))
+        measured, residual = self._values(fit)
+        measured, residual = measured.reshape(-1, 2), None if residual is None else residual.reshape(-1, 2)
         axes = self._axes(2, 1, sharex=True)[:, 0]
         for k, (name, colour) in enumerate((("x", "#4fc3f7"), ("y", "#ffb74d"))):
             axes[0].plot(at, measured[:, k], "o", color=colour, ms=4, label=f"{name}")

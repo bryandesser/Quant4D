@@ -1164,6 +1164,7 @@ def _shapeDetector(self, cmask, reach=0.0):
     if t in ("Grid", "GridNoCenter"):
         # the lattice once, with the sites that come into the pattern when it is moved
         pad = int(np.ceil(reach))
+        assert p1 is not None and p2 is not None, "a grid has two handles"
         pts = cm.grid_points((shape[0] + 2 * pad, shape[1] + 2 * pad), b0 + pad, p1 + pad, p2 + pad, r1,
                              no_center=(t == "GridNoCenter")) - pad
         return lambda d: cm.grid_detector(shape, pts + d, r1, intra)
@@ -1224,7 +1225,7 @@ def _plotCustom(self):
         weights, ids, b0 = [c.weight for c in active], [c.id for c in active], np.array(self.B0, float)
         current = sel.id if sel else None
 
-    def follow():
+    def follow(path):
         """The images with every mask moved with the beam (a colour mix needs one per mask)."""
         def together(center):
             masks = [part(center - b0) for part in parts]
@@ -1240,7 +1241,7 @@ def _plotCustom(self):
 
     def run():
         if path is not None and active:
-            real, rgb = follow()
+            real, rgb = follow(path)
         else:
             real, rgb = ordinary()
         if rgb is None:

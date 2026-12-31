@@ -481,7 +481,7 @@ def annularDetectorCallbacks(self, source=_SENDER):
             setDeflectionImages(fx, fy)
             return
         path = beamPath(self)
-        detector = None if path is None else _annulus(ri, ro)
+        detector = mask if path is None else _annulus(ri, ro)
 
         def field():
             if path is None:

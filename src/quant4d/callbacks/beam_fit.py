@@ -388,8 +388,9 @@ def apply_saved(self, saved: Optional[dict], state: dict) -> None:
         if fit.good and fit.coef is not None and fit.scan == real_shape(self.D):
             self._beamFitRequest = None
             self.computeThread.cancel("beam_fit")
+            coef = fit.coef
             for known in self.P.BeamFitRecent:              # made in this session: with its maps
-                if known.radius == fit.radius and np.array_equal(known.coef, fit.coef):
+                if known.radius == fit.radius and np.array_equal(known.coef, coef):
                     fit = known
             self.P.BeamFitLast = fit
             _use(self, Following(fit, settings, _dataset(self), None), background)

@@ -53,7 +53,9 @@ another camera length.
    * - ``annular``
      - Inner and outer radii, segments, rungs, rotation, scan direction and flip,
        background subtracted for iCoM (``icom_background``: ``plane``, ``mean`` or
-       ``none``; sessions without it get ``plane``).
+       ``none``; sessions without it get ``plane``).  With a beam-position fit in use, this
+       is the background for when the fit is turned off, and ``beam_fit`` in
+       ``calibration`` has the one used with it.
    * - ``virtual``
      - Aperture centre and radius, symmetry, invert and mirror settings.
    * - ``custom``

@@ -392,10 +392,10 @@ def _project_torch_columns(resident: Any, weights: np.ndarray, dev: Any, block: 
 class _RecentGroups:
     """``make(group)``, keeping the latest results up to :data:`GROUP_CACHE_BYTES`."""
 
-    def __init__(self, make: Callable[[int], tuple]) -> None:
+    def __init__(self, make: Callable[[Any], tuple]) -> None:
         self.make, self.held, self.bytes = make, OrderedDict(), 0
 
-    def __call__(self, group: int) -> tuple:
+    def __call__(self, group: Any) -> tuple:
         if group in self.held:
             self.held.move_to_end(group)
             return self.held[group]
@@ -462,7 +462,9 @@ def _project_groups_torch(data: np.ndarray, groups: np.ndarray, weights_for: Cal
     resident = _resident.get(data, dev)
     if resident is None:
         return None
-    out = w = held = None
+    out: Any = None
+    w: Any = None
+    held = None
     for group, frames, rows in _group_rows(resident, groups, dev):
         if group != held:
             held, w = group, torch.from_numpy(np.ascontiguousarray(weights_for(group), dtype=np.float32)).to(dev)
@@ -487,7 +489,7 @@ def bin_groups(data: np.ndarray, groups: np.ndarray, bins_for: Callable[[int], t
     if dev is not None:
         result = _on_device(data, dev, lambda: _bin_groups_torch(data, groups, bins_for, n_bins, dev))
         if result is not None:
-            return result
+            return tuple(result)
     out_dtype = np.result_type(data.dtype, np.float32)
 
     def make(group):                            # the pixels in the order of their bins
@@ -496,12 +498,13 @@ def bin_groups(data: np.ndarray, groups: np.ndarray, bins_for: Callable[[int], t
         present, starts = np.unique(bins[order], return_index=True)
         return (pixels[order], present, starts) + tuple(np.asarray(f, dtype=out_dtype).ravel()[order] for f in factors)
 
-    sorted_bins, out = _RecentGroups(make), None
+    sorted_bins = _RecentGroups(make)
+    out: tuple[np.ndarray, ...] = ()
     step = _frames_per_chunk(data.shape[1], out_dtype.itemsize, VECTOR_CHUNK_BYTES)
     with np.errstate(over="ignore", invalid="ignore"):     # wrong byte order: reported by the NaN check
         for start, stop, group in _runs(groups, step):
             pixels, present, starts, *factors = sorted_bins(group)
-            if out is None:
+            if not out:
                 out = tuple(np.zeros((data.shape[0], n_bins), dtype=out_dtype) for _ in factors)
             rows = np.take(data[start:stop], pixels, axis=1).astype(out_dtype, copy=False)
             for total, factor in zip(out, factors):
@@ -514,15 +517,16 @@ def _bin_groups_torch(data: np.ndarray, groups: np.ndarray, bins_for: Callable, 
     resident = _resident.get(data, dev)
     if resident is None:
         return None
-    out = bins = pixels = held = None
+    bins = pixels = held = None
     factors: list = []
+    out: list = []
     for group, frames, rows in _group_rows(resident, groups, dev):
         if group != held:
             p, b, *f = bins_for(group)
             held = group
             pixels, bins = (torch.from_numpy(np.array(a, dtype=np.int64).ravel()).to(dev) for a in (p, b))
             factors = [torch.from_numpy(np.array(a, dtype=np.float32).ravel()).to(dev) for a in f]
-        if out is None:
+        if not out:
             out = [torch.zeros((resident.shape[0], n_bins), dtype=torch.float32, device=dev) for _ in factors]
         rows = rows.index_select(1, pixels)
         for total, factor in zip(out, factors):
@@ -543,14 +547,13 @@ def sum_frame_groups(data: np.ndarray, groups: np.ndarray, n_groups: int, device
     groups = np.asarray(groups, dtype=np.int64).ravel()
     if data.ndim != 2 or groups.shape[0] != stop - start:
         raise ValueError(f"{groups.shape[0]} group numbers for {stop - start} frames")
-    if out is None:
-        out = np.zeros((n_groups, data.shape[1]), dtype=np.float64)
+    sums = np.zeros((n_groups, data.shape[1]), dtype=np.float64) if out is None else out
     dev = resolve_device(device)
     if dev is not None:
         result = _on_device(data, dev, lambda: _sum_frame_groups_torch(data, groups, n_groups, start, dev))
         if result is not None:
-            out += result
-            return out
+            sums += result
+            return sums
     out_dtype = np.result_type(data.dtype, np.float32)
     step = _frames_per_chunk(data.shape[1], out_dtype.itemsize, COMPUTE_CHUNK_BYTES // 4)
     with np.errstate(over="ignore", invalid="ignore"):     # wrong byte order: reported by the NaN check
@@ -561,8 +564,8 @@ def sum_frame_groups(data: np.ndarray, groups: np.ndarray, n_groups: int, device
                 continue
             block = np.asarray(data[start + a:start + a + here.size], dtype=out_dtype)
             for group, part in zip(present, (here == present[:, None]).astype(out_dtype) @ block):
-                out[group] += part                          # (one at a time: no second full-size array)
-    return out
+                sums[group] += part                         # (one at a time: no second full-size array)
+    return sums
 
 
 def _sum_frame_groups_torch(data: np.ndarray, groups: np.ndarray, n_groups: int, start: int, dev: Any,

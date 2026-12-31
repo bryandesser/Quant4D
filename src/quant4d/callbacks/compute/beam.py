@@ -225,7 +225,7 @@ def _find_bad_pixels(a: np.ndarray, b: np.ndarray, radius: float, floor: Optiona
     """
     from scipy.ndimage import median_filter, rank_filter, uniform_filter
     if floor is None:
-        floor = 0.05 * np.mean([np.square(x - y).mean() for x, y in zip(a, b)])     # (by rows: no large copies)
+        floor = 0.05 * float(np.mean([np.square(x - y).mean() for x, y in zip(a, b)]))     # (by rows: no large copies)
     rows = max(64, STRIP_PIXELS // a.shape[1])
     if a.shape[0] > rows + 8:                   # large patterns a strip at a time, with 4 rows more on each side
         found = []
@@ -363,7 +363,8 @@ class _Blocks:
             if len(first) <= n:
                 sums = [np.add.reduceat(s, first[:-1], axis=axis) for s in sums]
             edges.append(e[first])
-        return _Blocks(*sums, *edges, self.q)
+        images, count, x, y = sums
+        return _Blocks(images, count, x, y, edges[0], edges[1], self.q)
 
 
 def _sum_blocks(data: np.ndarray, scan, detector, ok: np.ndarray, edges_y, edges_x, defects, q: int, device,
@@ -387,7 +388,7 @@ def _sum_blocks(data: np.ndarray, scan, detector, ok: np.ndarray, edges_y, edges
             k = min(several, cols - i)
             x0, x1 = (0, nx) if k == cols else (edges_x[i], edges_x[i + k])
             group = np.where(take, ((ry + rx) & 1) * k + column[rx] - i, -1)[:, x0:x1]
-            s = None
+            s: Any = None
             for line, first in zip(group if k < cols else [group.ravel()], ry[:, 0] * nx + x0):
                 s = sum_frame_groups(data, line, 2 * k, device, first, first + line.size, out=s)
             images[:, j, i:i + k] = _clean_and_bin(s.reshape(-1, npy, npx), defects, q).reshape(2, k, h, w)
@@ -411,10 +412,10 @@ def _block_sums(data, scan, detector, ok, box, radius, block, device, progress) 
         halves = halves.astype(np.float64).reshape(2, *detector)
         broken = ~np.isfinite(halves).all(axis=0)
         halves[:, broken] = halves[:, ~broken].min() if not broken.all() else 0
-        pixels = _find_bad_pixels(*halves, radius) | broken
+        pixels = _find_bad_pixels(halves[0], halves[1], radius) | broken
         total = _clean_and_bin(halves.sum(axis=0)[None], _Defects(pixels), q)
         beam = (_disc_peak(total, radius / q)[0] + 0.5) * q - 0.5
-        return _Defects(pixels, *_find_bad_lines(*halves, radius, beam))
+        return _Defects(pixels, *_find_bad_lines(halves[0], halves[1], radius, beam))
 
     if n_images * detector[0] * detector[1] * 4 <= MAX_SUM_BYTES:       # hold them unbinned: one pass
         s = _sum_blocks(data, scan, detector, ok, ey, ex, None, 1, device, progress)
@@ -443,10 +444,11 @@ def _disc_peak(images: np.ndarray, radius: float, near=None, reach: float = 0.0)
     r = np.hypot(xx, yy)
     disc = np.clip(radius - r + 0.5, 0, 1)
     ring = np.clip(1.4 * radius + 1 - r + 0.5, 0, 1) - disc
-    kernel = np.conj(rfft2((disc / disc.sum() - ring / ring.sum()).astype(np.float32)))
+    kernel = np.conj(np.asarray(rfft2((disc / disc.sum() - ring / ring.sum()).astype(np.float32))))
     out = np.empty((n, 2))
     for i, image in enumerate(images):
-        c = irfft2(rfft2(image - np.median(image), s=size) * kernel, s=size)[:h, :w]
+        spectrum = np.asarray(rfft2(image - np.median(image), s=size))
+        c = np.asarray(irfft2(spectrum * kernel, s=size))[:h, :w]
         if near is not None:
             c = np.where(np.hypot(np.arange(w) - near[0], np.arange(h)[:, None] - near[1]) <= reach, c, -np.inf)
         out[i, 1], out[i, 0] = divmod(int(np.argmax(c)), w)
@@ -531,7 +533,7 @@ def _outline(images: np.ndarray, centers: np.ndarray, radius: float) -> tuple[fl
         count += np.bincount(k, minlength=total.size)
 
     def smooth(a):                              # over 1.5 pixels
-        return np.apply_along_axis(np.convolve, -1, a, (1, 1, 1), "same")
+        return np.apply_along_axis(lambda row: np.convolve(row, (1, 1, 1), "same"), -1, a)
 
     total, count = total.reshape(n_sectors, -1), count.reshape(n_sectors, -1)
     with np.errstate(invalid="ignore", divide="ignore"):
@@ -593,8 +595,8 @@ class _Measurer:
 
     def wider(self, level: int, m: _Measured, factor: float) -> tuple[np.ndarray, np.ndarray]:
         """The blocks *m* of size *level* measured in a window *factor* times as wide: ``(position, found)``."""
-        full = self._level(level)[1][0]
-        c, ok = _measure(*full, factor * self.radius, (m.c + 0.5) / self.q - 0.5, self.radius)
+        images, base = self._level(level)[1][0]
+        c, ok = _measure(images, base, factor * self.radius, (m.c + 0.5) / self.q - 0.5, self.radius)
         return (c + 0.5) * self.q - 0.5, ok & m.ok
 
     def outline(self, coef: np.ndarray) -> tuple[float, bool]:
@@ -602,7 +604,7 @@ class _Measurer:
         frames."""
         b = self.finest.merged(max(1, max(self.finest.count.shape[1:]) // 8))
         n = np.maximum(b.count.sum(axis=0), 1)
-        at = _basis(*_scan_uv(*(s.sum(axis=0) / n for s in (b.x, b.y)), self.scan)) @ coef
+        at = _basis(*_scan_uv(b.x.sum(axis=0) / n, b.y.sum(axis=0) / n, self.scan)) @ coef
         at = (at.reshape(-1, 2) + 0.5) / self.q - 0.5
         (edge, cut), (edge2, cut2) = (_outline(half.reshape(-1, *half.shape[2:]), at, self.radius) for half in b.images)
         return self.q * (edge + edge2) / 2, cut and cut2
@@ -612,11 +614,12 @@ class _Measurer:
         b, (full, *halves) = self._level(m)
         q, count = self.q, b.count.reshape(2, -1)
         n = count.sum(axis=0)
-        basis = _basis(*_scan_uv(*(s.sum(axis=0).ravel() / np.maximum(n, 1) for s in (b.x, b.y)), self.scan))
+        x, y = (s.sum(axis=0).ravel() / np.maximum(n, 1) for s in (b.x, b.y))
+        basis = _basis(*_scan_uv(x, y, self.scan))
         start = (_disc_peak(full[0], self.radius, self.near, self.reach) if coef is None
                  else (basis @ coef + 0.5) / q - 0.5)
-        c, ok = _measure(*full, self.radius, start)
-        (a, a_ok), (b_, b_ok) = (_measure(*half, self.radius, c) for half in halves)
+        c, ok = _measure(full[0], full[1], self.radius, start)
+        (a, a_ok), (b_, b_ok) = (_measure(images, base, self.radius, c) for images, base in halves)
         ok &= (n > 0) & (n >= 0.3 * np.median(n[n > 0]))
         halves_ok = ok & a_ok & b_ok & (count.min(axis=0) > 0)
         diff = (a - b_) * q
@@ -1064,11 +1067,12 @@ def smooth_edges(detector: Callable[[np.ndarray], np.ndarray]) -> Callable[[np.n
 
     def smooth(center):
         x, y = (np.round(float(c) + sub, 9) for c in center)
-        return sum(np.asarray(drawn((i, j))[0], dtype=np.float32) for j in y for i in x) / EDGE_SAMPLES ** 2
+        total = sum(np.asarray(drawn((i, j))[0], dtype=np.float32) for j in y for i in x)
+        return np.asarray(total / EDGE_SAMPLES ** 2)
     return smooth
 
 
-def _beyond(radius: np.ndarray, edge: float, ann_width: float) -> np.ndarray:
+def _beyond(radius: np.ndarray, edge: Union[float, np.ndarray], ann_width: float) -> np.ndarray:
     """The part of a pixel at *radius* that lies beyond the circle *edge*, for a pixel one wide (or one ring
     wide, if the rings are narrower)."""
     return np.clip((radius - edge) / min(1.0, ann_width) + 0.5, 0, 1)

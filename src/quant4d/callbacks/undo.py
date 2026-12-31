@@ -72,12 +72,13 @@ def _snapshot(self) -> tuple[str, str]:
     # (positions on the pattern mean something else once its axes are swapped: the history starts again)
     dataset = json.dumps([{k: ds.get(k) for k in ("path", "size_bytes", "mtime")}, self.D.SwappedXY[1]], default=str)
     # the limits of the bandpass filter count cycles per scan width, which Swap Real X/Y changes
-    state["dataset"] = dict(import_=dict(scan=[int(self.D.NFrX), int(self.D.NFrY)]))
+    current: dict = dict(import_=dict(scan=[int(self.D.NFrX), int(self.D.NFrY)]))
     fit = state["calibration"].get("beam_fit")
     if fit and "fit" in fit:                    # a surface fitted to the data as they are now
-        state["dataset"]["data_version"] = dataVersion(self)
+        current["data_version"] = dataVersion(self)
     elif fit:                                   # still being made: a step when it is there
         del state["calibration"]["beam_fit"]
+    state["dataset"] = current
     return dumps(state), dataset
 
 
