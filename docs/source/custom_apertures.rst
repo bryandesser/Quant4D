@@ -101,7 +101,7 @@ Editing the selected mask
   shape), a Bandpass is centred on it, a Circle stays where it is (only its
   mirror moves).  Double-click the **+**, or right-click it > **Reset to Beam
   Centre**, to put it back (the mask moves with it, and the axis follows the
-  beam again).  Press
+  beam again, except that of a Bandpass, which stays where it is put).  Press
   the button again to hide the **+**: the axis stays locked where it is.  Rotations and flips of such a mask turn about its axis.
 - **Mirror** (Circle and Wedge) through the centre axis.
 - **Snap to Disk** — right-click a Circle, or either draggable aperture of a

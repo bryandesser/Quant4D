@@ -324,7 +324,8 @@ def _bandpass_here(self, band, imp: dict) -> tuple:
     part = imp.get("scan_part") or {}
     nx, ny = (int(n) for n in part.get("size") or imp.get("scan") or (d.NFrX, d.NFrY))
     ratio = d.NFrX / nx
-    step = float(imp.get("scan_step") or 0) * int(part.get("sampling") or 1) * _ANGSTROM.get(imp.get("scan_units"), 0)
+    unit = _ANGSTROM.get(imp.get("scan_units") or "", 0)
+    step = float(imp.get("scan_step") or 0) * int(part.get("sampling") or 1) * unit
     if ratio != 1 and step > 0 and d.ScanUnits in _ANGSTROM:
         ratio *= float(d.ScanStep) * _ANGSTROM[d.ScanUnits] / step
     # (the limit that keeps everything, as versions up to 1.4.0 rounded it)

@@ -223,7 +223,7 @@ def plotImage(self, id):
         if np.isnan(immi):
             immi = 0.5
         limitHigh = limitLow = immi
-        im = np.double(raw > immi)
+        im = (raw > immi).astype(float)      # (np.double makes a number of an image of one pixel)
 
     # display image with gamma and brightness contrast applied
     disp = im if fig.gamma == 1 else im**fig.gamma

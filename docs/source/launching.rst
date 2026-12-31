@@ -35,7 +35,7 @@ Starting Quant4D
    * - ``quant4d --help``
      - Lists the options above.  ``quant4d batch --help`` lists the batch options.
    * - ``quant4d --version``
-     - Prints the installed version (e.g. ``quant4d 1.6.0``) and exits.
+     - Prints the installed version (e.g. ``quant4d 1.7.0``) and exits.
 
 Batch mode
 ----------

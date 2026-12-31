@@ -56,8 +56,8 @@ def show(data, calibration=None, *, name: str = "py4DSTEM DataCube", kV: float |
     copy : bool
         Work on a copy (default), so the DataCube is never changed.  ``False``
         shares its array (no extra memory for a large dataset); the dataset
-        options that change data in place (Set NaNs to 0, Swap Byte Order)
-        then make a copy first.
+        options that change data in place (Set NaNs to 0, Swap Byte Order, and
+        Swap Diffraction X/Y on a square detector) then make a copy first.
 
     Returns
     -------
