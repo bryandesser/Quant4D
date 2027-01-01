@@ -49,7 +49,7 @@ extensions = [
     "sphinx.ext.imgmath",
     "sphinx.ext.githubpages",
     "sphinx_autodoc_typehints",
-    "myst_parser",
+    "myst_nb",                      # .md pages and the example notebooks (includes myst_parser)
     "sphinx_design",
 ]
 
@@ -73,8 +73,12 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 # Allow both .rst and .md source files
 source_suffix = {
     ".rst": "restructuredtext",
-    ".md": "markdown",
+    ".md": "myst-nb",
+    ".ipynb": "myst-nb",
 }
+
+# The example notebooks are stored with their output: they open Quant4D's windows, and CI runs them.
+nb_execution_mode = "off"
 
 # -- Options for HTML output -------------------------------------------------
 html_theme = "sphinx_rtd_theme"
