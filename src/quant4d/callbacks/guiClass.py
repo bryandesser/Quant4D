@@ -14,8 +14,8 @@ from PyQt5 import uic
 from ..gui import window_icons
 
 
-import matplotlib
-matplotlib.use('Qt5Agg')
+# (no matplotlib.use here: the canvases are Qt ones whatever the backend is, and changing it would stop a
+# notebook's own figures from being shown inline after quant4d.show)
 
 
 # Locate the gui/ directory relative to this file so the package works both

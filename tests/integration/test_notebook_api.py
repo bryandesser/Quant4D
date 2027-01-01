@@ -68,6 +68,17 @@ class TestCopy:
             qapp.processEvents()
 
 
+def test_matplotlib_backend_is_left_alone():
+    """Opening Quant4D must not change the backend: a notebook's figures would no longer be shown inline."""
+    import subprocess
+    import sys
+    code = ("import matplotlib; matplotlib.use('svg'); import quant4d, numpy as np; "
+            "win = quant4d.show(np.ones((3, 4, 16, 16), 'f4'), block=False); "
+            "assert matplotlib.get_backend().lower() == 'svg', matplotlib.get_backend(); win.close()")
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr
+
+
 # ---------------------------------------------------------------------- results
 @pytest.fixture()
 def aligned(app, qapp, synthetic_data):
