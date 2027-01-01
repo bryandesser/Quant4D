@@ -97,7 +97,9 @@ def show(data, calibration=None, *, name: str = "py4DSTEM DataCube", kV: float |
 
 def batch(session, files, out, *, images=None, formats=("tif",), refind_beam: bool = True,
           on_error: str = "skip", timeout: float = 600.0):
-    """Run a saved analysis over many datasets, without showing a window.
+    """Run a saved analysis over many datasets.
+
+    Quant4D's own windows open for the run and close after it; one that is open already is left alone.
 
     Parameters
     ----------
@@ -130,6 +132,7 @@ def batch(session, files, out, *, images=None, formats=("tif",), refind_beam: bo
     from .callbacks.batch import runBatch
     from .callbacks.guiClass import MainWindow
     win = MainWindow()
+    win.embedded = True            # closing it asks nothing and does not end the Python session
     try:
         return runBatch(win, session, files, out, images=images, formats=formats, refind_beam=refind_beam,
                         on_error=on_error, timeout=timeout)

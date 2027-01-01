@@ -36,6 +36,7 @@ Contents
    export
    sessions
    notebook
+   examples/index
    api
    changelog
    license

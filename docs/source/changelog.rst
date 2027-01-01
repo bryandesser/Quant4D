@@ -1,6 +1,23 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+- **Example notebooks** (:ref:`examples`): five complete workflows on simulated data, for
+  atomic resolution, strain and ptychography with py4DSTEM, custom detectors, and magnetic fields.
+- **Batch runs and sessions on raw files the size of an EMPAD file.**  An EMPAD file has no header
+  and is known by its size.  A ``.raw`` file of another detector can have such a size too, for
+  example 128 × 128 pixels of uint16 with an even number of patterns.  With a session of *another*
+  file, 1.7.0 read it as EMPAD float32, with half the scan, and the results were wrong without
+  an error (the log said ``this file has scan …``).  It now keeps the session's layout when
+  that gives exactly the size of the file.
+- ``quant4d.batch`` on a screen no longer asks "Are you sure you want to quit?" at the end of the run.
+  Answering Yes ended the Python session or notebook kernel it was called from.
+- Linux with X11: Quant4D crashed when its first window opened with PyQt5 5.15.13.
+- **Notebooks**: opening Quant4D no longer changes matplotlib's backend, so figures made after
+  ``quant4d.show`` are still shown in the notebook.
+
 1.7.0 (2026-12-31)
 ------------------
 

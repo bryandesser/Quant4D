@@ -5,4 +5,5 @@ sphinx_autodoc_typehints
 sphinxcontrib-video
 sphinx_new_tab_link
 myst-parser
+myst-nb
 sphinx-design

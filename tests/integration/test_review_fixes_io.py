@@ -198,6 +198,25 @@ def test_empad_footer_is_detected_and_headerless_raw_keeps_the_layout(app, tmp_p
     assert iw.ImpDataType.currentData() == "u2"
 
 
+def test_raw_file_of_empad_size_keeps_the_session_layout(app, tmp_path):
+    """EMPAD files have no header and are known by their size only.  A uint16 file of 128 x 128 pixels has such
+    a size too: with a session of another file it was read as half as many float32 patterns."""
+    win, iw = app, app.ImportWindow
+    imp = {"offset": 0, "frame_header": 0, "frame_footer": 0, "detector": [128, 128], "scan": [6, 4],
+           "data_type": "u2", "byte_order": "l"}
+    other = tmp_path / "other.raw"
+    other.write_bytes(bytes(6 * 4 * 128 * 128 * 2))
+    importSelectFile(win, path=str(other))
+    assert win.T.fileKind == "empad"
+    assert rf.applyImportSettings(win, imp, own=False) is False
+    assert iw.ImpDataType.currentData() == "u2"
+    assert [w.value() for w in (iw.DNPxX, iw.DNPxY, iw.DNFrX, iw.DNFrY)] == [128, 128, 6, 4]
+
+    importSelectFile(win, path=str(other))                      # a layout of another size: EMPAD after all
+    assert rf.applyImportSettings(win, {**imp, "scan": [5, 4]}, own=False) is True
+    assert iw.ImpDataType.currentData() == "f4"
+
+
 # ---------------------------------------------------------------------------
 # (6a) Uncaught errors
 # ---------------------------------------------------------------------------

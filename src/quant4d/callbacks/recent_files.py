@@ -130,6 +130,23 @@ def _findSubImage(self, name) -> int:
     return max(same)[-1] if same else -1
 
 
+def _isOtherRaw(self, imp: dict) -> bool:
+    """Whether a .raw file taken for EMPAD is a file of the layout *imp* instead.
+
+    An EMPAD file has no header: it is known only by its size, which files of other detectors can
+    have too (e.g. 128 x 128 x uint16 with an even number of frames).  It is one of those if *imp* is not
+    an EMPAD layout itself and gives exactly the size of this file."""
+    from .io.empad import EMPAD_PIXELS
+    det, scan, dtype = imp.get("detector"), imp.get("scan"), imp.get("data_type")
+    if not det or not scan or dtype not in self.ByteSize:
+        return False
+    if dtype == "f4" and tuple(int(n) for n in det) == (EMPAD_PIXELS, EMPAD_PIXELS):
+        return False
+    frame = int(det[0]) * int(det[1]) * int(self.ByteSize[dtype])
+    frame += int(imp.get("frame_header") or 0) + int(imp.get("frame_footer") or 0)
+    return int(imp.get("offset") or 0) + int(scan[0]) * int(scan[1]) * frame == int(self.T.FileSize)
+
+
 def _readHeader(self, imp: dict) -> bool:
     """Set the Import window from the header of the file in it, read in the axis order and with the
     sub-image of *imp*; False for a file without a header.
@@ -140,7 +157,7 @@ def _readHeader(self, imp: dict) -> bool:
     from .io.axis_order import DISK_AXES, canonical_dims, disk_shape
     from .scan_step import setImportStep
     iw = self.ImportWindow
-    if self.T.fileKind not in _SELF_DESCRIBING:
+    if self.T.fileKind not in _SELF_DESCRIBING or (self.T.fileKind == "empad" and _isOtherRaw(self, imp)):
         return False
     i = _findSubImage(self, imp.get("sub_image"))
     with all_signals_blocked(self):

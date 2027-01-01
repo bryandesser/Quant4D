@@ -368,6 +368,7 @@ def cli(argv: list[str]) -> int:
     app = qtw.QApplication.instance() or qtw.QApplication(["quant4d"])  # noqa: F841
     from .guiClass import MainWindow
     win = MainWindow()
+    win.embedded = True                                        # closing it asks nothing
     restore = _excepthook.install(replace=True, dialog=False)  # an error in a slot fails its file, not the run
 
     def report(i, n, f):

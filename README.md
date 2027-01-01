@@ -146,7 +146,7 @@ operation name and thread. For example, run `quant4d --debug 2> quant4d-debug.lo
 4. **Inspect individual patterns** by placing a real-space ROI (point, ellipse, rectangle, etc.); the diffraction window shows the pattern for the selected positions.
 5. **Save your results** from the **Save / Export** panel: images as TIFF/PNG, or the dataset as py4DSTEM-compatible EMD or HDF5.
 
-To use Quant4D inside a py4DSTEM notebook (align and explore interactively, then continue processing in Python), see the [notebook guide](https://quant4d.readthedocs.io/en/latest/notebook.html).
+To use Quant4D inside a py4DSTEM notebook (align and explore interactively, then continue processing in Python), see the [notebook guide](https://quant4d.readthedocs.io/en/latest/notebook.html). Complete example workflows, ready to run on simulated data, are in [`docs/source/examples`](docs/source/examples).
 
 ---
 

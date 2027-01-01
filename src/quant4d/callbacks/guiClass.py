@@ -14,8 +14,14 @@ from PyQt5 import uic
 from ..gui import window_icons
 
 
-import matplotlib
-matplotlib.use('Qt5Agg')
+# (no matplotlib.use here: the canvases are Qt ones whatever the backend is, and changing it would stop a
+# notebook's own figures from being shown inline after quant4d.show)
+
+
+# Linux, X11: Qt names a window's program after the command line, which PyQt5 5.15.13 leaves invalid, and the first
+# window then crashed.  Qt uses this name instead if it is set; here, so that it also covers IPython's QApplication.
+if sys.platform.startswith("linux"):
+    _os.environ.setdefault("RESOURCE_NAME", "quant4d")
 
 
 # Locate the gui/ directory relative to this file so the package works both
@@ -107,7 +113,7 @@ class MainWindow(MW_Base, MW_Ui):
         # self.windowHandle().screenChanged.connect(lambda: self.C.__setattr__("dpi",self.screen().physicalDotsPerInch()))
         # self.windowHandle().screenChanged.connect(lambda: self.pointPickerRadius.emit(self.screen().physicalDotsPerInch()))
 
-    embedded = False      # opened by quant4d.show(): closing must not end the Python session
+    embedded = False      # opened by quant4d.show() or batch(): closing must not end the Python session
 
     # Results for Python / notebooks, in py4DSTEM's conventions (callbacks.results)
     def calibration(self) -> dict:

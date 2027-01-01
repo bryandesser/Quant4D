@@ -7,6 +7,8 @@ Quant4D can sit in the middle of a py4DSTEM notebook: process in py4DSTEM,
 open the data in Quant4D to align the beam and try detectors interactively,
 then carry the results back into the notebook and continue there.
 
+Complete workflows, ready to run, are in :ref:`examples`.
+
 Requirements
 ------------
 
@@ -18,7 +20,7 @@ The round trip
 
 .. code-block:: python
 
-    %gui qt                                   # once, before quant4d.show
+    %gui qt                                   # once, before quant4d.show (and after %matplotlib inline)
     import py4DSTEM, quant4d
 
     dc = py4DSTEM.read("scan.h5")

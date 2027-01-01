@@ -1,8 +1,6 @@
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from PyQt5 import QtWidgets as qtw
-import matplotlib
-matplotlib.use('Qt5Agg')
 
 
 class MplCanvas(FigureCanvas):
