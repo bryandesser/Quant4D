@@ -12,6 +12,8 @@ Unreleased
   file, 1.7.0 read it as EMPAD float32, with half the scan, and the results were wrong without
   an error (the log said ``this file has scan …``).  It now keeps the session's layout when
   that gives exactly the size of the file.
+- ``quant4d.batch`` on a screen no longer asks "Are you sure you want to quit?" at the end of the run.
+  Answering Yes ended the Python session or notebook kernel it was called from.
 - **Notebooks**: opening Quant4D no longer changes matplotlib's backend, so figures made after
   ``quant4d.show`` are still shown in the notebook.
 

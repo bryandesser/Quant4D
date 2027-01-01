@@ -110,6 +110,23 @@ def test_menu_and_dialog(loaded_app, analysis, datasets, tmp_path):
     dlg.close()
 
 
+@pytest.mark.parametrize("call", ["python", "cli"])
+def test_closes_its_window_without_asking(qapp, analysis, datasets, tmp_path, monkeypatch, call):
+    """On a screen (not the offscreen platform) closing the app's main window asks, and Yes ends Python."""
+    import quant4d
+    from PyQt5 import QtWidgets as qtw
+    asked = []
+    monkeypatch.setenv("QT_QPA_PLATFORM", "")
+    monkeypatch.setattr(qtw.QMessageBox, "question", lambda *a, **k: asked.append(a[2]) or qtw.QMessageBox.No)
+    out = tmp_path / "out"
+    if call == "python":
+        rows = quant4d.batch(str(analysis), [str(datasets[0])], str(out), images=["Real"])
+        assert [r["status"] for r in rows] == ["ok"]
+    else:
+        assert bt.cli([str(analysis), str(datasets[0]), "--out", str(out), "--images", "Real"]) == 0
+    assert not asked
+
+
 def test_cli(qapp, analysis, datasets, tmp_path, capsys):
     out = tmp_path / "cli"
     pattern = str(datasets[0].parent / "*.raw")
