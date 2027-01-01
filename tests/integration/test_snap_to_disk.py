@@ -275,10 +275,12 @@ def vrap(cust, qapp):
 
 
 def _place(w, qapp, xy, r):
+    from quant4d.callbacks.state import _sender
     from quant4d.callbacks.virtualApertureCallbacks import virtualApertureCallbacks
     w.VrApR.setValue(r)
     w.P.VrApXY = np.asarray(xy, float)
-    virtualApertureCallbacks(w)
+    with _sender(w, w.VrApSymm):        # sender() outside a slot can be a deleted object: a crash on Windows
+        virtualApertureCallbacks(w)
     qapp.processEvents()
 
 
