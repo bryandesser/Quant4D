@@ -1,5 +1,7 @@
 """Notebook round trip: quant4d.show(copy=...) and the results methods of the window
 (callbacks.results), in py4DSTEM's conventions."""
+import sys
+
 import numpy as np
 import pytest
 
@@ -71,12 +73,24 @@ class TestCopy:
 def test_matplotlib_backend_is_left_alone():
     """Opening Quant4D must not change the backend: a notebook's figures would no longer be shown inline."""
     import subprocess
-    import sys
     code = ("import matplotlib; matplotlib.use('svg'); import quant4d, numpy as np; "
             "win = quant4d.show(np.ones((3, 4, 16, 16), 'f4'), block=False); "
             "assert matplotlib.get_backend().lower() == 'svg', matplotlib.get_backend(); win.close()")
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stderr
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="X11 only")
+@pytest.mark.parametrize("own", [None, "mine"])
+def test_windows_do_not_need_the_command_line_on_x11(own):
+    """PyQt5 5.15.13: Qt crashed reading the command line to name the first window, unless RESOURCE_NAME is set.
+    (Checked through the variable: CI has no X server.)"""
+    import os
+    import subprocess
+    env = {k: v for k, v in os.environ.items() if k != "RESOURCE_NAME"} | ({"RESOURCE_NAME": own} if own else {})
+    code = "import os, quant4d.callbacks.guiClass; print(os.environ['RESOURCE_NAME'])"
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, env=env)
+    assert done.stdout.split()[-1:] == [own or "quant4d"], done.stderr
 
 
 # ---------------------------------------------------------------------- results

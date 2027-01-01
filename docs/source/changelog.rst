@@ -14,6 +14,7 @@ Unreleased
   that gives exactly the size of the file.
 - ``quant4d.batch`` on a screen no longer asks "Are you sure you want to quit?" at the end of the run.
   Answering Yes ended the Python session or notebook kernel it was called from.
+- Linux with X11: Quant4D crashed when its first window opened with PyQt5 5.15.13.
 - **Notebooks**: opening Quant4D no longer changes matplotlib's backend, so figures made after
   ``quant4d.show`` are still shown in the notebook.
 

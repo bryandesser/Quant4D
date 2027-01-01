@@ -18,6 +18,12 @@ from ..gui import window_icons
 # notebook's own figures from being shown inline after quant4d.show)
 
 
+# Linux, X11: Qt names a window's program after the command line, which PyQt5 5.15.13 leaves invalid, and the first
+# window then crashed.  Qt uses this name instead if it is set; here, so that it also covers IPython's QApplication.
+if sys.platform.startswith("linux"):
+    _os.environ.setdefault("RESOURCE_NAME", "quant4d")
+
+
 # Locate the gui/ directory relative to this file so the package works both
 # when run from the repo root and when installed via pip.
 _GUI_DIR = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "gui")
